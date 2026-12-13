@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>螢幕畫筆小幫手｜在螢幕上畫重點、做標註，支援高解析度螢幕</title>
+<meta name="description" content="免費的 Windows 螢幕畫筆工具：凍結畫面後用畫筆、螢光筆、箭頭、方框、文字標重點，可切換白板、黑板，存成圖片。支援高解析度螢幕，工具列不會變得很小。">
+<link rel="canonical" href="https://power19881210.github.io/screen-pen/">
+<meta property="og:title" content="螢幕畫筆小幫手">
+<meta property="og:description" content="上課、簡報時在螢幕上畫重點的免費小工具，支援高解析度螢幕。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://power19881210.github.io/screen-pen/">
+<meta property="og:image" content="https://power19881210.github.io/screen-pen/icon.png">
+<link rel="icon" href="favicon.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f7fb,#0f1622);--card:light-dark(#fff,#172131);--ink:light-dark(#18212e,#e8eef7);
+  --sub:light-dark(#5a6576,#a3b0c2);--line:light-dark(#dfe5ee,#263347);--blue:#2563eb;--blue2:light-dark(#1d4ed8,#93b4f5);
+  --tint:light-dark(#eaf1fc,#1b2b45);--warn:light-dark(#fff7e6,#2b2414);--warnline:light-dark(#f2d59b,#5c4a22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{padding:14px 0;font-size:14.5px}
+.top a{text-decoration:none}
+.hero{background:var(--blue);color:#fff;padding:clamp(30px,5vw,56px) 0}
+.hero .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:center}
+.hero img{width:clamp(96px,14vw,150px);height:auto;display:block;filter:drop-shadow(0 14px 24px #0b2a5a66)}
+.hero h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0 0 10px;font-weight:900}
+.hero p{margin:0 0 20px;font-size:17px;opacity:.95;max-width:36em}
+.dl{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:10px 24px;border-radius:10px;background:#fff;color:#1d4ed8;font-weight:700;font-size:18px;text-decoration:none;box-shadow:0 6px 18px #0b2a5a40}
+.dl:hover,.dl:focus-visible{background:#eaf1fc;outline:none}
+.meta{margin-top:10px;font-size:14px;opacity:.9}
+section{padding:clamp(26px,4vw,44px) 0 0}
+h2{font-size:clamp(22px,2.8vw,28px);line-height:1.2;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 4px;font-size:18px}
+.card p{margin:0;color:var(--sub);font-size:15px}
+ol.steps{margin:0;padding-left:1.4em}
+ol.steps li{margin:0 0 6px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+.warn{background:var(--warn);border-color:var(--warnline)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{width:42%;font-weight:500;color:var(--sub)}
+kbd{font:600 13px/1 Consolas,monospace;background:var(--tint);color:var(--ink);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 7px;white-space:nowrap}
+footer{margin-top:clamp(36px,5vw,60px);padding:26px 0 34px;border-top:1px solid var(--line);color:var(--sub);font-size:14.5px;text-align:center;line-height:1.9}
+footer b{color:var(--ink)}
+@media(max-width:640px){
+  .hero .wrap{grid-template-columns:1fr;text-align:center}
+  .hero img{margin:0 auto}
+  .hero p{margin-left:auto;margin-right:auto}
+  .dl{width:100%;justify-content:center}
+  th,td{display:block;width:auto;border:0;padding:2px 4px}
+  tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap top"><a href="https://power19881210.github.io/">← 回到校園小幫手工具箱</a></div>
+
+<header class="hero">
+  <div class="wrap">
+    <img src="icon.png" alt="螢幕畫筆小幫手圖示" width="150" height="150">
+    <div>
+      <h1>螢幕畫筆小幫手</h1>
+      <p>上課、簡報時直接在螢幕上畫重點：凍結畫面後用畫筆、螢光筆、箭頭、方框和文字標註，也能切換成白板、黑板。支援高解析度螢幕，工具列不會變得很小。</p>
+      <a class="dl" href="ScreenPen.exe" download="螢幕畫筆小幫手.exe">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>
+        下載 Windows 版
+      </a>
+      <div class="meta">v1.0｜Windows 10、11｜約 350 KB｜免安裝，單一 exe 檔，可放隨身碟</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>可以做什麼</h2>
+  <div class="grid">
+    <div class="card"><h3>畫重點</h3><p>畫筆、螢光筆、直線、箭頭、矩形、橢圓（空心或實心）、文字，8 種顏色、4 種粗細。</p></div>
+    <div class="card"><h3>白板／黑板</h3><p>一鍵把背景換成白板或黑板，臨時講解、寫算式很方便；再按一次回到原本畫面。</p></div>
+    <div class="card"><h3>存檔與複製</h3><p>畫好的畫面可存成 PNG／JPG，或複製後直接貼到 Word、簡報、LINE。</p></div>
+    <div class="card"><h3>高解析度螢幕</h3><p>筆電 150%、200% 縮放也清楚；工具列還能自己按「放大」「縮小」調整。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>怎麼使用</h2>
+  <div class="box">
+    <ol class="steps">
+      <li>連按兩下「螢幕畫筆小幫手.exe」，畫面會凍結，旁邊出現工具列，就可以開始畫。</li>
+      <li>畫完按工具列上的「完成」或鍵盤 <kbd>Esc</kbd>，回到原本畫面，畫的內容會清掉。</li>
+      <li>程式會留在右下角系統匣。之後要再畫，按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>、點系統匣圖示，或再開一次程式都可以。</li>
+      <li>要完全關掉：在系統匣圖示上按右鍵，選「結束程式」。</li>
+      <li>工具列可以按住上方標題拖到別的位置，下次會記住。</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>快速鍵</h2>
+  <div class="box">
+    <table>
+      <tr><th>開始／結束畫圖</th><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>，結束也可按 <kbd>Esc</kbd></td></tr>
+      <tr><th>復原／重做</th><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd></td></tr>
+      <tr><th>全部清除</th><td><kbd>Del</kbd></td></tr>
+      <tr><th>存成圖片／複製</th><td><kbd>Ctrl</kbd>+<kbd>S</kbd>／<kbd>Ctrl</kbd>+<kbd>C</kbd></td></tr>
+      <tr><th>換顏色</th><td><kbd>1</kbd>～<kbd>8</kbd>（紅、黃、綠、藍、黑、白、橘、紫）</td></tr>
+      <tr><th>換工具</th><td>畫筆 <kbd>P</kbd>　螢光筆 <kbd>H</kbd>　直線 <kbd>L</kbd>　箭頭 <kbd>A</kbd>　矩形 <kbd>R</kbd>　橢圓 <kbd>E</kbd>　文字 <kbd>T</kbd>　橡皮擦 <kbd>X</kbd></td></tr>
+      <tr><th>畫水平線、正方形、正圓</th><td>畫的時候按住 <kbd>Shift</kbd></td></tr>
+      <tr><th>文字</th><td>點一下輸入，按 <kbd>Enter</kbd> 完成</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>第一次開啟被擋下來？</h2>
+  <div class="box warn">
+    <p style="margin:0 0 8px">這個程式沒有購買數位簽章，Windows 第一次開啟時可能會跳出藍色的「Windows 已保護您的電腦」。這是正常的，請按：</p>
+    <ol class="steps">
+      <li>「<b>其他資訊</b>」</li>
+      <li>「<b>仍要執行</b>」</li>
+    </ol>
+    <p style="margin:8px 0 0">之後就不會再出現。如果是學校電腦被防毒軟體擋下，請洽資訊組協助加入信任清單。</p>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <a href="https://power19881210.github.io/">回到校園小幫手工具箱</a><br>
+  設計：屏東縣復興國小 專輔老師 張育宏與Claude共同協作｜yuhungcareu@gmail.com<br>
+  <b>免費使用，請勿拿來營利。</b>
+</div></footer>
+
+</body>
+</html>
