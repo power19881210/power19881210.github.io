@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>螢幕畫筆小幫手 網頁版｜Chromebook 也能用的螢幕畫筆與白板</title>
+<meta name="description" content="免安裝的螢幕畫筆網頁版：擷取畫面後凍結全螢幕畫重點，也有白板、黑板。Chromebook、Windows、Mac 的 Chrome 都能用，畫筆、螢光筆、毛筆、粉筆、霓虹筆、雷射筆、形狀、文字與編號。">
+<link rel="canonical" href="https://power19881210.github.io/screen-pen/online.html">
+<link rel="icon" href="favicon.png">
+<style>
+:root{--b:30px;--blue:#2563eb;--ink:#2d3440;--line:#d6dbe3;--chip:#f1f3f6;--sel:#dbeafe;--bg:#fcfcfd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC","PingFang TC",system-ui,sans-serif;color:var(--ink);background:#1f2633;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;left:0;top:0}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#2563eb,#1e3a8a);color:#fff;z-index:50;overflow:auto;touch-action:auto}
+#start .box{max-width:720px;width:100%}
+#start h1{font-size:clamp(28px,5vw,44px);margin:0 0 6px;font-weight:900;display:flex;align-items:center;gap:14px}
+#start h1 img{width:56px;height:56px}
+#start p{margin:0 0 18px;opacity:.92;line-height:1.7}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 18px}
+.big button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px;border:0;border-radius:14px;background:#fff;color:#1d4ed8;font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;cursor:pointer;box-shadow:0 8px 20px #0b2a5a40}
+.big button small{font-weight:500;font-size:13px;color:#5a6576}
+.big button:hover,.big button:focus-visible{background:#eaf1fc;outline:none}
+.big button.main{background:#facc15;color:#3b2f00}
+.big button.main small{color:#5b4a00}
+.tips{font-size:14px;line-height:1.8;background:#ffffff1f;border-radius:12px;padding:12px 16px}
+.tips b{color:#fde68a}
+.foot{margin-top:14px;font-size:13px;opacity:.85}
+.foot a{color:#fff}
+#start .err{background:#fee2e2;color:#7f1d1d;border-radius:10px;padding:10px 14px;margin:0 0 14px;display:none}
+
+/* toolbar */
+#bar{position:fixed;z-index:20;display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0005;padding:4px;gap:4px;max-height:100vh;max-width:100vw;overflow:auto;touch-action:none}
+#bar.v{flex-direction:column}
+#bar.v.up{flex-direction:column-reverse}
+#bar.h{flex-direction:row}
+.sec{display:grid;gap:2px}
+#bar.v .sec{grid-template-columns:repeat(2,var(--b))}
+#bar.h .sec{grid-template-rows:repeat(2,var(--b));grid-auto-flow:column}
+#bar.v .wide{grid-column:span 2}
+#bar.h .wide{grid-row:span 2}
+.sep{background:var(--line)}
+#bar.v .sep{height:1px;margin:1px 3px}
+#bar.h .sep{width:1px;margin:3px 1px}
+.btn{width:var(--b);height:var(--b);border:0;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:var(--ink)}
+.btn svg{width:70%;height:70%}
+.btn:hover{background:#eceff4}
+.btn.on{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.btn.act{background:var(--chip)}
+.btn.act:disabled{opacity:.35;cursor:default}
+.btn.txt{width:auto;font-family:inherit;font-weight:700;font-size:13px;color:#fff;gap:4px}
+#bar.v .btn.txt{width:100%}
+#bar.h .btn.txt{height:100%;min-width:58px;padding:0 6px}
+.pause{background:#f59e0b}.pause:hover{background:#d97706}
+.pause.go{background:#16a34a}.pause.go:hover{background:#15803d}
+.done{background:var(--blue)}.done:hover{background:#1d4ed8}
+.grip{cursor:move;display:flex;align-items:center;justify-content:space-between;color:#a0a6b2;font-size:12px;padding:0 2px}
+#bar.v .grip{height:18px}
+#bar.h .grip{flex-direction:column;width:18px}
+.close{width:18px;height:18px;border:0;border-radius:4px;background:transparent;color:#646a76;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.close:hover{background:#e81123;color:#fff}
+.boxbtn{border:1px solid #cdd2dc;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;font-family:inherit;font-weight:700;font-size:12px;color:var(--ink);padding:2px}
+#bar.v .boxbtn{flex-direction:column;height:calc(var(--b)*1.5);width:100%}
+#bar.h .boxbtn{height:100%;width:calc(var(--b)*2.3)}
+.boxbtn svg{width:calc(var(--b)*.75);height:calc(var(--b)*.75)}
+.boxbtn.open{background:var(--sel);border-color:var(--blue)}
+.slider{display:flex;align-items:center;justify-content:center}
+#bar.v .slider{grid-column:span 2;height:var(--b)}
+#bar.h .slider{grid-row:span 2;width:calc(var(--b)*3.2)}
+.slider input{width:92%;accent-color:var(--blue)}
+.sw{width:var(--b);height:var(--b);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px}
+.sw i{display:block;width:70%;height:70%;border-radius:4px;border:1px solid #aab0bc}
+.sw.on{box-shadow:inset 0 0 0 2px var(--blue)}
+
+/* pen box */
+#penbox{position:fixed;z-index:21;display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0005;padding:4px;gap:2px;align-items:center;touch-action:none;max-width:100vw;max-height:100vh;overflow:auto}
+#penbox.row{flex-direction:row}
+#penbox.col{flex-direction:column}
+.pencil{border:0;background:transparent;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+#penbox.row .pencil{width:18px;height:38px}
+#penbox.col .pencil{width:38px;height:18px}
+.pencil svg{width:100%;height:100%;overflow:visible}
+.pin.on{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--blue)}
+
+#tip{position:fixed;z-index:40;background:#2d3440;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;pointer-events:none;display:none;white-space:nowrap}
+#paused{position:fixed;z-index:30;left:50%;bottom:20px;transform:translateX(-50%);display:none;gap:8px;background:#fff;border-radius:12px;padding:8px;box-shadow:0 8px 24px #0006;align-items:center;font-size:14px}
+#paused button{border:0;border-radius:8px;padding:10px 16px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
+#textin{position:fixed;z-index:25;display:none;border:1px dashed #2563eb;background:#ffffffd9;font-weight:700;outline:none;padding:0 2px;min-width:60px;touch-action:auto;-webkit-user-select:text;user-select:text}
+#menu{position:fixed;z-index:45;display:none;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0005;padding:6px;min-width:220px;font-size:14px}
+#menu button{display:flex;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:14px;gap:8px}
+#menu button:hover{background:#eef2f7}
+#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#menu .ck{width:16px;color:var(--blue);font-weight:700}
+@media (max-width:640px){:root{--b:34px}}
+</style>
+</head>
+<body>
+
+<canvas id="cBg"></canvas>
+<canvas id="cInk"></canvas>
+<canvas id="cLive"></canvas>
+<input id="textin" type="text" enterkeyhint="done">
+<div id="tip"></div>
+
+<div id="start">
+  <div class="box">
+    <h1><img src="icon.png" alt="">螢幕畫筆小幫手・網頁版</h1>
+    <p>免安裝，Chromebook、Windows、Mac 的 Chrome 都能用。擷取畫面後凍結起來畫重點，也可以直接開白板、黑板。</p>
+    <div class="err" id="err"></div>
+    <div class="big">
+      <button class="main" id="bCap">擷取畫面開始畫<small>選擇要畫的視窗或分頁</small></button>
+      <button id="bWhite">白板<small>空白頁面寫字講解</small></button>
+      <button id="bBlack">黑板<small>深綠色黑板＋粉筆</small></button>
+      <button id="bImg">開啟圖片<small>在照片或講義上畫</small></button>
+    </div>
+    <div class="tips">
+      <b>怎麼用：</b>按「擷取畫面開始畫」，選要畫的<b>視窗或分頁</b>（例如簡報、電子書），就會凍結成全螢幕讓你畫。<br>
+      要換下一張投影片：按「暫停」切回去操作，回來按「繼續畫」會自動抓最新畫面，不用再選一次。<br>
+      快速鍵：上一步 Ctrl+Z、下一步 Ctrl+Y、存檔 Ctrl+S、暫停 空白鍵、結束 Esc。也可以 Ctrl+V 貼上圖片來畫。
+    </div>
+    <div class="foot">Windows 使用者也可以<a href="./">下載 Windows 版</a>（能直接疊在任何程式上畫）｜<a href="https://power19881210.github.io/">回到校園小幫手工具箱</a><br>設計：屏東縣復興國小 專輔老師 張育宏與Claude共同協作｜yuhungcareu@gmail.com｜免費使用，請勿拿來營利</div>
+  </div>
+</div>
+
+<div id="bar"></div>
+<div id="penbox"></div>
+<div id="paused"><span>暫停中：畫的內容保留著</span><button id="pGo" style="background:#16a34a;color:#fff">▶ 繼續畫</button><button id="pDone" style="background:#2563eb;color:#fff">✓ 完成</button></div>
+<div id="menu"></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- settings
+const LS = (k, d) => { try { const v = localStorage.getItem('sp_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const SAVE = (k, v) => { try { localStorage.setItem('sp_' + k, JSON.stringify(v)); } catch (e) {} };
+const narrow = matchMedia('(max-width:640px)').matches;
+const S = {
+  tool: LS('tool', 'pen'), lastStroke: LS('lastStroke', 'pen'), color: LS('color', 0), custom: LS('custom', '#008080'),
+  width: LS('width', 6), dash: LS('dash', 0), fill: LS('fill', false),
+  dock: LS('dock', narrow ? 'bottom' : 'right'), up: LS('up', false), scale: LS('scale', narrow ? 34 : 30), pin: LS('pin', true)
+};
+const COLORS = ['#e61e1e', '#ff8200', '#ffd200', '#14aa3c', '#1e5ae6', '#8c3cc8', '#ec4899', '#000000', '#ffffff',
+  '#00afbe', '#192d8c', '#6eb9ff', '#8cd23c', '#825023', '#960023', '#808080', '#cdcdcd'];
+const COLOR_NAMES = ['紅色 (1)', '橘色 (2)', '黃色 (3)', '綠色 (4)', '藍色 (5)', '紫色 (6)', '粉紅色 (7)', '黑色 (8)', '白色 (9)',
+  '青色', '深藍色', '淺藍色', '淺綠色', '咖啡色', '深紅色', '灰色', '淺灰色', '自訂顏色（點一下挑選）'];
+const curColor = () => S.color >= COLORS.length ? S.custom : COLORS[S.color];
+const isLight = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 3 + g * 6 + b) / 10 > 180; };
+const FREE = ['pen', 'hl', 'brush', 'chalk', 'neon', 'laser'];
+const POLY = ['tri', 'penta', 'hexa', 'star'];
+const NAMES = {pen: '畫筆 (P)', hl: '螢光筆 (H)', brush: '毛筆', chalk: '粉筆', neon: '霓虹筆', laser: '雷射筆（畫完會自己消失）',
+  line: '直線 (L)', arrow: '箭頭 (A)', rect: '矩形 (R)', ell: '橢圓 (E)', tri: '三角形', penta: '五邊形', hexa: '六邊形', star: '星形',
+  text: '文字 (T)', num: '編號標籤 (N)', eraser: '橡皮擦 (X)', capture: '框選範圍擷取存檔'};
+
+// ---------------------------------------------------------------- canvases
+const cBg = document.getElementById('cBg'), cInk = document.getElementById('cInk'), cLive = document.getElementById('cLive');
+const xBg = cBg.getContext('2d'), xInk = cInk.getContext('2d'), xLive = cLive.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let bgImage = null, bgMode = 0;   // bgMode 0 = image/screen, 1 = white, 2 = black
+let objs = [], undoS = [], redoS = [], cur = null, lasers = [];
+let active = false, paused = false, stream = null, video = null, capCtl = null;
+
+function resize() {
+  DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  for (const c of [cBg, cInk, cLive]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  for (const x of [xBg, xInk, xLive]) x.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBg(); redrawInk(); placeBar();
+}
+function drawBg() {
+  xBg.clearRect(0, 0, W, H);
+  if (bgMode === 1) { xBg.fillStyle = '#fff'; xBg.fillRect(0, 0, W, H); return; }
+  if (bgMode === 2) { xBg.fillStyle = '#1c3026'; xBg.fillRect(0, 0, W, H); return; }
+  xBg.fillStyle = '#20242c'; xBg.fillRect(0, 0, W, H);
+  if (bgImage) {
+    const iw = bgImage.width, ih = bgImage.height, k = Math.min(W / iw, H / ih);
+    const dw = iw * k, dh = ih * k;
+    xBg.imageSmoothingQuality = 'high';
+    xBg.drawImage(bgImage, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  }
+}
+function redrawInk() { xInk.clearRect(0, 0, W, H); for (const o of objs) drawObj(xInk, o); }
+
+// ---------------------------------------------------------------- drawing objects
+function noise(n) { n = (n << 13) ^ n; return ((n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff) / 2147483647; }
+function dashFor(o) { const w = o.w; return o.dash === 1 ? [w * 1.2, w * 3.6] : o.dash === 2 ? [0.01, w * 2.2] : []; }
+function polyPts(type, r) {
+  const u = [];
+  if (type === 'star') for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 0.4 : 1; u.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  else { const n = type === 'tri' ? 3 : type === 'penta' ? 5 : 6, st = type === 'hexa' ? 0 : -Math.PI / 2; for (let i = 0; i < n; i++) { const a = st + i * 2 * Math.PI / n; u.push([Math.cos(a), Math.sin(a)]); } }
+  const xs = u.map(p => p[0]), ys = u.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return u.map(p => [r.x + (p[0] - x0) / (x1 - x0) * r.w, r.y + (p[1] - y0) / (y1 - y0) * r.h]);
+}
+const normRect = (a, b) => ({x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1])});
+function strokePath(x, pts) { x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); if (pts.length === 1) x.lineTo(pts[0][0] + 0.01, pts[0][1]); }
+function glow(x, o, fade) {
+  for (const [m, a, white] of [[3.2, .16, 0], [2, .35, 0], [1, 1, 0], [.4, .9, 1]]) {
+    x.globalAlpha = a * fade; x.strokeStyle = white ? '#fff' : o.c; x.lineWidth = Math.max(1, o.w * m);
+    x.lineCap = x.lineJoin = 'round'; strokePath(x, o.p); x.stroke();
+  }
+  x.globalAlpha = 1;
+}
+function drawObj(x, o, fade = 1) {
+  x.save(); x.setLineDash([]); x.globalAlpha = 1;
+  const p = o.p;
+  switch (o.t) {
+    case 'pen': x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = x.lineJoin = 'round'; x.setLineDash(dashFor(o)); strokePath(x, p); x.stroke(); break;
+    case 'hl': x.globalAlpha = .43; x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = 'square'; x.lineJoin = 'round'; strokePath(x, p); x.stroke(); break;
+    case 'brush': {
+      x.fillStyle = o.c; const nx = o.w * .5 * .7071, ny = -o.w * .5 * .7071;
+      for (let i = 0; i < p.length; i++) {
+        const a = p[Math.max(0, i - 1)], b = p[i];
+        x.beginPath(); x.moveTo(a[0] - nx, a[1] - ny); x.lineTo(a[0] + nx, a[1] + ny); x.lineTo(b[0] + nx + (i ? 0 : 1), b[1] + ny); x.lineTo(b[0] - nx + (i ? 0 : 1), b[1] - ny); x.fill();
+      }
+      break;
+    }
+    case 'chalk': {
+      x.fillStyle = o.c; x.globalAlpha = .7; const w = o.w, step = Math.max(1, w * .3), dot = Math.max(1.2, w * .32); let sd = 1;
+      const dab = (cx, cy) => { for (let k = 0; k < 4; k++) { const rx = (noise(sd++) - .5) * w, ry = (noise(sd++) - .5) * w; if (rx * rx + ry * ry > w * w * .25) continue; const d = dot * (.6 + noise(sd++) * .7); x.beginPath(); x.arc(cx + rx, cy + ry, d / 2, 0, 7); x.fill(); } };
+      if (p.length === 1) dab(p[0][0], p[0][1]);
+      for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(len / step)); for (let j = 0; j < n; j++) dab(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); }
+      break;
+    }
+    case 'neon': case 'laser': glow(x, o, fade); break;
+    case 'line': x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = 'round'; x.setLineDash(dashFor(o)); strokePath(x, p); x.stroke(); break;
+    case 'arrow': {
+      const [a, b] = p, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 1) break;
+      const ux = dx / len, uy = dy / len; let L = o.w * 3 + 10; if (L > len) L = len; const Hh = L * .55;
+      const base = [b[0] - ux * L, b[1] - uy * L], end = [b[0] - ux * L * .7, b[1] - uy * L * .7];
+      x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = 'round'; x.setLineDash(dashFor(o)); strokePath(x, [a, end]); x.stroke(); x.setLineDash([]);
+      x.fillStyle = o.c; x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(base[0] - uy * Hh, base[1] + ux * Hh); x.lineTo(base[0] + uy * Hh, base[1] - ux * Hh); x.fill();
+      break;
+    }
+    case 'rect': case 'ell': case 'tri': case 'penta': case 'hexa': case 'star': {
+      const r = normRect(p[0], p[1]); x.beginPath();
+      if (o.t === 'rect') x.rect(r.x, r.y, r.w, r.h);
+      else if (o.t === 'ell') x.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2 || .5, r.h / 2 || .5, 0, 0, 7);
+      else { const v = polyPts(o.t, r); x.moveTo(v[0][0], v[0][1]); for (const q of v) x.lineTo(q[0], q[1]); x.closePath(); }
+      if (o.fill) { x.fillStyle = o.c; x.fill(); } else { x.strokeStyle = o.c; x.lineWidth = o.w; x.lineJoin = 'round'; x.setLineDash(dashFor(o)); x.stroke(); }
+      break;
+    }
+    case 'text': x.fillStyle = o.c; x.font = `700 ${o.fs}px "Microsoft JhengHei UI","Noto Sans TC",sans-serif`; x.textBaseline = 'top'; x.fillText(o.s, p[0][0], p[0][1]); break;
+    case 'num': {
+      const r = o.r, [cx, cy] = p[0], light = isLight(o.c);
+      x.fillStyle = o.c; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.lineWidth = 1.5; x.strokeStyle = light ? '#5a5a5a' : '#fff'; x.stroke();
+      x.fillStyle = light ? '#141414' : '#fff'; x.font = `700 ${r * (o.s.length > 1 ? 1 : 1.25)}px "Segoe UI",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.s, cx, cy + r * .05);
+      break;
+    }
+    case 'capture': { const r = normRect(p[0], p[1]); x.fillStyle = 'rgba(37,99,235,.18)'; x.fillRect(r.x, r.y, r.w, r.h); x.lineWidth = 3; x.strokeStyle = '#fff'; x.strokeRect(r.x, r.y, r.w, r.h); x.setLineDash([6, 4]); x.lineWidth = 2; x.strokeStyle = '#2563eb'; x.strokeRect(r.x, r.y, r.w, r.h); break; }
+  }
+  x.restore();
+}
+function distSeg(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]); }
+function hit(o, pt, rad) {
+  const tol = (o.w || 0) / 2 + rad, p = o.p;
+  if (FREE.includes(o.t) || o.t === 'line' || o.t === 'arrow') { if (p.length === 1) return distSeg(pt, p[0], p[0]) <= tol; for (let i = 1; i < p.length; i++) if (distSeg(pt, p[i - 1], p[i]) <= tol) return true; return false; }
+  if (o.t === 'text') return pt[0] >= p[0][0] - rad && pt[0] <= p[0][0] + o.tw + rad && pt[1] >= p[0][1] - rad && pt[1] <= p[0][1] + o.fs * 1.3 + rad;
+  if (o.t === 'num') return distSeg(pt, p[0], p[0]) <= o.r + rad;
+  const r = normRect(p[0], p[1]);
+  let v;
+  if (o.t === 'rect') v = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+  else if (o.t === 'ell') { v = []; for (let i = 0; i < 36; i++) v.push([r.x + r.w / 2 + Math.cos(i / 36 * 6.283) * r.w / 2, r.y + r.h / 2 + Math.sin(i / 36 * 6.283) * r.h / 2]); }
+  else v = polyPts(o.t, r);
+  if (o.fill) { let inside = false; for (let i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][1] > pt[1]) !== (v[j][1] > pt[1]) && pt[0] < (v[j][0] - v[i][0]) * (pt[1] - v[i][1]) / (v[j][1] - v[i][1]) + v[i][0]) inside = !inside; if (inside) return true; }
+  for (let i = 0; i < v.length; i++) if (distSeg(pt, v[i], v[(i + 1) % v.length]) <= tol) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------- history
+function pushUndo() { undoS.push(objs.slice()); if (undoS.length > 300) undoS.shift(); redoS = []; }
+function commit(o) { pushUndo(); objs.push(o); drawObj(xInk, o); refresh(); }
+function undo() { if (!undoS.length) return; redoS.push(objs); objs = undoS.pop(); redrawInk(); refresh(); }
+function redo() { if (!redoS.length) return; undoS.push(objs); objs = redoS.pop(); redrawInk(); refresh(); }
+function clearAll() { if (!objs.length) return; pushUndo(); objs = []; redrawInk(); refresh(); }
+
+// ---------------------------------------------------------------- pointer drawing
+let erasing = false, eraseSnap = false, shift = false, ptrId = null;
+const eraserR = () => 6 + S.width * 1.3;
+function snap(a, b, t) {
+  if (!shift || t === 'capture') return b;
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  if (t === 'line' || t === 'arrow') { const st = Math.PI / 4, ang = Math.round(Math.atan2(dy, dx) / st) * st, l = Math.hypot(dx, dy); return [a[0] + Math.cos(ang) * l, a[1] + Math.sin(ang) * l]; }
+  const m = Math.max(Math.abs(dx), Math.abs(dy)); return [a[0] + (dx < 0 ? -m : m), a[1] + (dy < 0 ? -m : m)];
+}
+function eraseAt(pt) {
+  let changed = false;
+  for (let i = objs.length - 1; i >= 0; i--) if (hit(objs[i], pt, eraserR())) { if (!eraseSnap) { pushUndo(); eraseSnap = true; objs = objs.slice(); } objs.splice(i, 1); changed = true; }
+  if (changed) { redrawInk(); refresh(); }
+}
+let nextNum = () => objs.reduce((m, o) => o.t === 'num' ? Math.max(m, +o.s) : m, 0) + 1;
+cLive.addEventListener('pointerdown', e => {
+  if (!active || paused || e.button > 0) return;
+  hideMenu(); if (!S.pin) hidePenBox();
+  if (textOpen()) { commitText(true); return; }
+  const pt = [e.clientX, e.clientY]; shift = e.shiftKey;
+  const t = S.tool;
+  if (t === 'text') { openText(pt); return; }
+  if (t === 'num') { commit({t: 'num', c: curColor(), r: 9 + S.width, s: String(nextNum()), p: [pt]}); return; }
+  cLive.setPointerCapture(e.pointerId); ptrId = e.pointerId;
+  if (t === 'eraser') { erasing = true; eraseSnap = false; eraseAt(pt); return; }
+  let tt = t;
+  const wm = t === 'hl' ? 3 : t === 'brush' ? 2.2 : t === 'chalk' ? 1.6 : 1;
+  cur = {t: tt, c: curColor(), w: S.width * wm, dash: (t === 'pen' || (!FREE.includes(t) && t !== 'capture')) ? S.dash : 0,
+    fill: S.fill && (t === 'rect' || t === 'ell' || POLY.includes(t)), p: FREE.includes(t) ? [pt] : [pt, pt]};
+  live();
+});
+cLive.addEventListener('pointermove', e => {
+  if (!active || paused) return;
+  mouse = [e.clientX, e.clientY]; shift = e.shiftKey;
+  if (S.tool === 'eraser') live();
+  if (e.pointerId !== ptrId) return;
+  const pt = [e.clientX, e.clientY];
+  if (erasing) { eraseAt(pt); return; }
+  if (!cur) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  if (FREE.includes(cur.t)) { for (const ev of evs) { const q = [ev.clientX, ev.clientY], l = cur.p[cur.p.length - 1]; if (Math.abs(l[0] - q[0]) + Math.abs(l[1] - q[1]) >= 1) cur.p.push(q); } }
+  else cur.p[1] = snap(cur.p[0], pt, cur.t);
+  live();
+});
+function endStroke() {
+  ptrId = null;
+  if (erasing) { erasing = false; return; }
+  const o = cur; cur = null; if (!o) return;
+  if (o.t === 'capture') { live(); finishCapture(o); return; }
+  if (o.t === 'laser') { lasers.push({o, t: performance.now()}); live(); return; }
+  if (!FREE.includes(o.t)) { const r = normRect(o.p[0], o.p[1]); if (r.w < 3 && r.h < 3) { live(); return; } }
+  commit(o); live();
+}
+cLive.addEventListener('pointerup', endStroke);
+cLive.addEventListener('pointercancel', endStroke);
+let mouse = [-999, -999];
+cLive.addEventListener('pointerleave', () => { mouse = [-999, -999]; if (S.tool === 'eraser') live(); });
+cLive.addEventListener('wheel', e => { if (!active || paused) return; e.preventDefault(); stepWidth(e.deltaY < 0 ? 1 : -1); }, {passive: false});
+cLive.addEventListener('contextmenu', e => { e.preventDefault(); if (active) showMenu(e.clientX, e.clientY); });
+
+let rafOn = false;
+function live() { if (!rafOn) { rafOn = true; requestAnimationFrame(paintLive); } }
+function paintLive() {
+  rafOn = false;
+  xLive.clearRect(0, 0, W, H);
+  if (cur) drawObj(xLive, cur);
+  const now = performance.now();
+  lasers = lasers.filter(L => now - L.t < 1500);
+  for (const L of lasers) { const age = now - L.t, f = age < 900 ? 1 : Math.max(0, 1 - (age - 900) / 600); drawObj(xLive, L.o, f); }
+  if (S.tool === 'eraser' && mouse[0] > -900 && active && !paused) { xLive.lineWidth = 3; xLive.strokeStyle = 'rgba(255,255,255,.85)'; xLive.beginPath(); xLive.arc(mouse[0], mouse[1], eraserR(), 0, 7); xLive.stroke(); xLive.lineWidth = 1.5; xLive.strokeStyle = '#3c3c3c'; xLive.stroke(); }
+  if (lasers.length) live();
+}
+
+// ---------------------------------------------------------------- text
+const textin = document.getElementById('textin');
+let textPt = null;
+const textOpen = () => textin.style.display === 'block';
+function openText(pt) {
+  textPt = pt; const fs = 16 + S.width * 3;
+  Object.assign(textin.style, {display: 'block', left: pt[0] + 'px', top: (pt[1] - fs * .15) + 'px', fontSize: fs + 'px', color: curColor(), height: fs * 1.35 + 'px', width: '60px', background: isLight(curColor()) ? '#3c3c3cd9' : '#ffffffd9'});
+  textin.value = ''; setTimeout(() => textin.focus(), 0); tipMsg('輸入文字後按 Enter');
+}
+textin.addEventListener('input', () => { xInk.font = `700 ${parseFloat(textin.style.fontSize)}px "Microsoft JhengHei UI","Noto Sans TC",sans-serif`; textin.style.width = Math.max(60, xInk.measureText(textin.value + 'MM').width) + 'px'; });
+textin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitText(true); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitText(false); } });
+function commitText(keep) {
+  if (!textOpen()) return;
+  const s = textin.value, fs = parseFloat(textin.style.fontSize); textin.style.display = 'none'; textin.blur();
+  if (!keep || !s) return;
+  xInk.font = `700 ${fs}px "Microsoft JhengHei UI","Noto Sans TC",sans-serif`;
+  commit({t: 'text', c: curColor(), fs, s, tw: xInk.measureText(s).width, p: [[textPt[0] + 3, textPt[1] + 2]]});
+}
+
+// ---------------------------------------------------------------- output
+function composite(r) {
+  r = r || {x: 0, y: 0, w: W, h: H};
+  const c = document.createElement('canvas'); c.width = Math.round(r.w * DPR); c.height = Math.round(r.h * DPR);
+  const x = c.getContext('2d');
+  for (const src of [cBg, cInk]) x.drawImage(src, r.x * DPR, r.y * DPR, r.w * DPR, r.h * DPR, 0, 0, c.width, c.height);
+  return c;
+}
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
+function savePng(c, prefix) { c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${prefix}_${stamp()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); tipMsg('已存成圖片（在「下載」資料夾）'); }, 'image/png'); }
+async function copyPng(c) {
+  try { const b = await new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); tipMsg('已複製到剪貼簿'); }
+  catch (e) { tipMsg('這個瀏覽器不能複製圖片，請改用存檔'); }
+}
+function finishCapture(o) {
+  const r = normRect(o.p[0], o.p[1]); if (r.w < 5 || r.h < 5) return;
+  const c = composite(r); copyPng(c); savePng(c, '擷取');
+  setTool(S.prevTool || 'pen');
+}
+
+// ---------------------------------------------------------------- screen capture
+async function getStream() {
+  if (stream && stream.active) return stream;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) throw new Error('nocap');
+  const opts = {video: {frameRate: 5}, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include'};
+  if (window.CaptureController) { capCtl = new CaptureController(); opts.controller = capCtl; }
+  stream = await navigator.mediaDevices.getDisplayMedia(opts);
+  try { capCtl && capCtl.setFocusBehavior && capCtl.setFocusBehavior('no-focus-change'); } catch (e) {}
+  stream.getVideoTracks()[0].addEventListener('ended', () => { stream = null; });
+  video = document.createElement('video'); video.muted = true; video.srcObject = stream; await video.play();
+  return stream;
+}
+async function grabFrame() {
+  await getStream();
+  if (video.readyState < 2) await new Promise(r => video.onloadeddata = r);
+  await new Promise(r => setTimeout(r, 250));   // let the shared window repaint
+  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video, 0, 0); return c;
+}
+const err = document.getElementById('err');
+function showErr(m) { err.textContent = m; err.style.display = m ? 'block' : 'none'; }
+async function fullscreen() { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI: 'hide'}); } catch (e) {} }
+async function startWith(mode, img) {
+  showErr('');
+  if (mode === 0 && !img) {
+    try { img = await grabFrame(); }
+    catch (e) { showErr(e.message === 'nocap' ? '這個瀏覽器不支援擷取畫面（手機、iPad 不支援），請改用白板、黑板或開啟圖片。' : '沒有選到要擷取的畫面，請再按一次「擷取畫面開始畫」，選一個視窗或分頁。'); return; }
+  }
+  bgImage = img || null; bgMode = mode;
+  objs = []; undoS = []; redoS = []; lasers = [];
+  if (mode === 2 && S.color === 7) S.color = 8;
+  if (mode === 1 && S.color === 8) S.color = 7;
+  document.getElementById('start').style.display = 'none';
+  active = true; paused = false;
+  await fullscreen(); resize(); buildBar(); refresh();
+}
+document.getElementById('bCap').onclick = () => startWith(0);
+document.getElementById('bWhite').onclick = () => startWith(1);
+document.getElementById('bBlack').onclick = () => startWith(2);
+const fileIn = document.getElementById('file');
+document.getElementById('bImg').onclick = () => fileIn.click();
+fileIn.onchange = async () => { const f = fileIn.files[0]; if (!f) return; const img = await createImageBitmap(f); fileIn.value = ''; startWith(0, img); };
+document.addEventListener('paste', async e => {
+  const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/')); if (!it) return;
+  const img = await createImageBitmap(it.getAsFile());
+  if (!active) startWith(0, img); else { bgImage = img; bgMode = 0; drawBg(); refresh(); }
+});
+
+// pause / resume / finish
+const pausedBox = document.getElementById('paused');
+function pause() {
+  if (!active || paused) return;
+  commitText(true); cur = null; lasers = []; hidePenBox(); hideMenu();
+  paused = true; pausedBox.style.display = 'flex'; document.getElementById('bar').style.display = 'none';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  live();
+}
+async function resume() {
+  if (!paused) return;
+  if (bgMode === 0 && stream && stream.active) { try { bgImage = await grabFrame(); } catch (e) {} }
+  paused = false; pausedBox.style.display = 'none';
+  await fullscreen(); resize(); buildBar(); refresh();
+}
+function finish() {
+  commitText(false); hidePenBox(); hideMenu();
+  active = false; paused = false; objs = []; undoS = []; redoS = []; lasers = []; cur = null;
+  pausedBox.style.display = 'none'; document.getElementById('bar').style.display = 'none';
+  xInk.clearRect(0, 0, W, H); xLive.clearRect(0, 0, W, H); xBg.clearRect(0, 0, W, H);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  document.getElementById('start').style.display = 'flex';
+}
+document.getElementById('pGo').onclick = resume;
+document.getElementById('pDone').onclick = finish;
+
+// ---------------------------------------------------------------- icons
+const ICON = {
+  pen: c => `<path d="M4 15c3-8 6 6 9-1s4-3 5-6" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  hl: () => `<path d="M4 15l14-6" stroke="#ffc800" stroke-opacity=".65" stroke-width="6"/><path d="M4 15l14-6" stroke="#2d3440" stroke-width="1.2"/>`,
+  brush: c => `<path d="M4 16L9 5l2-.5-.5 4 7 7-11 2z" fill="${c}"/>`,
+  chalk: c => [...Array(18)].map((_, i) => `<circle cx="${4 + i * .8}" cy="${12 + Math.sin(i / 2.5) * 3 + ((i * 37) % 5 - 2) * .3}" r="${.7 + (i % 3) * .3}" fill="${c}"/>`).join(''),
+  neon: c => `<path d="M4 14c3-8 6 6 9-1s4-3 5-6" stroke="${c}" stroke-opacity=".3" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M4 14c3-8 6 6 9-1s4-3 5-6" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M4 14c3-8 6 6 9-1s4-3 5-6" stroke="#fff" stroke-width=".8" fill="none" stroke-linecap="round"/>`,
+  laser: () => `<circle cx="11" cy="11" r="7" fill="#ff2828" fill-opacity=".28"/><circle cx="11" cy="11" r="3.6" fill="#eb1e1e"/><circle cx="11" cy="11" r="1.4" fill="#fff"/>`,
+  line: () => `<path d="M5 17L17 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
+  arrow: () => `<path d="M5 17L15 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18 4l-8 2 6 6z" fill="currentColor"/>`,
+  rect: f => `<rect x="4" y="6" width="14" height="10" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8"'}/>`,
+  ell: f => `<ellipse cx="11" cy="11" rx="7" ry="5.5" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8"'}/>`,
+  tri: f => `<path d="M11 4l7.5 13h-15z" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"'}/>`,
+  penta: f => `<path d="M11 4l7 5-2.7 8H6.7L4 9z" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"'}/>`,
+  hexa: f => `<path d="M7 5h8l4 6-4 6H7l-4-6z" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"'}/>`,
+  star: f => `<path d="M11 3l2.2 5.2 5.6.4-4.3 3.6 1.4 5.5L11 14.8 6.1 17.7l1.4-5.5L3.2 8.6l5.6-.4z" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"'}/>`,
+  fill: () => `<rect x="5" y="5" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5" y="5" width="6" height="12" fill="currentColor"/>`,
+  text: () => `<text x="11" y="16.5" text-anchor="middle" font-size="15" font-weight="700" font-family="Segoe UI,sans-serif" fill="currentColor">A</text>`,
+  num: c => `<circle cx="11" cy="11" r="7" fill="${c}"/><text x="11" y="15" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">1</text>`,
+  eraser: () => `<g transform="rotate(-35 11 11)"><rect x="4" y="8" width="7" height="6" fill="#f48fb1"/><rect x="11" y="8" width="7" height="6" fill="#d2d6de"/><rect x="4" y="8" width="14" height="6" fill="none" stroke="#2d3440" stroke-width="1.1"/></g>`,
+  capture: () => `<rect x="4" y="6" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.5 2"/><path d="M4 9V6h3M18 13v3h-3" stroke="#2563eb" stroke-width="2" fill="none"/>`,
+  undo: () => `<path d="M6 13a5.5 5.5 0 0 1 11 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 12.5h5L6 16.5z" fill="currentColor"/>`,
+  redo: () => `<path d="M5 13a5.5 5.5 0 0 1 11 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.5 12.5h5L16 16.5z" fill="currentColor"/>`,
+  clear: () => `<path d="M5 7h12M9 7V5h4v2M6.5 8l1 10h7l1-10M11 10v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  save: () => `<rect x="4.5" y="4.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="4.5" width="6" height="4" fill="currentColor"/><rect x="7.5" y="12" width="7" height="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/>`,
+  copy: () => `<rect x="4" y="4" width="9" height="11" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="8" width="9" height="11" fill="#f1f3f6" stroke="currentColor" stroke-width="1.5"/>`,
+  white: () => `<rect x="4" y="5" width="14" height="10" fill="#fff" stroke="currentColor" stroke-width="1.4"/><path d="M7 15l-2 4M15 15l2 4" stroke="currentColor" stroke-width="1.4"/>`,
+  black: () => `<rect x="4" y="5" width="14" height="10" fill="#1c3026" stroke="currentColor" stroke-width="1.4"/><path d="M7 9h6" stroke="#eee" stroke-width="1"/><path d="M7 15l-2 4M15 15l2 4" stroke="currentColor" stroke-width="1.4"/>`,
+  gear: () => `<path d="M11 3.5l1.3 2 2.3-.6.4 2.3 2.2 1-.9 2.2 1.4 1.9-2 1.3.2 2.3-2.4.2-.9 2.2-2-1.2-2 1.2-.9-2.2-2.4-.2.2-2.3-2-1.3 1.4-1.9-.9-2.2 2.2-1 .4-2.3 2.3.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="11" cy="11" r="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/>`,
+  smaller: () => `<circle cx="9.5" cy="9.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 9.5h5" stroke="currentColor" stroke-width="1.5"/>`,
+  bigger: () => `<circle cx="9.5" cy="9.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 9.5h5M9.5 7v5" stroke="currentColor" stroke-width="1.5"/>`,
+  dash0: c => `<path d="M5 17L17 5" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`,
+  dash1: c => `<path d="M5 17L17 5" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 4"/>`,
+  dash2: c => `<path d="M5 17L17 5" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.1 4"/>`,
+  pin: () => `<g transform="rotate(35 11 11)"><ellipse cx="11" cy="6" rx="3.5" ry="2.5" fill="currentColor"/><rect x="9.5" y="7" width="3" height="4" fill="currentColor"/><rect x="7" y="10.5" width="8" height="1.6" fill="currentColor"/><path d="M11 12v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></g>`
+};
+const svg = inner => `<svg viewBox="0 0 22 22">${inner}</svg>`;
+const accent = () => isLight(curColor()) ? '#5a5a5a' : curColor();
+
+// ---------------------------------------------------------------- toolbar
+const bar = document.getElementById('bar'), penbox = document.getElementById('penbox'), tip = document.getElementById('tip');
+const ACT_HINT = {undo: '上一步 (Ctrl+Z)', redo: '下一步 (Ctrl+Y)', clear: '全部清除 (Del)', save: '整個畫面存成圖片 (Ctrl+S)', copy: '整個畫面複製到剪貼簿 (Ctrl+C)',
+  white: '白板背景 (W)', black: '黑板背景 (K)', gear: '選項：工具列位置、彩筆盒、大小', smaller: '工具列縮小', bigger: '工具列放大'};
+function btn(cls, inner, hint, on) { const b = document.createElement('button'); b.className = cls; b.innerHTML = inner; b.dataset.hint = hint || ''; b.onclick = on; return b; }
+function sec(...kids) { const d = document.createElement('div'); d.className = 'sec'; kids.forEach(k => d.appendChild(k)); return d; }
+function sepEl() { const d = document.createElement('div'); d.className = 'sep'; return d; }
+let refs = {};
+function buildBar() {
+  const vert = S.dock === 'right' || S.dock === 'left' || (S.dock === 'free' && LS('freeV', true));
+  bar.className = (vert ? 'v' : 'h') + (vert && S.up ? ' up' : '');
+  document.documentElement.style.setProperty('--b', S.scale + 'px');
+  bar.innerHTML = ''; refs = {tools: {}, acts: {}, dash: []};
+  const grip = document.createElement('div'); grip.className = 'grip'; grip.innerHTML = '<span>⋮⋮</span>';
+  const cl = document.createElement('button'); cl.className = 'close'; cl.textContent = '✕'; cl.dataset.hint = '結束畫圖，回到首頁'; cl.onclick = finish; grip.appendChild(cl);
+  grip.addEventListener('pointerdown', dragStart);
+  bar.appendChild(grip);
+  refs.pause = btn('btn txt wide pause', '❚❚ 暫停', '暫停（空白鍵）：去操作別的視窗，畫的內容保留', pause);
+  const done = btn('btn txt wide done', '✓ 完成', '結束畫圖 (Esc)', finish);
+  refs.acts.undo = btn('btn act', svg(ICON.undo()), ACT_HINT.undo, undo);
+  refs.acts.redo = btn('btn act', svg(ICON.redo()), ACT_HINT.redo, redo);
+  bar.appendChild(sec(refs.pause, done, refs.acts.undo, refs.acts.redo));
+  bar.appendChild(sepEl());
+  refs.box = document.createElement('button'); refs.box.className = 'boxbtn wide'; refs.box.dataset.hint = '彩筆盒：選筆的種類和顏色';
+  refs.box.onclick = () => { if (!FREE.includes(S.tool)) setTool(S.lastStroke); if (penbox.style.display === 'flex') { hidePenBox(); S.pin = false; SAVE('pin', false); } else showPenBox(); };
+  const tl = ['pen', 'hl', 'text', 'num', 'eraser', 'capture'].map(t => refs.tools[t] = btn('btn', '', NAMES[t], () => setTool(t)));
+  refs.acts.clear = btn('btn act', svg(ICON.clear()), ACT_HINT.clear, clearAll);
+  bar.appendChild(sec(refs.box, ...tl, refs.acts.clear));
+  bar.appendChild(sepEl());
+  const sh = ['line', 'arrow', 'rect', 'ell', 'tri', 'penta', 'hexa', 'star'].map(t => refs.tools[t] = btn('btn', '', NAMES[t], () => setTool(t)));
+  refs.fill = btn('btn', svg(ICON.fill()), '', () => { S.fill = !S.fill; SAVE('fill', S.fill); if (!['rect', 'ell', ...POLY].includes(S.tool)) setTool('rect'); refresh(); });
+  bar.appendChild(sec(...sh, refs.fill));
+  bar.appendChild(sepEl());
+  const sl = document.createElement('div'); sl.className = 'slider'; sl.dataset.hint = '粗細（拖曳，或用滑鼠滾輪）';
+  refs.slider = document.createElement('input'); refs.slider.type = 'range'; refs.slider.min = 1; refs.slider.max = 30; refs.slider.step = 1;
+  refs.slider.oninput = () => { S.width = +refs.slider.value; SAVE('width', S.width); tipMsg('粗細：' + S.width, true); refresh(); };
+  sl.appendChild(refs.slider);
+  refs.dash = [0, 1, 2].map(i => btn('btn', '', ['實線 (D)', '虛線 (D)', '點線 (D)'][i], () => setDash(i)));
+  bar.appendChild(sec(sl, ...refs.dash));
+  bar.appendChild(sepEl());
+  for (const a of ['white', 'black', 'save', 'copy', 'gear', 'smaller', 'bigger']) refs.acts[a] = btn('btn act', svg(ICON[a]()), ACT_HINT[a], () => doAct(a));
+  bar.appendChild(sec(...['white', 'black', 'save', 'copy', 'gear', 'smaller', 'bigger'].map(a => refs.acts[a])));
+  bar.style.display = 'flex';
+  for (const el of bar.querySelectorAll('[data-hint]')) hintify(el);
+  placeBar(); refresh();
+  if (S.pin) showPenBox(); else hidePenBox();
+}
+function refresh() {
+  if (!refs.tools) return;
+  const c = accent();
+  for (const [t, b] of Object.entries(refs.tools)) {
+    const f = ['rect', 'ell', ...POLY].includes(t) && S.fill;
+    b.innerHTML = svg(ICON[t](t === 'pen' || t === 'brush' || t === 'chalk' || t === 'neon' || t === 'num' ? c : f));
+    b.classList.toggle('on', S.tool === t);
+  }
+  refs.fill.classList.toggle('on', S.fill); refs.fill.dataset.hint = S.fill ? '實心（再按一下改空心）' : '空心（再按一下改實心）';
+  refs.dash.forEach((b, i) => { b.innerHTML = svg(ICON['dash' + i](c)); b.classList.toggle('on', S.dash === i); });
+  refs.slider.value = S.width;
+  refs.acts.undo.disabled = !undoS.length; refs.acts.redo.disabled = !redoS.length;
+  refs.acts.white.classList.toggle('on', bgMode === 1); refs.acts.black.classList.toggle('on', bgMode === 2);
+  const open = penbox.style.display === 'flex';
+  refs.box.classList.toggle('open', open);
+  refs.box.style.background = open ? '' : `color-mix(in srgb, ${curColor()} 16%, white)`;
+  refs.box.innerHTML = svg(ICON[S.lastStroke](c)) + '<span>彩筆盒</span>';
+  if (open) buildPenBox();
+  cLive.style.cursor = S.tool === 'text' ? 'text' : S.tool === 'eraser' ? 'default' : S.tool === 'num' ? 'pointer' : 'crosshair';
+}
+function setTool(t) { commitText(true); if (t === 'capture' && S.tool !== 'capture') S.prevTool = S.tool; S.tool = t; if (FREE.includes(t)) { S.lastStroke = t; SAVE('lastStroke', t); } if (t !== 'capture') SAVE('tool', t); if (t === 'capture') tipMsg('拖曳框出要擷取的範圍'); refresh(); live(); }
+function setColor(i) { S.color = i; SAVE('color', i); if (S.tool === 'eraser' || S.tool === 'capture') S.tool = S.lastStroke; if (textOpen()) textin.style.color = curColor(); refresh(); }
+function setDash(i) { S.dash = ((i % 3) + 3) % 3; SAVE('dash', S.dash); if (!['pen', 'line', 'arrow', 'rect', 'ell', ...POLY].includes(S.tool)) S.tool = 'pen'; refresh(); }
+function stepWidth(d) { S.width = Math.max(1, Math.min(30, Math.round(d > 0 ? Math.max(S.width + 1, S.width * 1.25) : Math.min(S.width - 1, S.width / 1.25)))); SAVE('width', S.width); tipMsg('粗細：' + S.width); refresh(); }
+function setBg(m) { commitText(true); bgMode = bgMode === m ? 0 : m; if (bgMode === 2 && S.color === 7) S.color = 8; if (bgMode === 1 && S.color === 8) S.color = 7; drawBg(); refresh(); }
+function doAct(a) {
+  if (a === 'white') setBg(1); else if (a === 'black') setBg(2);
+  else if (a === 'save') { commitText(true); savePng(composite(), '螢幕畫筆'); }
+  else if (a === 'copy') { commitText(true); copyPng(composite()); }
+  else if (a === 'gear') { const r = refs.acts.gear.getBoundingClientRect(); showMenu(r.left, r.bottom); }
+  else if (a === 'smaller') { S.scale = Math.max(22, S.scale - 4); SAVE('scale', S.scale); buildBar(); }
+  else if (a === 'bigger') { S.scale = Math.min(56, S.scale + 4); SAVE('scale', S.scale); buildBar(); }
+}
+
+// pen box
+function pencilSvg(color, sel, rot, custom) {
+  // drawn standing in an 18x38 frame; rot = ±90 lays it down in a 38x18 box (tip pointing away from the toolbar)
+  const box = rot ? '0 0 38 18' : '0 0 18 38', tf = rot ? `transform="translate(19 9) rotate(${rot}) translate(-9 -19)"` : '';
+  let body;
+  if (custom) {
+    const seg = ['#e62828', '#fac800', '#28b446', '#1ea0dc', '#2846dc', '#be32c8'].map((c, i) => {
+      const a0 = (i * 60 - 90) * Math.PI / 180, a1 = (i * 60 - 30) * Math.PI / 180;
+      return `<path d="M9 19L${9 + 7.5 * Math.cos(a0)} ${19 + 7.5 * Math.sin(a0)}A7.5 7.5 0 0 1 ${9 + 7.5 * Math.cos(a1)} ${19 + 7.5 * Math.sin(a1)}z" fill="${c}"/>`;
+    }).join('');
+    body = seg + `<circle cx="9" cy="19" r="3.6" fill="${S.custom}"/>`;
+  } else {
+    const lift = sel ? 0 : 5, tip = 1 + lift, wood = tip + 10, bot = 34, light = isLight(color);
+    body = `<rect x="3.5" y="${wood}" width="11" height="${bot - wood}" fill="${color}" ${light ? 'stroke="#a5aab4" stroke-width=".8"' : ''}/><rect x="10.5" y="${wood}" width="4" height="${bot - wood}" fill="#000" fill-opacity=".18"/><path d="M3.5 ${wood}h11L9 ${tip}z" fill="#eed2a5"/><path d="M7 ${tip + 3.8}h4L9 ${tip}z" fill="${color}"/>${sel ? '<rect x="2" y="35.5" width="14" height="2.5" fill="#2563eb"/>' : ''}`;
+  }
+  return `<svg viewBox="${box}"><g ${tf}>${body}</g></svg>`;
+}
+function buildPenBox() {
+  const vert = bar.classList.contains('v');
+  penbox.className = vert ? 'col' : 'row';
+  penbox.innerHTML = '';
+  const pin = btn('btn pin' + (S.pin ? ' on' : ''), svg(ICON.pin()), S.pin ? '已固定：彩筆盒會一直顯示（點一下取消）' : '固定彩筆盒，讓它一直顯示', () => { S.pin = !S.pin; SAVE('pin', S.pin); buildPenBox(); });
+  const cl = document.createElement('button'); cl.className = 'close'; cl.textContent = '✕'; cl.dataset.hint = '關閉彩筆盒'; cl.onclick = () => { S.pin = false; SAVE('pin', false); hidePenBox(); };
+  const kids = [];
+  for (const t of FREE) kids.push(btn('btn' + (S.tool === t ? ' on' : ''), svg(ICON[t](accent())), NAMES[t], () => { setTool(t); }));
+  kids.push(sepEl());
+  const rot = vert ? (barOnRight() ? -90 : 90) : 0;
+  for (let i = 0; i <= COLORS.length; i++) {
+    const custom = i === COLORS.length, b = document.createElement('button');
+    b.className = 'pencil'; b.dataset.hint = COLOR_NAMES[i];
+    b.innerHTML = pencilSvg(custom ? S.custom : COLORS[i], S.color === i, rot, custom);
+    b.onclick = () => custom ? pickCustom() : setColor(i);
+    kids.push(b);
+  }
+  if (vert) { penbox.append(cl, pin, ...kids); } else { penbox.append(...kids, pin, cl); }
+  if (vert) penbox.querySelectorAll('.sep').forEach(s => { s.style.height = '1px'; s.style.width = '80%'; s.style.margin = '2px 0'; });
+  else penbox.querySelectorAll('.sep').forEach(s => { s.style.width = '1px'; s.style.height = '70%'; s.style.margin = '0 2px'; });
+  for (const el of penbox.querySelectorAll('[data-hint]')) hintify(el);
+  placePenBox();
+}
+const barOnRight = () => { const r = bar.getBoundingClientRect(); return r.left + r.width / 2 > innerWidth / 2; };
+function placePenBox() {
+  const br = bar.getBoundingClientRect(), bx = refs.box.getBoundingClientRect(), pr = penbox.getBoundingClientRect();
+  let x, y;
+  if (bar.classList.contains('v')) { x = barOnRight() ? br.left - pr.width - 6 : br.right + 6; y = S.up ? bx.bottom - pr.height : bx.top - 4; }
+  else { y = br.top + br.height / 2 > innerHeight / 2 ? br.top - pr.height - 6 : br.bottom + 6; x = bx.left - 4; }
+  penbox.style.left = Math.max(0, Math.min(x, innerWidth - pr.width)) + 'px';
+  penbox.style.top = Math.max(0, Math.min(y, innerHeight - pr.height)) + 'px';
+}
+function showPenBox() { if (!active || paused) return; penbox.style.display = 'flex'; buildPenBox(); refs.box && refs.box.classList.add('open'); refresh(); }
+function hidePenBox() { penbox.style.display = 'none'; hideTip(); if (refs.box) refresh(); }
+const colorIn = document.createElement('input'); colorIn.type = 'color';
+function pickCustom() { colorIn.value = S.custom; colorIn.oninput = () => { S.custom = colorIn.value; SAVE('custom', S.custom); setColor(COLORS.length); }; colorIn.click(); setColor(COLORS.length); }
+
+// placement + drag
+function placeBar() {
+  if (!active || paused || bar.style.display !== 'flex') return;
+  const r = bar.getBoundingClientRect(), m = 10;
+  let x, y;
+  if (S.dock === 'free') { x = LS('fx', innerWidth - r.width - m); y = LS('fy', m); }
+  else if (S.dock === 'right') { x = innerWidth - r.width - m; y = (innerHeight - r.height) / 2; }
+  else if (S.dock === 'left') { x = m; y = (innerHeight - r.height) / 2; }
+  else if (S.dock === 'top') { x = (innerWidth - r.width) / 2; y = m; }
+  else { x = (innerWidth - r.width) / 2; y = innerHeight - r.height - m; }
+  bar.style.left = Math.max(0, Math.min(x, innerWidth - r.width)) + 'px';
+  bar.style.top = Math.max(0, Math.min(y, innerHeight - r.height)) + 'px';
+  if (penbox.style.display === 'flex') placePenBox();
+}
+let drag = null;
+function dragStart(e) {
+  if (e.target.classList.contains('close')) return;
+  const r = bar.getBoundingClientRect(); drag = {dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId};
+  e.currentTarget.setPointerCapture(e.pointerId); hideTip();
+  e.currentTarget.onpointermove = ev => { if (!drag) return; bar.style.left = (ev.clientX - drag.dx) + 'px'; bar.style.top = (ev.clientY - drag.dy) + 'px'; if (penbox.style.display === 'flex') placePenBox(); };
+  e.currentTarget.onpointerup = ev => { if (!drag) return; drag = null; const r2 = bar.getBoundingClientRect(); S.dock = 'free'; SAVE('dock', 'free'); SAVE('fx', r2.left); SAVE('fy', r2.top); SAVE('freeV', bar.classList.contains('v')); };
+}
+
+// tooltips (show after resting 0.8 s)
+let tipTimer = 0, tipHold = 0;
+function hintify(el) {
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'touch') return; clearTimeout(tipTimer); tipTimer = setTimeout(() => showTipFor(el), 800); });
+  el.addEventListener('pointerleave', () => { clearTimeout(tipTimer); if (!tipHold) hideTip(); });
+  el.addEventListener('pointerdown', () => { clearTimeout(tipTimer); hideTip(); });
+}
+function showTipFor(el) {
+  const h = el.dataset.hint; if (!h) return;
+  tip.textContent = h; tip.style.display = 'block';
+  const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), host = (el.closest('#penbox') || bar).getBoundingClientRect();
+  let x, y;
+  if (host.height > host.width) { x = host.left + host.width / 2 > innerWidth / 2 ? host.left - t.width - 6 : host.right + 6; y = r.top + r.height / 2 - t.height / 2; }
+  else { y = host.top + host.height / 2 > innerHeight / 2 ? host.top - t.height - 6 : host.bottom + 6; x = r.left + r.width / 2 - t.width / 2; }
+  tip.style.left = Math.max(2, Math.min(x, innerWidth - t.width - 2)) + 'px'; tip.style.top = Math.max(2, Math.min(y, innerHeight - t.height - 2)) + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+function tipMsg(m, quick) {
+  tip.textContent = m; tip.style.display = 'block';
+  const r = (bar.style.display === 'flex' ? bar : document.body).getBoundingClientRect(), t = tip.getBoundingClientRect();
+  let x = r.left + r.width / 2 - t.width / 2, y = r.top - t.height - 6; if (y < 2) y = r.bottom + 6;
+  tip.style.left = Math.max(2, Math.min(x, innerWidth - t.width - 2)) + 'px'; tip.style.top = Math.max(2, Math.min(y, innerHeight - t.height - 2)) + 'px';
+  clearTimeout(tipHold); tipHold = setTimeout(() => { tipHold = 0; hideTip(); }, quick ? 900 : 2200);
+}
+
+// options menu
+const menu = document.getElementById('menu');
+function showMenu(x, y) {
+  const it = (label, on, fn, checked) => `<button data-k="${fn}"><span class="ck">${checked ? '✓' : ''}</span>${label}</button>`;
+  menu.innerHTML =
+    it('暫停（去操作別的視窗）', 0, 'pause') + it('全部清除', 0, 'clear') + '<hr>' +
+    it('直向・靠右', 0, 'd_right', S.dock === 'right') + it('直向・靠左', 0, 'd_left', S.dock === 'left') +
+    it('橫向・靠下', 0, 'd_bottom', S.dock === 'bottom') + it('橫向・靠上', 0, 'd_top', S.dock === 'top') +
+    it('直向時由下往上排', 0, 'up', S.up) + '<hr>' + it('彩筆盒一直顯示', 0, 'pin', S.pin) +
+    it('工具列放大', 0, 'bigger') + it('工具列縮小', 0, 'smaller') + '<hr>' +
+    it('換擷取別的視窗', 0, 'recap') + it('完成（回到首頁）', 0, 'finish');
+  menu.style.display = 'block';
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(2, Math.min(x, innerWidth - r.width - 2)) + 'px'; menu.style.top = Math.max(2, Math.min(y, innerHeight - r.height - 2)) + 'px';
+  menu.querySelectorAll('button').forEach(b => b.onclick = () => { hideMenu(); menuCmd(b.dataset.k); });
+}
+function hideMenu() { menu.style.display = 'none'; }
+async function menuCmd(k) {
+  if (k === 'pause') pause(); else if (k === 'clear') clearAll(); else if (k === 'finish') finish();
+  else if (k.startsWith('d_')) { S.dock = k.slice(2); SAVE('dock', S.dock); buildBar(); }
+  else if (k === 'up') { S.up = !S.up; SAVE('up', S.up); buildBar(); }
+  else if (k === 'pin') { S.pin = !S.pin; SAVE('pin', S.pin); S.pin ? showPenBox() : hidePenBox(); }
+  else if (k === 'bigger' || k === 'smaller') doAct(k);
+  else if (k === 'recap') { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } try { bgImage = await grabFrame(); bgMode = 0; await fullscreen(); drawBg(); refresh(); } catch (e) {} }
+}
+document.addEventListener('pointerdown', e => { if (!menu.contains(e.target) && e.target !== refs.acts?.gear && !refs.acts?.gear?.contains(e.target)) hideMenu(); }, true);
+
+// keyboard
+document.addEventListener('keydown', e => {
+  if (!active || textOpen()) return;
+  if (paused) { if (e.key === ' ' || (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'p')) { e.preventDefault(); resume(); } return; }
+  const k = e.key.toLowerCase();
+  if (e.key === 'Escape') { if (cur) { cur = null; live(); } else finish(); return; }
+  if (e.ctrlKey || e.metaKey) {
+    if (k === 'z') { e.preventDefault(); undo(); } else if (k === 'y') { e.preventDefault(); redo(); }
+    else if (k === 's') { e.preventDefault(); doAct('save'); } else if (k === 'c' && e.shiftKey) { e.preventDefault(); setTool('capture'); } else if (k === 'c') { e.preventDefault(); doAct('copy'); }
+    return;
+  }
+  if (e.key >= '1' && e.key <= '9') { setColor(+e.key - 1); return; }
+  const map = {p: 'pen', h: 'hl', l: 'line', a: 'arrow', r: 'rect', e: 'ell', t: 'text', n: 'num', x: 'eraser'};
+  if (map[k]) { e.preventDefault(); setTool(map[k]); return; }
+  if (k === ' ') { e.preventDefault(); pause(); } else if (k === 'w') setBg(1); else if (k === 'k') setBg(2); else if (k === 'd') setDash(S.dash + 1);
+  else if (e.key === 'ArrowUp' || k === '+' || k === '=') stepWidth(1); else if (e.key === 'ArrowDown' || k === '-') stepWidth(-1);
+  else if (e.key === 'Delete') clearAll();
+});
+addEventListener('resize', resize);
+document.addEventListener('fullscreenchange', () => setTimeout(placeBar, 50));
+resize();
+if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+  const b = document.getElementById('bCap'); b.innerHTML = '擷取畫面<small>這台裝置不支援，請用白板或開啟圖片</small>'; b.disabled = true; b.style.opacity = .6;
+}
+</script>
+</body>
+</html>
