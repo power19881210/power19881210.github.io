@@ -73,7 +73,7 @@ footer b{color:var(--ink)}
       <h1>螢幕畫筆小幫手</h1>
       <p>上課、簡報時直接在螢幕上畫重點：凍結畫面後用畫筆、螢光筆、箭頭、方框、文字和編號標註；可以暫停去操作電腦、切換白板黑板、框選擷取存檔。PPT 全螢幕播放也能用，支援高解析度螢幕。</p>
       <div class="dls">
-        <a class="dl" href="ScreenPen.exe?v=19" download="螢幕畫筆小幫手_簡潔快速版.exe">
+        <a class="dl" href="ScreenPen.exe?v=20" download="螢幕畫筆小幫手_簡潔快速版.exe">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>
           <span>簡潔快速版<small>按鈕全部攤開，一鍵直達</small></span>
         </a>
@@ -100,7 +100,7 @@ footer b{color:var(--ink)}
     <div class="card"><h3>兩種介面</h3><p><b>簡潔快速版</b>：所有按鈕攤開在工具列上，一鍵直達。<b>華麗快速版</b>：工具列更精簡，旁邊有「彩筆盒」可以挑筆的種類和彩色筆，預設一直顯示，不用一直點；2026-12-14 更新後，彩筆盒緊貼主工具列。兩版功能一樣，右鍵選單可以隨時切換。</p></div>
     <div class="card"><h3>畫重點</h3><p>畫筆、螢光筆、毛筆、粉筆、霓虹筆、雷射筆（畫完自己消失），毛筆、粉筆、霓虹筆、雷射筆（畫完會自己消失）、直線、箭頭、矩形、橢圓、三角形、五邊形、六邊形、星形（都可選空心或實心）、文字，17 種快選顏色，還能用調色盤自訂任何顏色；粗細用<b>滑桿</b>一拉就調（也能用滑鼠滾輪），線條可選實線、虛線、點線。</p></div>
     <div class="card"><h3>暫停／繼續</h3><p>按「暫停」畫面解凍、可以正常操作電腦（換下一張投影片、開網頁），畫的內容還留在螢幕上；按「繼續畫」接著畫。</p></div>
-    <div class="card"><h3>PPT 全螢幕也能用</h3><p>投影片放映時按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> 就能畫，畫筆和工具列一直保持在最上層。</p></div>
+    <div class="card"><h3>PPT 外掛模式（2026-12-21 新增）</h3><p>開始放映投影片，工具列就<b>自動出現</b>，多了橘色的<b>上一頁／下一頁</b>按鈕，邊畫邊翻頁；<b>每一頁畫的內容分開保存</b>，翻回來還在。簡報筆（翻頁器）、<kbd>PgUp</kbd>／<kbd>PgDn</kbd> 也能翻；暫停時直接在 PPT 裡點下一頁，筆跡也會跟著換頁。放映結束工具列自動收起。不用安裝 PPT 增益集、不用開巨集。</p></div>
     <div class="card"><h3>編號標籤</h3><p>點一下就放上 ①②③ 圓形編號，說明步驟、標示順序很方便，數字會自動往下排。</p></div>
     <div class="card"><h3>框選擷取存檔</h3><p>框出一塊範圍，自動複製到剪貼簿，也可以存成圖片；整個畫面也能一鍵存檔或複製。</p></div>
     <div class="card"><h3>白板／黑板</h3><p>一鍵把背景換成白板或黑板，臨時講解、寫算式很方便；再按一次回到原本畫面。</p></div>
@@ -117,6 +117,7 @@ footer b{color:var(--ink)}
       <li>要操作電腦（例如換下一張投影片）時按「暫停」或空白鍵，畫的內容會留在螢幕上（工具列上的齒輪「選項」可設定暫停時要不要把工具列摺疊）；要再畫就按「繼續畫」或 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>。</li>
       <li>畫完按工具列上的「完成」或鍵盤 <kbd>Esc</kbd>，回到原本畫面，畫的內容會清掉。工具列會縮成小面板留在畫面上，要再畫就按「開始畫」（或 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>、點系統匣圖示）。</li>
       <li>要關閉程式：按工具列右上角的 <b>✕</b>，或在系統匣圖示上按右鍵選「結束程式」。不想讓小面板留在畫面上，可以在面板上按右鍵選「隱藏工具列」，程式會留在系統匣。</li>
+      <li><b>當作 PPT 外掛</b>：按齒輪「選項」，勾選「開機自動啟動（在系統匣等 PPT 放映）」。之後開機程式會安靜待在系統匣，一開始放映投影片工具列就自動跳出來；不想要自動出現，取消勾選「PPT 外掛：放映投影片時自動出現」。</li>
       <li><b>工具列改成橫向</b>：按工具列上的齒輪「選項」，選「橫向兩排」或「橫向一排」（靠下或靠上）（在畫面上按右鍵 →「工具列位置與大小」也可以）；也能按住工具列上的小點點自由拖曳。</li>
     </ol>
   </div>
@@ -128,6 +129,7 @@ footer b{color:var(--ink)}
     <table>
       <tr><th>開始畫圖／暫停／繼續</th><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>（畫圖時按空白鍵也能暫停）</td></tr>
       <tr><th>結束畫圖</th><td><kbd>Esc</kbd></td></tr>
+      <tr><th>PPT 上一頁／下一頁</th><td><kbd>PgUp</kbd>／<kbd>PgDn</kbd>、<kbd>←</kbd>／<kbd>→</kbd>，或簡報筆（放映投影片時）</td></tr>
       <tr><th>上一步／下一步</th><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd></td></tr>
       <tr><th>一鍵清空</th><td>工具列上的垃圾桶，或 <kbd>Del</kbd>（按錯可以按上一步救回來）</td></tr>
       <tr><th>整個畫面存檔／複製</th><td><kbd>Ctrl</kbd>+<kbd>S</kbd>／<kbd>Ctrl</kbd>+<kbd>C</kbd></td></tr>
