@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校園小幫手工具箱｜分割列印、家系圖、戲劇音樂播放台、棒球隊報名系統、螢幕畫筆</title>
+<meta name="claude:search" content="校園小幫手工具箱是一個入口網頁，集合學校老師可免費使用的小工具：分割列印小幫手、家系圖小幫手、戲劇音樂播放台、棒球隊管理與報名系統。每個工具一張卡片，有說明、適用平台標籤和開啟或下載按鈕。藍白配色，手機會改成單欄。">
+<meta name="description" content="國小專輔老師自製的免費校園小工具：分割列印小幫手（大圖拆成 A4 拼海報）、家系圖小幫手、戲劇音樂播放台、棒球隊管理與報名系統與螢幕畫筆小幫手。">
+<link rel="canonical" href="https://power19881210.github.io/">
+<meta property="og:title" content="校園小幫手工具箱">
+<meta property="og:description" content="國小專輔老師自製的免費校園小工具：分割列印、家系圖、戲劇音樂播放台、棒球隊報名系統等。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://power19881210.github.io/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23185abd'/%3E%3Cpath d='M8 13h16v11H8z' fill='%23fff'/%3E%3Cpath d='M12 13v-3a4 4 0 0 1 8 0v3' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+<style>
+/* VOICE 友善、清楚、像學校辦公室裡整理好的工具櫃
+   IDEA 一個打開的工具箱：每個工具一格抽屜，各有自己的顏色
+   PICTURE 首屏右側：抽屜格狀插圖，四色格子代表四個主要工具
+   COLOUR 學校藍 #185abd 為主、白底，每個工具一個點綴色
+   TYPE Noto Sans TC 700/500；LAYOUT 標題列＋三區卡片，手機單欄 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f7fb,#0f1622);--card:light-dark(#fff,#172131);--ink:light-dark(#18212e,#e8eef7);
+  --sub:light-dark(#5a6576,#a3b0c2);--line:light-dark(#dfe5ee,#263347);--blue:#185abd;--blue2:light-dark(#124a9c,#8db4f2);
+  --tint:light-dark(#eaf1fc,#1b2b45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<style>
+.hero{background:var(--blue);color:#fff;padding:clamp(34px,5vw,64px) 0 clamp(40px,6vw,76px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(32px,4.6vw,50px);line-height:1.08;margin:0 0 14px;font-weight:900;text-wrap:balance}
+.hero p{margin:0 0 22px;font-size:17px;opacity:.94;max-width:34em}
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump a{color:#fff;text-decoration:none;border:1px solid #ffffff73;border-radius:999px;padding:8px 16px;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.jump a:hover,.jump a:focus-visible{background:#ffffff26;outline:none}
+.cab{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 30px #0b2a5a66)}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.cab{max-width:420px;margin:0 auto}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>校園小幫手工具箱</h1>
+      <p>學校老師用得到的免費小工具：海報分割列印、家系圖、表演音樂播放、球隊報名和螢幕畫筆。檔案都在你自己的電腦或手機上處理，不會上傳。</p>
+    </div>
+    <svg class="cab" viewBox="0 0 440 300" role="img" aria-label="工具櫃插圖：四格抽屜代表四個主要工具">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e5edf9"/></linearGradient>
+        <g id="dr"><rect width="170" height="98" rx="12" fill="url(#g)"/><rect x="58" y="78" width="54" height="8" rx="4" fill="#c8d6ec"/></g></defs>
+      <rect x="30" y="34" width="380" height="244" rx="18" fill="#0f3f86"/>
+      <rect x="30" y="34" width="380" height="20" rx="10" fill="#2f6fd0"/>
+      <use href="#dr" x="46" y="66"/><use href="#dr" x="224" y="66"/><use href="#dr" x="46" y="174"/><use href="#dr" x="224" y="174"/>
+      <!-- 分割列印：四格拼圖 -->
+      <g transform="translate(108 80)"><rect width="22" height="22" rx="3" fill="#185abd"/><rect x="25" width="22" height="22" rx="3" fill="#4a86de"/><rect y="25" width="22" height="22" rx="3" fill="#4a86de"/><rect x="25" y="25" width="22" height="22" rx="3" fill="#185abd"/></g>
+      <!-- 家系圖：方形圓形連線 -->
+      <g transform="translate(282 82)" fill="none" stroke="#7b3fa8" stroke-width="3.5"><rect x="0" y="0" width="16" height="16"/><circle cx="40" cy="8" r="8"/><path d="M8 16v8h32v-8M24 24v12"/><rect x="16" y="36" width="16" height="10" fill="#7b3fa8"/></g>
+      <!-- 音樂播放台：音符 -->
+      <g transform="translate(112 188)" fill="#c8571a"><ellipse cx="8" cy="40" rx="9" ry="7"/><ellipse cx="38" cy="34" rx="9" ry="7"/><path d="M15 40V6l32-6v34h-5V7l-22 4v29z"/></g>
+      <!-- 棒球：球 -->
+      <g transform="translate(284 186)"><circle cx="22" cy="22" r="22" fill="#fff" stroke="#1f7a4d" stroke-width="3"/><path d="M8 8c8 8 8 20 0 28M36 8c-8 8-8 20 0 28" fill="none" stroke="#d23b3b" stroke-width="2.6" stroke-dasharray="3 3"/></g>
+    </svg>
+  </div>
+</header>
+
+<style>
+.sec{padding:clamp(28px,4vw,52px) 0 6px}
+.sec h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 6px}
+.sec .lead{margin:0 0 20px;color:var(--sub);max-width:46em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.grid.two{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.card{--c:var(--blue);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card .top{display:flex;gap:14px;align-items:flex-start}
+.ico{width:52px;height:52px;border-radius:12px;background:var(--c);display:grid;place-items:center;flex:none}
+.ico svg{width:30px;height:30px}
+.card h3{margin:2px 0 2px;font-size:19px;line-height:1.25}
+.card p{margin:0;color:var(--sub);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tags li{font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--blue2);white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:9px;text-decoration:none;font-size:15px;font-weight:500;border:1px solid var(--line);color:var(--ink);background:transparent}
+.btn.pri{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.btn:hover{filter:brightness(1.07);border-color:var(--c)}
+.btn:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.scale-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.scale-list a{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--card)}
+.scale-list a:hover,.scale-list a:focus-visible{border-color:var(--blue);outline:none}
+.scale-list small{color:var(--sub);white-space:nowrap}
+.note{font-size:13.5px;color:var(--sub);margin:12px 0 0}
+</style>
+
+<main>
+<section class="sec" id="tools"><div class="wrap">
+  <h2>軟體工具</h2>
+  <p class="lead">都可以免費下載或直接在網頁上用。Windows／Mac 版沒有購買數位簽章，第一次開啟若被防毒或系統擋下，各工具的下載頁都有處理說明。</p>
+  <div class="grid two">
+
+    <article class="card" style="--c:#185abd">
+      <div class="top"><div class="ico" aria-hidden="true"><svg viewBox="0 0 30 30"><rect x="3" y="3" width="11" height="11" rx="2" fill="#fff"/><rect x="16" y="3" width="11" height="11" rx="2" fill="#bcd3f5"/><rect x="3" y="16" width="11" height="11" rx="2" fill="#bcd3f5"/><rect x="16" y="16" width="11" height="11" rx="2" fill="#fff"/></svg></div>
+        <div><h3>分割列印小幫手</h3><p>把大圖、PDF 拆成多張 A4 印出來，照 A1、B2 剪貼拼成大海報。有剪裁與塗膠提醒、布條、線稿著色。</p></div></div>
+      <ul class="tags"><li>網頁版</li><li>Windows</li><li>Mac</li><li>手機可用</li></ul>
+      <div class="acts"><a class="btn pri" href="https://power19881210.github.io/split-print/online.html">直接使用</a><a class="btn" href="https://power19881210.github.io/split-print/">下載</a><a class="btn" href="https://power19881210.github.io/split-print/guide.html">使用指南</a></div>
+    </article>
+
+    <article class="card" style="--c:#7b3fa8">
+      <div class="top"><div class="ico" aria-hidden="true"><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="4" width="8" height="8"/><circle cx="23" cy="8" r="4"/><path d="M7 12v4h16v-4M15 16v5"/><rect x="11" y="21" width="8" height="6" fill="#fff"/></svg></div>
+        <div><h3>家系圖小幫手</h3><p>學校輔導與社工常用的家系圖、生態圖繪製工具，拖曳就能畫關係線，可匯出圖片。</p></div></div>
+      <ul class="tags"><li>網頁版</li><li>Windows</li><li>Android</li></ul>
+      <div class="acts"><a class="btn pri" href="https://power19881210.github.io/genogram-helper/app.html">直接使用</a><a class="btn" href="https://power19881210.github.io/genogram-helper/">介紹與下載</a></div>
+    </article>
+
+    <article class="card" style="--c:#c8571a">
+      <div class="top"><div class="ico" aria-hidden="true"><svg viewBox="0 0 30 30" fill="#fff"><ellipse cx="8" cy="23" rx="4.5" ry="3.5"/><ellipse cx="22" cy="20" rx="4.5" ry="3.5"/><path d="M11.5 23V6l15-3v17h-2.5V6.5l-10 2V23z"/></svg></div>
+        <div><h3>戲劇音樂播放台</h3><p>戲劇課、典禮、運動會的音樂一鍵播放，20／30／40 軌，可切換不同場次，整套帶著走。</p></div></div>
+      <ul class="tags"><li>網頁版</li><li>Windows</li><li>Android</li><li>iPhone／iPad</li></ul>
+      <div class="acts"><a class="btn pri" href="https://power19881210.github.io/drama-player/">開啟播放台</a><a class="btn" href="https://power19881210.github.io/drama-player/download.html">下載</a><a class="btn" href="https://power19881210.github.io/drama-player/usage.html">使用指南</a></div>
+    </article>
+
+    <article class="card" style="--c:#1f7a4d">
+      <div class="top"><div class="ico" aria-hidden="true"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="11" fill="#fff"/><path d="M8 7c4 4 4 12 0 16M22 7c-4 4-4 12 0 16" fill="none" stroke="#d23b3b" stroke-width="1.8" stroke-dasharray="2 2"/></svg></div>
+        <div><h3>棒球隊管理與報名系統</h3><p>國小、國中棒球隊的球員管理，快速選人、標守備位置，產生各大盃賽報名表、在學證明與保險名冊。資料只存在自己的電腦。</p></div></div>
+      <ul class="tags"><li>Windows</li><li>Mac</li><li>網頁檔（免安裝）</li></ul>
+      <div class="acts"><a class="btn pri" href="https://power19881210.github.io/baseball-roster/">介紹與下載</a></div>
+    </article>
+
+    <article class="card" style="--c:#2563eb">
+      <div class="top"><div class="ico" aria-hidden="true"><svg viewBox="0 0 30 30"><rect x="3" y="5" width="24" height="16" rx="2" fill="#fff"/><path d="M7 15c2-4 4-4 6 0s4 4 6 0" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/><rect x="12" y="22" width="6" height="2.5" fill="#fff"/><rect x="9" y="24.5" width="12" height="2" rx="1" fill="#fff"/></svg></div>
+        <div><h3>螢幕畫筆小幫手</h3><p>上課、簡報時在螢幕上畫重點：畫筆、螢光筆、箭頭、文字、編號，可暫停操作電腦、切換白板黑板、框選擷取存檔。有教具盒（聚光燈、放大鏡、拉幕、計時器、抽號、印章、可移動的直尺量角器三角板、格線）；PowerPoint 多一個「螢幕畫筆」索引標籤；可當 PPT 外掛：放映時自動出現、邊畫邊翻頁，每頁筆跡分開保存，還能留在 PPT 檔案裡。支援高解析度螢幕。</p></div></div>
+      <ul class="tags"><li>Windows</li><li>網頁版</li><li>Chromebook</li><li>免安裝</li></ul>
+      <div class="acts"><a class="btn pri" href="https://power19881210.github.io/screen-pen/ScreenPenSetup.exe?v=26" download="螢幕畫筆小幫手_安裝程式.exe">下載安裝</a><a class="btn" href="https://power19881210.github.io/screen-pen/online.html">網頁版（Chromebook）</a><a class="btn" href="https://power19881210.github.io/screen-pen/">介紹與使用說明</a></div>
+    </article>
+
+  </div>
+</div></section>
+
+</main>
+
+<style>
+footer{margin-top:clamp(36px,5vw,64px);padding:26px 0 34px;border-top:1px solid var(--line);color:var(--sub);font-size:14.5px;text-align:center;line-height:1.9}
+footer b{color:var(--ink)}
+</style>
+<footer><div class="wrap">
+  設計：屏東縣復興國小 專輔老師 張育宏與Claude共同協作｜yuhungcareu@gmail.com<br>
+  <b>免費使用，請勿拿來營利。</b>
+</div></footer>
+
+</body>
+</html>
