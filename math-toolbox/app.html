@@ -111,6 +111,15 @@ body.big #catTabs button{min-height:44px;font-size:16px}
 #props .grp{border-top:1px solid #EEF2F7;padding:10px 0}
 #props .grp:first-of-type{border-top:0}
 #props .lbl{font-size:14px;color:var(--muted);margin-bottom:6px}
+#props .foldLbl{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;font-weight:700;color:var(--text,#334155);min-height:28px}
+#props .foldLbl::before{content:'▾';display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+#props .grp.folded>.foldLbl::before{transform:rotate(-90deg)}
+#props .grp.folded>:not(.lbl){display:none!important}
+#props .grp.folded>.foldLbl{margin-bottom:0}
+#props .grp.flash{background:#FEF9C3;transition:background .3s}
+#props .jumpBar{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:4px;padding:6px 0 8px;background:inherit;background:var(--panel,#fff);border-bottom:1px solid #EEF2F7;margin-bottom:4px}
+#props .jumpBar .chip{border:1px solid #CBD5E1;background:#F8FAFC;border-radius:999px;padding:2px 9px;font:inherit;font-size:12.5px;cursor:pointer;color:#1E3A8A}
+#props .jumpBar .chip.all{color:#64748B;border-style:dashed}
 #props .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #props .big{font-size:22px;font-weight:700;overflow-wrap:anywhere}
 #props .note{font-size:13px;color:var(--muted);line-height:1.6;margin:6px 0 0}
@@ -322,6 +331,10 @@ body.bigBtns #pageTabs .ptab{min-height:46px;font-size:17px}
 #pageBar .pg{min-width:40px;font-weight:800}
 #pageBar .pg.cur{background:var(--accent);border-color:var(--accent);color:#fff}
 #pageBar .ttl{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;padding:0 6px;color:#334155}
+.projClose{display:none;position:sticky;top:0;z-index:5;width:100%;min-height:52px;border:0;border-bottom:1px solid var(--line,#E2E8F0);background:var(--accentSoft,#DBEAFE);color:#1E3A8A;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+body.projection.pLeft #bigBar{left:calc(min(88vw,340px) + 10px);transform:none;max-width:calc(100% - min(88vw,340px) - 20px)}
+body.projection.pRight #bigBar{left:10px;transform:none;max-width:calc(100% - min(88vw,340px) - 20px)}
+body.projection.pLeft #leftPanel .projClose,body.projection.pRight #rightPanel .projClose{display:block}
 #bigBar{left:50%;transform:translateX(-50%);bottom:12px;display:none;max-width:calc(100% - 20px);overflow-x:auto}
 body.bigBtns #bigBar{display:flex}
 #bigBar .btn{min-height:64px;min-width:72px;font-size:17px;flex-direction:column;gap:2px;padding:4px 10px;border-radius:14px}
@@ -430,7 +443,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
 </header>
 
 <main id="layout">
-  <aside id="leftPanel" aria-label="教具清單"><div id="filterSlot"></div><div id="palette"></div></aside>
+  <aside id="leftPanel" aria-label="教具清單"><button class="projClose" data-side="L" type="button">✕ 收起教具清單</button><div id="filterSlot"></div><div id="palette"></div></aside>
   <section id="canvasWrap">
     <svg id="stage" aria-label="教學畫布">
       <defs>
@@ -479,7 +492,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
     <div id="pageBar" class="ovl" aria-label="頁面"></div><div id="pageTabs" role="tablist" aria-label="頁面分頁"></div><div id="spotBar" class="ovl" aria-label="聚光燈"></div>
     <div id="bigBar" class="ovl" aria-label="大按鈕"></div>
   </section>
-  <aside id="rightPanel" aria-label="選取物件屬性"><div id="props"></div></aside>
+  <aside id="rightPanel" aria-label="選取物件屬性"><button class="projClose" data-side="R" type="button">✕ 收起屬性</button><div id="props"></div></aside>
 </main>
 
 <footer id="toolbar">
@@ -630,6 +643,8 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
       <li><b>統計圖</b>：長條圖、折線圖、圓形圖，在右側輸入資料；長條和折線的點可直接拖曳讓學生自己畫，圓形圖自動算百分率。</li>
       <li><b>線段圖</b>：分段用逗號寫（例：3,3,3），「?」代表不知道的部分，下方總數可寫「?」；有倍數、分數、比、和差範例。</li>
       <li><b>骰子</b>：1～3 顆，點點或數字骰（4～12 面），點骰子就擲，並統計每種點數出現幾次。</li>
+      <li><b>投影模式</b>：按「教具」打開教具清單，再按清單上方的「✕ 收起教具清單」或點一下畫布就收起來；按「全部顯示」會收起兩邊並把畫布上的東西全部放進畫面。</li>
+      <li><b>屬性欄太長</b>：點每一區的標題（有 ▾ 的那行）可以收起或打開，會記住你收起哪些；最上方一排小按鈕點了就直接跳到那一區，也有「全部收起／全部展開」。</li>
       <li><b>多選</b>：按下方「多選」後，用手指一個一個點物件就能一起選；再按一次結束。也可按住 Shift 或 Ctrl 點選。</li>
       <li><b>上下左右捲軸</b>：畫布右邊和下面有捲軸，拖曳就能移到想看的位置。</li>
       <li><b>調整物件大小</b>：選取物件後，在右邊「大小」按「小／小一點／原本／大一點／大／特大」。</li>
@@ -2200,8 +2215,8 @@ const svg=$('stage'), world=$('world'), gridLayer=$('gridLayer'), objLayer=$('ob
 
 /* ---------- 狀態 ---------- */
 const scene={schemaVersion:1, title:'未命名場景', view:{zoom:1,panX:40,panY:40,grid:'square',snap:true,stripCarry:true}, objects:[], strokes:[], pages:null, page:0};
-let prefs={theme:'mac', themev:3, quick:true, recent:[], big:false, pageBar:true, pattern:false, gray:false, b10:'book', b10v:2, money:'photo', ui:'m', lw:'m', rw:'m', swap:false, favOnly:false, fav:[], hidden:[], tab:'all', autoFull:false, autoPanel:true};
-try{ const p=JSON.parse(localStorage.getItem('mtb.prefs')||'null'); if(p&&typeof p==='object'){ if(typeof p.tab==='string') prefs.tab=p.tab; prefs.autoFull=p.autoFull===true; prefs.autoPanel=p.autoPanel!==false; prefs.pattern=!!p.pattern; prefs.gray=!!p.gray; prefs.b10=p.b10v===2&&['white','color','book'].includes(p.b10)?p.b10:'book'; prefs.money=p.money==='draw'?'draw':'photo';
+let prefs={theme:'mac', themev:3, quick:true, recent:[], big:false, pageBar:true, pattern:false, gray:false, b10:'book', b10v:2, money:'photo', ui:'m', lw:'m', rw:'m', swap:false, favOnly:false, fav:[], hidden:[], tab:'all', autoFull:false, autoPanel:true, fold:[]};
+try{ const p=JSON.parse(localStorage.getItem('mtb.prefs')||'null'); if(p&&typeof p==='object'){ if(typeof p.tab==='string') prefs.tab=p.tab; if(Array.isArray(p.fold)) prefs.fold=p.fold.filter(x=>typeof x==='string').slice(0,300); prefs.autoFull=p.autoFull===true; prefs.autoPanel=p.autoPanel!==false; prefs.pattern=!!p.pattern; prefs.gray=!!p.gray; prefs.b10=p.b10v===2&&['white','color','book'].includes(p.b10)?p.b10:'book'; prefs.money=p.money==='draw'?'draw':'photo';
   const sz=['s','m','l','xl']; prefs.ui=sz.includes(p.ui)?p.ui:'m'; prefs.lw=['s','m','l'].includes(p.lw)?p.lw:'m'; prefs.rw=['s','m','l'].includes(p.rw)?p.rw:'m';
   prefs.swap=!!p.swap; if(p.pen&&typeof p.pen==='object') prefs.pen=p.pen; prefs.theme=p.themev===3&&['light','dark','aero','mac'].includes(p.theme)?p.theme:'mac'; prefs.quick=p.quick!==false; prefs.recent=Array.isArray(p.recent)?p.recent.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,6):[]; prefs.big=!!p.big; prefs.pageBar=p.pageBar!==false; prefs.favOnly=!!p.favOnly; const ids=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,60):[]; prefs.fav=ids(p.fav); prefs.hidden=ids(p.hidden); } }catch(e){}
 let moneyCustom={}; try{ const m=JSON.parse(localStorage.getItem('mtb.moneyimg')||'null'); if(m&&typeof m==='object') for(const k of Object.keys(m)) if(/^\d+[fb]$/.test(k)&&typeof m[k]==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(m[k])) moneyCustom[k]=m[k]; }catch(e){}
@@ -2305,7 +2320,7 @@ function renderBigBar(){ const bar=document.getElementById('bigBar'); if(!bar) r
   if(document.body.classList.contains('projection')) bar.append(B2('i-menu','教具',()=>projDrawer('L'),false,document.body.classList.contains('pLeft')), B2('i-sliders','屬性',()=>projDrawer('R'),false,document.body.classList.contains('pRight')));
   bar.append(B2('i-select','選取',()=>setTool('select'),false,tool==='select'&&!multiSel), B2('i-select','多選',()=>setMulti(!multiSel),false,multiSel), B2('i-pen','畫筆',()=>setTool('pen'),false,tool==='pen'), B2('i-eraser','橡皮擦',()=>setTool('eraser'),false,tool==='eraser'), B2('i-spot','聚光燈',()=>setTool(tool==='spot'?'select':'spot'),false,tool==='spot'),
     B2('i-undo','復原',undo,!history.length), B2('i-redo','重做',redo,!future.length),
-    B2('i-copy','複製',duplicateSel,!has), B2('i-rotate','旋轉',rotateSel,!has||selObjs().some(o=>o.locked)), B2('i-trash','刪除',deleteSel,!has), B2('i-fit','全部顯示',()=>{ if(window.MTApp) window.MTApp.fitAll(); })); }
+    B2('i-copy','複製',duplicateSel,!has), B2('i-rotate','旋轉',rotateSel,!has||selObjs().some(o=>o.locked)), B2('i-trash','刪除',deleteSel,!has), B2('i-fit','全部顯示',()=>{ projCloseAll(); if(window.MTApp) setTimeout(()=>window.MTApp.fitAll(),30); })); }
 function ensureLaser(){ if(laserTimer) return; laserTimer=setInterval(()=>{ const now=Date.now(); for(let i=laserStrokes.length-1;i>=0;i--){ const s=laserStrokes[i]; if(!(op&&op.stroke===s)&&now-s.t>1200) laserStrokes.splice(i,1); }
   requestRender(); if(!laserStrokes.length){ clearInterval(laserTimer); laserTimer=null; } },50); }
 function noteRecent(id){ const r=prefs.recent.filter(x=>x!==id); r.unshift(id); prefs.recent=r.slice(0,6); savePrefs(); }
@@ -3551,6 +3566,9 @@ $('btnNew').addEventListener('click',()=>clearAll(true));
 
 /* ---------- 側欄、投影、全螢幕 ---------- */
 const isNarrow=()=>window.matchMedia('(max-width:820px)').matches;
+function projCloseAll(){ const b=document.body; if(!b.classList.contains('pLeft')&&!b.classList.contains('pRight')) return false; b.classList.remove('pLeft','pRight'); autoOpenKind=null; renderBigBar(); return true; }
+document.querySelectorAll('.projClose').forEach(x=>x.addEventListener('click',e=>{ e.stopPropagation(); if(x.dataset.side==='R') autoOpenKind=null; projDrawer(x.dataset.side); }));
+$('canvasWrap').addEventListener('pointerdown',e=>{ const b=document.body; if(b.classList.contains('projection')&&b.classList.contains('pLeft')&&!(e.target.closest&&e.target.closest('#leftPanel,#bigBar'))) { b.classList.remove('pLeft'); renderBigBar(); } },true);
 function projDrawer(side){ const b=document.body, k=side==='L'?'pLeft':'pRight'; b.classList.toggle(k); b.classList.remove(side==='L'?'pRight':'pLeft'); renderBigBar(); }
 $('btnLeft').addEventListener('click',()=>{ if(document.body.classList.contains('projection')){ projDrawer('L'); return; } if(isNarrow()){ document.body.classList.toggle('mLeft'); document.body.classList.remove('mRight'); } else document.body.classList.toggle('leftClosed'); setTimeout(requestRender,220); updEdges(); });
 $('btnRight').addEventListener('click',()=>{ if(document.body.classList.contains('rFloat')){ closeAutoPanel(); return; } if(document.body.classList.contains('projection')){ autoOpenKind=null; projDrawer('R'); return; } if(isNarrow()){ document.body.classList.toggle('mRight'); document.body.classList.remove('mLeft'); } else document.body.classList.toggle('rightClosed'); setTimeout(requestRender,220); updEdges(); });
@@ -5112,7 +5130,19 @@ function autoPanel(){ const b=document.body;
     if(b.classList.contains('projection')){ if(!b.classList.contains('pRight')){ b.classList.add('pRight'); b.classList.remove('pLeft'); autoOpenKind='p'; renderBigBar(); } }
     else if(!isNarrow()&&b.classList.contains('rightClosed')){ b.classList.add('rFloat'); autoOpenKind='f'; }
   } else if(selected.size===0&&autoOpenKind){ closeAutoPanel(); renderBigBar(); } }
-function renderPanel(){ renderPanel0(); autoPanel(); }
+function renderPanel(){ renderPanel0(); foldPanel(); autoPanel(); }
+/* 屬性欄：分組可摺疊＋快速跳到某區 */
+function foldPanel(){ const box=$('props'); if(!box) return; const h=box.querySelector('h2'), head=h?h.textContent.trim():'', gs=[...box.querySelectorAll(':scope > .grp, :scope > div > .grp')].filter(g=>g.querySelector(':scope > .lbl'));
+  if(gs.length<3) return; const fold=new Set(prefs.fold||[]), keyOf=g=>head+'｜'+g.querySelector(':scope > .lbl').textContent.replace(/[（(].*$/,'').replace(/\d+/g,'#').trim(),
+    save=()=>{ prefs.fold=[...fold].slice(-300); savePrefs(); },
+    setF=(g,on)=>{ const k=keyOf(g); g.classList.toggle('folded',on); if(on) fold.add(k); else fold.delete(k); };
+  const jump=el('div',{class:'jumpBar'});
+  for(const g of gs){ const l=g.querySelector(':scope > .lbl'), name=l.textContent.replace(/[（(].*$/,'').trim();
+    l.classList.add('foldLbl'); l.setAttribute('role','button'); l.tabIndex=0; if(fold.has(keyOf(g))) g.classList.add('folded');
+    const tg=()=>{ setF(g,!g.classList.contains('folded')); save(); }; l.addEventListener('click',tg); l.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } });
+    jump.append(el('button',{type:'button',class:'chip',text:name,onclick:()=>{ setF(g,false); save(); g.style.scrollMarginTop=(jump.offsetHeight+8)+'px'; g.scrollIntoView({block:'start',behavior:'smooth'}); g.classList.add('flash'); setTimeout(()=>g.classList.remove('flash'),900); }})); }
+  jump.append(el('button',{type:'button',class:'chip all',text:'全部收起',onclick:()=>{ gs.forEach(g=>setF(g,true)); save(); }}), el('button',{type:'button',class:'chip all',text:'全部展開',onclick:()=>{ gs.forEach(g=>setF(g,false)); save(); }}));
+  if(h) h.after(jump); else box.prepend(jump); }
 function renderPanel0(){
   const box=$('props'); box.replaceChildren(); renderBigBar();
   const os=selObjs();
