@@ -62,7 +62,14 @@ body.leftClosed #leftPanel,body.rightClosed #rightPanel,body.projection #leftPan
 #stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 body.gray #stage{filter:grayscale(1)}
 #stage.t-pan{cursor:grab} #stage.t-pen{cursor:crosshair} #stage.t-eraser{cursor:cell} #stage.t-text{cursor:text}
-#zoomBadge{position:absolute;right:10px;bottom:8px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:8px;pointer-events:none}
+/* 畫布捲軸（觸控大屏可直接拖曳） */
+.cScroll{position:absolute;z-index:7;background:rgba(148,163,184,.18);border-radius:10px;touch-action:none}
+#vScroll{right:2px;top:56px;bottom:40px;width:18px} #hScroll{left:8px;right:28px;bottom:2px;height:18px}
+.cScroll .th{position:absolute;background:rgba(71,85,105,.55);border-radius:9px;cursor:grab;min-width:28px;min-height:28px}
+.cScroll .th:hover,.cScroll .th.on{background:rgba(37,99,235,.75)}
+#vScroll .th{left:2px;right:2px} #hScroll .th{top:2px;bottom:2px}
+body.bigBtns #vScroll{width:26px} body.bigBtns #hScroll{height:26px}
+#zoomBadge{position:absolute;right:30px;bottom:24px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:8px;pointer-events:none}
 #emptyHint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;color:#64748B;pointer-events:none;font-size:18px;line-height:1.8}
 /* 教具清單 */
 .cat{margin:6px 0 14px}
@@ -105,7 +112,7 @@ body.big #catTabs button{min-height:44px;font-size:16px}
 #props .grp:first-of-type{border-top:0}
 #props .lbl{font-size:14px;color:var(--muted);margin-bottom:6px}
 #props .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#props .big{font-size:22px;font-weight:700}
+#props .big{font-size:22px;font-weight:700;overflow-wrap:anywhere}
 #props .note{font-size:13px;color:var(--muted);line-height:1.6;margin:6px 0 0}
 #props textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:18px;resize:vertical}
 #props input[type=text],#props input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;width:100%}
@@ -462,7 +469,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
       </g>
     </svg>
     <div id="emptyHint">從「教具」清單點選即可加入畫布<br>選取後可拖曳、旋轉、複製或刪除</div>
-    <div id="zoomBadge"></div>
+    <div id="zoomBadge"></div><div id="vScroll" class="cScroll" aria-label="上下捲動"><div class="th"></div></div><div id="hScroll" class="cScroll" aria-label="左右捲動"><div class="th"></div></div>
     <div id="spot" aria-hidden="true"></div>
     <div id="quickBar" class="ovl" aria-label="快速操作"></div>
     <button id="edgeL" class="edge" title="收合／展開教具清單（[）" aria-label="收合或展開教具清單"></button>
@@ -477,6 +484,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
 
 <footer id="toolbar">
   <button class="btn tool active" data-tool="select" title="選取（V）"><svg class="ico"><use href="#i-select"/></svg>選取</button>
+  <button class="btn" id="btnMulti" title="多選：點物件加入或取消選取（不用滑鼠或鍵盤）" aria-pressed="false"><svg class="ico"><use href="#i-select"/></svg>多選</button>
   <button class="btn tool" data-tool="pan" title="移動畫面（按住空白鍵亦可）"><svg class="ico"><use href="#i-hand"/></svg>移動畫面</button>
   <button class="btn tool" data-tool="pen" title="畫筆（P）"><svg class="ico"><use href="#i-pen"/></svg>畫筆</button>
   <span id="penOpts"></span>
@@ -622,6 +630,11 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
       <li><b>統計圖</b>：長條圖、折線圖、圓形圖，在右側輸入資料；長條和折線的點可直接拖曳讓學生自己畫，圓形圖自動算百分率。</li>
       <li><b>線段圖</b>：分段用逗號寫（例：3,3,3），「?」代表不知道的部分，下方總數可寫「?」；有倍數、分數、比、和差範例。</li>
       <li><b>骰子</b>：1～3 顆，點點或數字骰（4～12 面），點骰子就擲，並統計每種點數出現幾次。</li>
+      <li><b>多選</b>：按下方「多選」後，用手指一個一個點物件就能一起選；再按一次結束。也可按住 Shift 或 Ctrl 點選。</li>
+      <li><b>上下左右捲軸</b>：畫布右邊和下面有捲軸，拖曳就能移到想看的位置。</li>
+      <li><b>調整物件大小</b>：選取物件後，在右邊「大小」按「小／小一點／原本／大一點／大／特大」。</li>
+      <li><b>量杯實際操作</b>：選量杯後按「平分倒進幾杯」會倒成相同的幾杯（除法）；「幾杯倒在一起」會把相同的幾杯倒進大量杯（乘法）。放上量杯計算時，量杯會自動縮小、計算框放大。</li>
+      <li><b>總共有多少框</b>：把量杯或磅秤拖進框裡，上方會自動加總。拖右下角可改變框的大小。</li>
       <li><b>右鍵選單</b>：計算框、直式、換算階梯可在右鍵選「下一步／全部顯示／重來」；線對稱可「檢查／下一題」；骰子可「擲骰子」；量杯可直接放上直式計算。</li>
       <li><b>時間與單位計算框</b>：公升／毫升、公斤／公克、公尺／公分、小時／分、分／秒、日／時的直式加、減、乘、除。按「下一步 ▶」一步一步出現：加法與乘法「滿了進 1」、減法「不夠減向大單位借 1」，除法先分大單位、剩下的換成小單位再分。勾「也顯示換成單名數的算法」可對照兩種算法。時間還有「經過多久」（終點比起點早就是跨到隔天，會畫出到半夜 12 時的時間軸）與「幾時結束」。</li>
       <li><b>單位換算尺</b>：像課本附件的換算尺，數字的個位對準原來的單位（藍色箭頭），點上方的單位改成要換成的單位（紅框），就讀出「1 公里＝1000 公尺」「2.5 公斤＝2500 公克」。拖曳藍色數字條也可以換原來的單位。</li>
@@ -779,9 +792,10 @@ function localSize(o, measure){
       return {w:Math.max(30,mw+pad*2), h:lines.length*p.size*1.3+pad*2};
     }
   }
-  if(EXT[o.type]) return EXT[o.type].size(p);
+  if(EXT[o.type]){ const z=EXT[o.type].size(p), k=o.scale||1; return k===1?z:{w:z.w*k,h:z.h*k}; }
   return {w:10,h:10};
 }
+const NOSCALE=['bigruler','setsquare','protractor','lseg','mask'];
 function bounds(o, measure){
   if(o.type==='geostrip'){ const e=stripEnds(o), pad=14; return {x:Math.min(e.a.x,e.b.x)-pad, y:Math.min(e.a.y,e.b.y)-pad, w:Math.abs(e.a.x-e.b.x)+pad*2, h:Math.abs(e.a.y-e.b.y)+pad*2}; }
   if(o.type==='voxel'){ const e=voxelExtent(o.props); return {x:o.x+e.x, y:o.y+e.y, w:e.w, h:e.h}; }
@@ -1298,8 +1312,8 @@ function msText(cm){ const m=Math.floor(cm/100), r=cm%100; return m?`${m} 公尺
 
 /* ---------- 量杯 ---------- */
 const BK_W=200, BK_H=380;
-const BK_SIZES={100:{W:90,H:130},200:{W:110,H:170},250:{W:120,H:190},500:{W:160,H:260},1000:{W:200,H:380},2000:{W:280,H:380}};
-function bkSize(p){ return BK_SIZES[p.cap]||BK_SIZES[1000]; }
+const BK_SIZES={100:{W:90,H:130},200:{W:110,H:170},250:{W:120,H:190},500:{W:160,H:260},1000:{W:200,H:380},2000:{W:280,H:380},3000:{W:330,H:400},5000:{W:400,H:420}};
+function bkSize(p){ const z=BK_SIZES[p.cap]||BK_SIZES[1000], k=p.zoom||1; return k===1?z:{W:Math.round(z.W*k),H:Math.round(z.H*k)}; }
 function bkTicks(cap){ return cap<=250?{s:10,b:50}:cap<=1000?{s:50,b:100}:{s:100,b:500}; }
 function bkPour(src,dst){ const a=Math.min(src.props.ml,dst.props.cap-dst.props.ml); src.props.ml-=a; dst.props.ml+=a; return a; }
 function makeBeaker(x,y,cap,ml){ cap=cap||1000; return base('beaker',x,y,{cap, ml:ml==null?Math.round(cap*0.6/50)*50:ml, step:cap<=250?10:50, color:'#60A5FA', showLabel:true}); }
@@ -1581,9 +1595,9 @@ function cleanObj(o){
       out.rotation=0; out.props=Object.assign(pp,{color:p.color, color2:p.color2, t:fin(p.t)?Math.max(0,Math.min(1,p.t)):1, net:['strip','flower','chain'].includes(p.net)?p.net:(def.type==='prism'?'strip':'chain'),
         rotY:fin(p.rotY)?normAng(p.rotY):20, tilt:fin(p.tilt)&&p.tilt>=0&&p.tilt<=90?p.tilt:28, orbit:p.orbit===true, showV:p.showV===true, showE:p.showE===true, hidden:p.hidden!==false, showCount:p.showCount!==false}); break; }
     case 'beaker':
-      if(![100,200,250,500,1000,2000].includes(p.cap)||!int(p.ml,0,p.cap)) return '量杯資料錯誤';
+      if(![100,200,250,500,1000,2000,3000,5000].includes(p.cap)||!int(p.ml,0,p.cap)) return '量杯資料錯誤';
       if(!color(p.color)) return '顏色錯誤';
-      out.rotation=0; out.props={cap:p.cap, ml:p.ml, step:[10,50,100].includes(p.step)?p.step:50, color:p.color, showLabel:p.showLabel!==false}; break;
+      out.rotation=0; out.props={cap:p.cap, ml:p.ml, step:[10,50,100].includes(p.step)?p.step:50, color:p.color, showLabel:p.showLabel!==false}; if([0.5,0.6,0.8].includes(p.zoom)) out.props.zoom=p.zoom; break;
     case 'clock':
       if(!int(p.m,0,1439)) return '時間錯誤';
       if(!fin(p.radius)||p.radius<80||p.radius>300) return '鐘面大小錯誤';
@@ -1606,7 +1620,7 @@ function cleanObj(o){
       if(!color(p.color)) return '文字顏色錯誤';
       out.props={text:p.text, size:p.size, color:p.color, boxed:p.boxed===true}; break;
     default:
-      if(EXT[o.type]){ const r=EXT[o.type].clean(p); if(typeof r==='string') return r; out.props=r; if(EXT[o.type].norot) out.rotation=0; break; }
+      if(EXT[o.type]){ const r=EXT[o.type].clean(p); if(typeof r==='string') return r; out.props=r; if(EXT[o.type].norot) out.rotation=0; if([0.5,0.6,0.75,1.25,1.5,2].includes(o.scale)&&!NOSCALE.includes(o.type)) out.scale=o.scale; break; }
       return '不支援的教具類型';
   }
   if(o.locked===true) out.locked=true;
@@ -1782,7 +1796,7 @@ function cmWrap(lines,max){ const out=[];
   return out; }
 function cmLayout(p){ const r=cmpdSolve(p), g=r.grid, U=(p.op==='elapsed'||p.op==='after')?['時','分']:r.q.u, L=v=>String(v==null?'':v).length;
   let db=1, ds=1; if(g){ for(const v of [g.rows[0][1],g.rows[1][1],g.raw,g.fin,g.borrow]) if(v){ db=Math.max(db,L(v[0])); ds=Math.max(ds,L(v[1])); } }
-  const bigR=56+db*21, bigU=bigR+10, smR=bigU+U[0].length*22+18+ds*21, smU=smR+10, W=Math.max(720,smU+U[1].length*22+40);
+  const bigR=84+db*21, bigU=bigR+10, smR=bigU+U[0].length*22+18+ds*21, smU=smR+10, W=Math.max(720,smU+U[1].length*22+40);
   return {bigR,bigU,smR,smU,W}; }
 function cmpdHeight(p){ const r=cmpdSolve(p); return 80+(r.grid?(r.grid.borrow?320:300):(p.op==='elapsed'?130:44))+cmWrap(r.lines,34).length*34+(p.showSingle&&r.single.length?38+cmWrap(r.single.map(t=>[0,t]),34).length*30:0)+56; }
 EXT.cmpd={ norot:true,
@@ -1905,7 +1919,7 @@ function stairChain(p){ const F=STAIR_FAM[p.fam], U=F.u, out=[]; let v=p.num;
   return {steps:out, result:v}; }
 EXT.ustair={ norot:true,
   make:(x,y,o)=>base('ustair',x,y,Object.assign({fam:'len',num:'2.5',from:0,to:2,step:0},o||{})),
-  size:p=>{ const n=STAIR_FAM[p.fam].u.length; return {w:Math.max(600,n*180+60), h:n*74+130+Math.max(1,Math.abs(p.to-p.from))*34+50}; },
+  size:p=>{ const n=STAIR_FAM[p.fam].u.length; return {w:Math.max(640,n*190+60), h:112+n*100+48+Math.max(1,Math.abs(p.to-p.from))*32+40+70}; },
   clean:p=>{ const F=STAIR_FAM[p.fam]; if(!F||typeof p.num!=='string'||!/^\d{1,9}(\.\d{1,6})?$/.test(p.num)||!int(p.from,0,F.u.length-1)||!int(p.to,0,F.u.length-1)) return '換算階梯資料錯誤';
     return {fam:p.fam,num:p.num,from:p.from,to:p.to,step:int(p.step,0,9)?p.step:0}; } };
 /* ---- 直式計算格（整數、小數的加減乘除） ---- */
@@ -1950,6 +1964,10 @@ EXT.vcalc={ norot:true,
     return {op:p.op,a:p.a,b:p.b,step:int(p.step,0,40)?p.step:0,more:int(p.more,0,3)?p.more:0,showNotes:p.showNotes!==false}; } };
 const VC_W=44, VC_H=52;
 /* ---- 統計圖 ---- */
+EXT.bktray={ norot:true,
+  make:(x,y,o)=>base('bktray',x,y,Object.assign({w:820,h:640,kind:'cap'},o||{})),
+  size:p=>({w:p.w,h:p.h}),
+  clean:p=>({w:int(p.w,300,2000)?p.w:760,h:int(p.h,200,1400)?p.h:520,kind:['cap','wt','money'].includes(p.kind)?p.kind:'cap'}) };
 EXT.chart={ norot:true,
   make:(x,y,o)=>base('chart',x,y,Object.assign({kind:'bar',title:'班上最喜歡的水果',unit:'人',labels:['蘋果','香蕉','芭樂','西瓜','葡萄'],values:[8,5,3,9,4],yMax:0,step:1,showVal:true,color:'#3B82F6'},o||{})),
   size:p=>({w:Math.max(640,p.labels.length*90+140), h:500}),
@@ -2144,7 +2162,7 @@ for(const k of ['tenframe','scale']){ TYPES.push(k); if(EXT[k].norot) NOROT.push
   const os=EXT.card.size; EXT.card.size=p=>p.kind==='sym'?{w:90,h:100}:p.kind==='frac'||p.kind==='dec'?{w:100,h:120}:os(p); }
 const SYMS=['＋','－','×','÷','＝','＞','＜','（','）'];
 
-G.MTCore = {niceMax, tapeSegs, vcSolve, STAIR_FAM, stairChain, SYM_SHAPES, SYM_CIRCLES, symAxes, SYM_DRAW, symDrawCells, symMirror, symCheck, SYM_PARTS, symQuiz, cmLayout, cmWrap, CQ, cmpdSolve, cqText, cqSingle, cqSplit, tod, US_FAM, decShift, elapsedSec, crossDay, LEN_UNITS, lenText, lenFull, unitCount, voxelLayers, NL_STEPS, nlVal, nlNum, joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
+G.MTCore = {NOSCALE, niceMax, tapeSegs, vcSolve, STAIR_FAM, stairChain, SYM_SHAPES, SYM_CIRCLES, symAxes, SYM_DRAW, symDrawCells, symMirror, symCheck, SYM_PARTS, symQuiz, cmLayout, cmWrap, CQ, cmpdSolve, cqText, cqSingle, cqSplit, tod, US_FAM, decShift, elapsedSec, crossDay, LEN_UNITS, lenText, lenFull, unitCount, voxelLayers, NL_STEPS, nlVal, nlNum, joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
   makeCubes, makeFBar, makeFPiece, makeFCircle, makeText, localSize, bounds, rotate90, segInfo, trySnapMerge, splitAt, chunk,
   validateScene, serializeScene, TRAY_W, TRAY_H, TRAY_HEAD, makeTray, trayItems, trayNew, BREAK_TO, BREAK_MIX, breakPlan, planText, breakDefault, rotateBy, NOROT, newell, v3, SOLIDS, makeSolid, solidFaces, solidCenter, solidCounts, solidEdges, solidMeasure, solidModel,
   PX, fmtNum, isSq, lenText, fmtDeg, isHalfExact, makeRod, B10U, B10D, makeB10, b10Total, breakB10, composeB10,
@@ -2285,7 +2303,7 @@ function pagePanel(){ const n=pageCount(), i=scene.pages?scene.page:0;
 function renderBigBar(){ const bar=document.getElementById('bigBar'); if(!bar) return; bar.replaceChildren(); if(!document.body.classList.contains('bigBtns')) return;
   const has=selected.size>0, B2=(ico,t,fn,dis,act)=>{ const b=el('button',{class:'btn'+(act?' active':''),onclick:fn,title:t}); b.innerHTML=`<svg class="ico"><use href="#${ico}"/></svg>`; b.append(el('span',{text:t})); if(dis) b.disabled=true; return b; };
   if(document.body.classList.contains('projection')) bar.append(B2('i-menu','教具',()=>projDrawer('L'),false,document.body.classList.contains('pLeft')), B2('i-sliders','屬性',()=>projDrawer('R'),false,document.body.classList.contains('pRight')));
-  bar.append(B2('i-select','選取',()=>setTool('select'),false,tool==='select'), B2('i-pen','畫筆',()=>setTool('pen'),false,tool==='pen'), B2('i-eraser','橡皮擦',()=>setTool('eraser'),false,tool==='eraser'), B2('i-spot','聚光燈',()=>setTool(tool==='spot'?'select':'spot'),false,tool==='spot'),
+  bar.append(B2('i-select','選取',()=>setTool('select'),false,tool==='select'&&!multiSel), B2('i-select','多選',()=>setMulti(!multiSel),false,multiSel), B2('i-pen','畫筆',()=>setTool('pen'),false,tool==='pen'), B2('i-eraser','橡皮擦',()=>setTool('eraser'),false,tool==='eraser'), B2('i-spot','聚光燈',()=>setTool(tool==='spot'?'select':'spot'),false,tool==='spot'),
     B2('i-undo','復原',undo,!history.length), B2('i-redo','重做',redo,!future.length),
     B2('i-copy','複製',duplicateSel,!has), B2('i-rotate','旋轉',rotateSel,!has||selObjs().some(o=>o.locked)), B2('i-trash','刪除',deleteSel,!has), B2('i-fit','全部顯示',()=>{ if(window.MTApp) window.MTApp.fitAll(); })); }
 function ensureLaser(){ if(laserTimer) return; laserTimer=setInterval(()=>{ const now=Date.now(); for(let i=laserStrokes.length-1;i>=0;i--){ const s=laserStrokes[i]; if(!(op&&op.stroke===s)&&now-s.t>1200) laserStrokes.splice(i,1); }
@@ -2365,6 +2383,22 @@ function zoomAt(sx,sy,z){
 
 /* ---------- 繪圖 ---------- */
 let rq=false;
+// 捲軸：可捲動範圍＝所有物件的範圍加上現在看到的畫面，再多留一些空間
+function scrollExtent(){ const v=scene.view, r=svg.getBoundingClientRect(), vw=r.width/v.zoom, vh=r.height/v.zoom, vx=-v.panX/v.zoom, vy=-v.panY/v.zoom;
+  let x0=vx, y0=vy, x1=vx+vw, y1=vy+vh; for(const o of scene.objects){ const b=B(o); x0=Math.min(x0,b.x-200); y0=Math.min(y0,b.y-200); x1=Math.max(x1,b.x+b.w+200); y1=Math.max(y1,b.y+b.h+200); }
+  return {x0,y0,x1,y1,vx,vy,vw,vh}; }
+function updScroll(){ const E=scrollExtent(), V=$('vScroll'), H=$('hScroll'); if(!V||!H) return;
+  const vt=V.firstChild, ht=H.firstChild, vh=V.clientHeight, hw=H.clientWidth;
+  const fy=(E.vy-E.y0)/(E.y1-E.y0), fh=E.vh/(E.y1-E.y0), fx=(E.vx-E.x0)/(E.x1-E.x0), fw=E.vw/(E.x1-E.x0);
+  V.style.display=fh>=0.999?'none':''; H.style.display=fw>=0.999?'none':'';
+  vt.style.top=(fy*vh)+'px'; vt.style.height=Math.max(28,fh*vh)+'px'; ht.style.left=(fx*hw)+'px'; ht.style.width=Math.max(28,fw*hw)+'px'; }
+function bindScroll(id,axis){ const bar=$(id), th=bar.firstChild; let drag=null;
+  const startDrag=e=>{ e.preventDefault(); e.stopPropagation(); const E=scrollExtent(); drag={p:axis==='y'?e.clientY:e.clientX, E, len:axis==='y'?bar.clientHeight:bar.clientWidth, pan:axis==='y'?scene.view.panY:scene.view.panX}; th.classList.add('on'); th.setPointerCapture&&th.setPointerCapture(e.pointerId); };
+  th.addEventListener('pointerdown',startDrag);
+  th.addEventListener('pointermove',e=>{ if(!drag) return; const d=(axis==='y'?e.clientY:e.clientX)-drag.p, span=axis==='y'?drag.E.y1-drag.E.y0:drag.E.x1-drag.E.x0, dw=d/drag.len*span*scene.view.zoom; if(axis==='y') scene.view.panY=drag.pan-dw; else scene.view.panX=drag.pan-dw; requestRender(); });
+  const end=()=>{ if(drag){ drag=null; th.classList.remove('on'); } }; th.addEventListener('pointerup',end); th.addEventListener('pointercancel',end);
+  bar.addEventListener('pointerdown',e=>{ if(e.target!==bar) return; e.preventDefault(); const E=scrollExtent(), r=bar.getBoundingClientRect(), f=axis==='y'?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width, v=scene.view;
+    if(axis==='y'){ const wy=E.y0+f*(E.y1-E.y0)-E.vh/2; v.panY=-wy*v.zoom; } else { const wx=E.x0+f*(E.x1-E.x0)-E.vw/2; v.panX=-wx*v.zoom; } requestRender(); }); }
 function requestRender(){ if(rq) return; rq=true; requestAnimationFrame(()=>{ rq=false; render(); }); }
 
 function mathLayout(items,fs){
@@ -2394,7 +2428,7 @@ function drawMath(parent,x0,cy,items,fs,id){
 
 function drawObject(o,objP,labP,opt){
   const p=o.props, L=LS(o);
-  const tr=o.type==='geostrip'?`translate(${o.x} ${o.y}) rotate(${p.angle})`:o.type==='compass'?`translate(${o.x} ${o.y})`:`translate(${o.x} ${o.y})`+(o.rotation?` rotate(${o.rotation} ${L.w/2} ${L.h/2})`:'');
+  const tr=o.type==='geostrip'?`translate(${o.x} ${o.y}) rotate(${p.angle})`:o.type==='compass'?`translate(${o.x} ${o.y})`:`translate(${o.x} ${o.y})`+(o.rotation?` rotate(${o.rotation} ${L.w/2} ${L.h/2})`:'')+(o.scale&&o.scale!==1&&XR[o.type]?` scale(${o.scale})`:'');
   const g=se('g',{'data-id':o.id,transform:tr},objP);
   const pat=prefs.pattern;
   if(XR[o.type]){ XR[o.type].draw(o,g,labP,opt); return; }
@@ -2965,7 +2999,7 @@ function render(){
     se('rect',{x,y,width:Math.abs(op.cur.x-op.start.x),height:Math.abs(op.cur.y-op.start.y),fill:'rgba(14,165,233,0.08)',stroke:'#0284C7','stroke-width':1.5,'stroke-dasharray':'5 4','vector-effect':'non-scaling-stroke'},uiLayer);
   }
   $('zoomText').textContent=Math.round(v.zoom*100)+'%';
-  $('zoomBadge').textContent='畫面縮放 '+Math.round(v.zoom*100)+'%（不影響數量）';
+  $('zoomBadge').textContent='畫面縮放 '+Math.round(v.zoom*100)+'%（不影響數量）'; updScroll();
   $('emptyHint').style.display=(scene.objects.length||scene.strokes.length)?'none':'block';
   $('gridText').textContent={none:'空白',square:'方格',dot:'點格'}[v.grid];
   $('btnSnap').classList.toggle('active',v.snap);
@@ -3006,7 +3040,8 @@ svg.addEventListener('pointerdown',e=>{
   }
   if(tg.closest&&tg.closest('[data-merge]')){ op={type:'merge',sp}; return; }
   const xhEl=tg.closest&&tg.closest('[data-xh]');
-  if(xhEl && !e.shiftKey){ const o=find(xhEl.getAttribute('data-for')); if(o&&XR[o.type]){ if(!(selected.size===1&&selected.has(o.id))){ selected=new Set([o.id]); selectionChanged(); } op={type:'xh',id:o.id,key:xhEl.getAttribute('data-xh'),sp,start:p,moved:false}; return; } }
+  const bigHandle=xhEl&&['strip'].includes(xhEl.getAttribute('data-xh')), hObj=xhEl&&find(xhEl.getAttribute('data-for'));
+  if(xhEl && !e.shiftKey && !multiSel && !(bigHandle&&hObj&&!(selected.size===1&&selected.has(hObj.id)))){ const o=find(xhEl.getAttribute('data-for')); if(o&&XR[o.type]){ if(!(selected.size===1&&selected.has(o.id))){ selected=new Set([o.id]); selectionChanged(); } op={type:'xh',id:o.id,key:xhEl.getAttribute('data-xh'),sp,start:p,moved:false}; return; } }
   const hEl=tg.closest&&tg.closest('[data-vert],[data-hand],[data-cmp],[data-dig],[data-pvd],[data-ms],[data-bk],[data-quiz],[data-tray]');
   if(hEl && !e.shiftKey){
     const o=find(hEl.getAttribute('data-for'));
@@ -3047,7 +3082,7 @@ svg.addEventListener('pointerdown',e=>{
     const carry=new Set();
     const segEl=tg.closest('[data-seg]'), cellEl=tg.closest('[data-cell]'), faceEl=tg.closest('[data-face]');
     const ids=groupOf(o);
-    if(e.shiftKey){ const has=selected.has(o.id); ids.forEach(i=>has?selected.delete(i):selected.add(i)); selectionChanged(); op=null; return; }
+    if(e.shiftKey||e.ctrlKey||e.metaKey||multiSel){ const has=selected.has(o.id); ids.forEach(i=>has?selected.delete(i):selected.add(i)); selectionChanged(); op=null; return; }
     if(!selected.has(o.id)){ selected=new Set(ids); selectionChanged(); }
     if((o.type==='voxel'&&o.props.edit==='orbit')||(o.type==='solid'&&o.props.orbit)){ op={type:'orbit',id:o.id,sp,r0:o.props.rotY,t0:o.props.tilt,moved:false}; return; }
     for(const id of [...selected]){ const ob=find(id); if(ob&&ob.type==='pvboard'&&ob.props.carry) for(const it of C.pvItems(ob,scene.objects,B)) carry.add(it.id);
@@ -3060,7 +3095,7 @@ svg.addEventListener('pointerdown',e=>{
         cell:cellEl?+cellEl.getAttribute('data-cell'):null, face:faceEl?faceEl.getAttribute('data-face'):null};
     return;
   }
-  if(!e.shiftKey && selected.size){ selected.clear(); selectionChanged(); }
+  if(!e.shiftKey && !multiSel && selected.size){ selected.clear(); selectionChanged(); }
   op={type:'marquee',start:p,cur:p,base:new Set(selected)};
 });
 svg.addEventListener('pointermove',e=>{
@@ -3354,6 +3389,10 @@ function strokeNear(s,p,r){
 function rd(v){ return Math.round(v*10)/10; }
 function groupOf(o){ return o.groupId ? scene.objects.filter(x=>x.groupId===o.groupId).map(x=>x.id) : [o.id]; }
 function selectionChanged(){ renderPanel(); requestRender(); }
+let multiSel=false;
+bindScroll('vScroll','y'); bindScroll('hScroll','x');
+function setMulti(on){ multiSel=on; const b=document.getElementById('btnMulti'); if(b){ b.classList.toggle('active',on); b.setAttribute('aria-pressed',String(on)); } if(on){ setTool('select'); toast('多選模式：點物件就加入選取，再點一次取消；也可以在空白處用手指拖曳框選。做完再按一次「多選」關閉。'); } renderBigBar(); }
+document.getElementById('btnMulti').addEventListener('click',()=>setMulti(!multiSel));
 function selObjs(){ return scene.objects.filter(o=>selected.has(o.id)); }
 
 /* ---------- 物件操作 ---------- */
@@ -3370,7 +3409,7 @@ function placeAt(o){
 }
 function addObject(o,keepPos){
   if(!keepPos) placeAt(o);
-  scene.objects.push(o); selected=new Set([o.id]); commit(); renderPanel(); requestRender();
+  if(o.type==='bktray') scene.objects.unshift(o); else scene.objects.push(o); selected=new Set([o.id]); commit(); renderPanel(); requestRender();
   if(window.matchMedia('(max-width:820px)').matches) document.body.classList.remove('mLeft');
   document.body.classList.remove('pLeft');
 }
@@ -3569,7 +3608,7 @@ function boxAdd(b,...k){ b.append(...k.filter(x=>x!=null&&x!==false)); }
 /* ====================== v0.11 擴充教具（畫面） ====================== */
 const XR={};
 const NETU=C.NETU;
-function toWorldOf(o,l){ const L=LS(o), cx=o.x+L.w/2, cy=o.y+L.h/2, t=(o.rotation||0)*Math.PI/180, dx=l.x-L.w/2, dy=l.y-L.h/2;
+function toWorldOf(o,l){ const k=o.scale||1, L=LS(o), cx=o.x+L.w/2, cy=o.y+L.h/2, t=(o.rotation||0)*Math.PI/180, dx=l.x*k-L.w/2, dy=l.y*k-L.h/2;
   return {x:cx+dx*Math.cos(t)-dy*Math.sin(t), y:cy+dx*Math.sin(t)+dy*Math.cos(t)}; }
 const RULER_TYPES=new Set(['bigruler','setsquare']);
 function rulerZero(o){ const p=o.props;
@@ -3595,7 +3634,7 @@ function measureWithRuler(o){ let z, len;
   r.rotation=o.rotation||0; const L=LS(r); r.x=0; r.y=0; const zr=toWorldOf(r,{x:BR0,y:BRY}); r.x=rd(z.x-zr.x); r.y=rd(z.y-zr.y);
   scene.objects.push(r); selected=new Set([r.id]); commit(); renderPanel(); requestRender(); toast('尺的 0 已經對齊左端，拖紅線到另一端讀出長度'); }
 function toLocal(o,p){ const L=LS(o), cx=o.x+L.w/2, cy=o.y+L.h/2, t=(o.rotation||0)*Math.PI/180, dx=p.x-cx, dy=p.y-cy;
-  return {x:L.w/2+dx*Math.cos(t)+dy*Math.sin(t), y:L.h/2-dx*Math.sin(t)+dy*Math.cos(t)}; }
+  const k=o.scale||1; return {x:(L.w/2+dx*Math.cos(t)+dy*Math.sin(t))/k, y:(L.h/2-dx*Math.sin(t)+dy*Math.cos(t))/k}; }
 function hnd(g,x,y,key,o,cur,col){ const h=se('g',{'data-xh':key,'data-for':o.id,style:'cursor:'+(cur||'grab')},g);
   se('circle',{cx:x,cy:y,r:22,fill:'transparent'},h); se('circle',{cx:x,cy:y,r:10,fill:'#FFFFFF',stroke:col||'#0284C7','stroke-width':3},h); return h; }
 function tapZone(g,key,attrs){ return se('g',Object.assign({'data-xk':key,style:'cursor:pointer'},attrs||{}),g); }
@@ -3752,8 +3791,33 @@ function bkCalc(bs,opName){ const q=C.CQ.cap, sp=v=>C.cqSplit(q,v), b0=bs[0], nE
   let o2;
   if(opName==='×'||opName==='÷') o2=C.EXT.cmpd.make(0,0,{qty:'cap',op:opName,a:sp(b0.props.ml),b:[0,0],n});
   else { const [a,b]=bs.slice(0,2).sort((x,y)=>y.props.ml-x.props.ml); o2=C.EXT.cmpd.make(0,0,{qty:'cap',op:opName,a:sp(opName==='+'?bs[0].props.ml:a.props.ml),b:sp(opName==='+'?bs[1].props.ml:b.props.ml)}); }
-  const bx=bs.map(B), left=Math.min(...bx.map(b=>b.x)), bottom=Math.max(...bx.map(b=>b.y+b.h)); o2.x=rd(left); o2.y=rd(bottom+60);
-  scene.objects.push(o2); selected=new Set([o2.id]); commit(); renderPanel(); requestRender(); toast('已放上計算框，按「下一步」一步一步算'); }
+    scene.objects.push(o2); layoutCalc(bs,o2); selected=new Set([o2.id]); commit(); renderPanel(); requestRender(); toast('已把量杯縮小排在左邊、計算框放在右邊。按「下一步 ▶」一步一步算，算完可以再按量杯的「量杯大小 → 原本」放大。'); }
+function fitToObjs(objs){ if(!objs.length) return; let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(const o of objs){ const b=B(o); x0=Math.min(x0,b.x); y0=Math.min(y0,b.y); x1=Math.max(x1,b.x+b.w); y1=Math.max(y1,b.y+b.h+60); }
+  const r=svg.getBoundingClientRect(), m=40, v=scene.view, z=Math.max(0.25,Math.min(2,Math.min((r.width-m*2)/(x1-x0),(r.height-m*2)/(y1-y0)))); v.zoom=z; v.panX=(r.width-(x1-x0)*z)/2-x0*z; v.panY=(r.height-(y1-y0)*z)/2-y0*z; requestRender(); }
+function layoutCalc(bs,calc){ // 量杯縮小、排成一排在左邊；計算框放右邊；畫面放大到剛好看得到
+  for(const b of bs) if(b.type==='beaker'){ b.props.zoom=0.5; }
+  let x=Math.min(...bs.map(b=>B(b).x)), y=Math.min(...bs.map(b=>B(b).y)), h=0;
+  for(const b of bs){ b.x=rd(x); b.y=rd(y); const bb=B(b); x+=bb.w+20; h=Math.max(h,bb.h); }
+  if(calc){ calc.x=rd(x+30); calc.y=rd(y); }
+  fitToObjs(calc?[...bs,calc]:bs); }
+function pourAnim(src,dst,amt,dur){ return new Promise(res=>{ const s0=src.props.ml, d0=dst.props.ml, st=performance.now();
+  const f=now=>{ const k=Math.min(1,(now-st)/dur); const a=Math.round(amt*k); src.props.ml=s0-a; dst.props.ml=d0+a; requestRender(); if(k<1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+let bkBusy=false;
+async function bkShare(o,n){ if(bkBusy) return; n=Math.max(2,Math.min(8,Math.round(n))); const p=o.props, each=Math.floor(p.ml/n/10)*10||Math.floor(p.ml/n); if(!each){ toast('水太少，分不了'); return; }
+  bkBusy=true; const cap=[100,200,250,500,1000,2000,3000,5000].find(c=>c>=each)||5000, b=B(o), cups=[];
+  p.zoom=0.6; for(let i=0;i<n;i++){ const c=C.makeBeaker(0,0,cap,0); c.props.color=p.color; c.props.step=p.step; c.props.zoom=0.6; const z=C.bkSize(c.props); c.x=rd(o.x+(i%4)*(z.W+110)); c.y=rd(o.y+B(o).h+40+Math.floor(i/4)*(z.H+90)); scene.objects.push(c); cups.push(c); }
+  fitToObjs([o,...cups]); requestRender(); toast(`${C.bkText(p.ml).split(' ＝')[0]} 平分成 ${n} 杯，每杯倒 ${each} 毫升`);
+  for(const c of cups) await pourAnim(o,c,each,500);
+  const left=p.ml; bkBusy=false; selected=new Set([o.id,...cups.map(c=>c.id)]); commit(); renderPanel();
+  toast(`每杯 ${C.cqText(C.CQ.cap,C.cqSplit(C.CQ.cap,each))}${left?`，還剩 ${left} 毫升`:'，剛好分完'}`); }
+async function bkGather(o,n){ if(bkBusy) return; n=Math.max(2,Math.min(8,Math.round(n))); const p=o.props, tot=p.ml*n; if(!p.ml){ toast('這杯是空的'); return; }
+  const cap=[1000,2000,3000,5000].find(c=>c>=tot); if(!cap){ toast('合起來超過 5 公升，請少幾杯'); return; }
+  bkBusy=true; const b=B(o), cups=[o];
+  p.zoom=0.6; const b2=B(o); for(let i=1;i<n;i++){ const c=JSON.parse(JSON.stringify(o)); c.id=C.newId('o'); c.x=rd(o.x+i*(b2.w+16)); c.y=o.y; scene.objects.push(c); cups.push(c); }
+  const big=C.makeBeaker(0,0,cap,0); big.props.color=p.color; big.props.step=100; big.props.zoom=0.8; big.x=rd(o.x); big.y=rd(o.y+b2.h+50); scene.objects.push(big); fitToObjs([...cups,big]); requestRender();
+  toast(`${n} 杯 ${C.cqText(C.CQ.cap,C.cqSplit(C.CQ.cap,p.ml))} 倒在一起`);
+  for(const c of cups) await pourAnim(c,big,c.props.ml,450);
+  bkBusy=false; selected=new Set([big.id]); commit(); renderPanel(); toast(`${C.cqText(C.CQ.cap,C.cqSplit(C.CQ.cap,tot/n))} × ${n} ＝ ${C.cqText(C.CQ.cap,C.cqSplit(C.CQ.cap,tot))}`); }
 function beakerMultiPanel(os){ const bs=os.filter(o=>o.type==='beaker'); if(bs.length<2||bs.length!==os.length) return null;
   const tot=bs.reduce((s,o)=>s+o.props.ml,0), mx=Math.max(...bs.map(o=>o.props.ml)), mn=Math.min(...bs.map(o=>o.props.ml));
   const T=ml=>C.cqText(C.CQ.cap,C.cqSplit(C.CQ.cap,ml));
@@ -3883,7 +3947,7 @@ XR.uslide={
     se('rect',{x:US_X0+p.target*CW+2,y:12,width:CW-4,height:sy+56-12,rx:6,fill:'none',stroke:'#DC2626','stroke-width':2.5,'stroke-dasharray':'6 4','pointer-events':'none'},g);
     const ux=US_X0+p.unit*CW+CW/2; se('path',{d:`M${ux-8} ${sy+66}L${ux} ${sy+56}L${ux+8} ${sy+66}Z`,fill:'#2563EB','pointer-events':'none'},g);
     const cols=F[p.fam].cols; stext(g,18,sy+88,`${p.num} ${cols[p.unit]} ＝ ${val} ${cols[p.target]}`,{'font-size':24,'font-weight':800,fill:'#0F172A','pointer-events':'none'});
-    stext(g,W-14,sy+80,'藍箭頭：原來的單位　紅框：換成的單位　橘色 0：補上的 0',{'text-anchor':'end','font-size':12,fill:'#64748B','pointer-events':'none'}); stext(g,W-14,sy+96,'點表上任何一個單位就換成那個單位；拖曳數字條換原來的單位',{'text-anchor':'end','font-size':12,fill:'#64748B','pointer-events':'none'}); },
+    stext(g,W-14,sy+80,'藍箭頭：原來的單位　紅框：換成的單位　橘色 0：補上的 0',{'text-anchor':'end','font-size':12,fill:'#64748B','pointer-events':'none'}); stext(g,W-14,sy+96,'點表上任何一個單位就換成那個單位；選取後拖曳數字條換原來的單位',{'text-anchor':'end','font-size':12,fill:'#64748B','pointer-events':'none'}); },
   tap(o,key){ if(key[0]!=='t') return; const [fam,i]=key.slice(1).split(':'), p=o.props; if(fam!==p.fam){ const cols=C.US_FAM[fam].cols; p.fam=fam; if(!cols[p.unit]){ let best=null; cols.forEach((c,j)=>{ if(c&&j!==+i&&(best==null||Math.abs(j-p.unit)<Math.abs(best-p.unit))) best=j; }); p.unit=best; } } p.target=+i; },
   move(o,key,pt,op0){ if(key!=='strip') return; const p=o.props, l=toLocal(o,pt), cols=C.US_FAM[p.fam].cols;
     if(op0.u0==null){ op0.u0=p.unit; op0.x0=l.x; }
@@ -3897,8 +3961,8 @@ XR.uslide={
     const setFam=(fk,i,which)=>{ if(fk!==p.fam){ p.fam=fk; const c2=F[fk].cols; const fix=j=>{ if(c2[j]) return j; let best=null; c2.forEach((c,k)=>{ if(c&&(best==null||Math.abs(k-j)<Math.abs(best-j))) best=k; }); return best; }; p.unit=fix(p.unit); p.target=fix(p.target); } if(which==='u') p.unit=i; else p.target=i; };
     boxAdd(box,el('h2',{text:'單位換算尺'}),
       grp('種類', el('div',{class:'row'},...Object.entries(F).map(([k,f])=>btn(f.n,upd(()=>{ p.fam=k; if(k==='area'){ p.unit=2; p.target=6; } else { p.unit=3; p.target=6; } }),p.fam===k?'active':'')))),
-      grp('換算', el('div',{class:'row',style:'flex-wrap:nowrap;align-items:center;gap:4px'}, inp, sel(p.unit,(fk,i)=>setFam(fk,i,'u'),'原來的單位'), el('span',{text:'→',style:'font-size:18px;font-weight:800'}), sel(p.target,(fk,i)=>setFam(fk,i,'t'),'要換成的單位')),
-        el('div',{class:'big',style:'font-size:20px;margin-top:6px',text:`${p.num} ${cols[p.unit]} ＝ ${C.decShift(p.num,p.target-p.unit)} ${cols[p.target]}`})),
+      grp('換算', el('div',{class:'row',style:'flex-wrap:wrap;align-items:center;gap:4px'}, inp, sel(p.unit,(fk,i)=>setFam(fk,i,'u'),'原來的單位'), el('span',{text:'→',style:'font-size:18px;font-weight:800'}), sel(p.target,(fk,i)=>setFam(fk,i,'t'),'要換成的單位')),
+        el('div',{class:'big',style:'font-size:20px;margin-top:6px;white-space:normal;word-break:break-all;overflow-wrap:anywhere',text:`${p.num} ${cols[p.unit]} ＝ ${C.decShift(p.num,p.target-p.unit)} ${cols[p.target]}`})),
       grp('怎麼用', el('p',{class:'note',text:p.fam==='area'?'面積單位每差一級，相差 100 倍（往右移 2 格）：1 公頃＝100 公畝＝10000 平方公尺。':'和課本附件的換算尺一樣：數字的個位對準原來的單位（藍色箭頭），紅色框是要換成的單位，紅點是小數點的位置。每往右一格乘以 10，往左一格除以 10。'})),
       commonOps()); } };
 /* ---------- 線對稱 ---------- */
@@ -3990,28 +4054,28 @@ function lineSymCard(){ const M=o=>()=>{ const s=C.EXT.sym.make(0,0,o); if(s.pro
     el('p',{text:'對稱點、對稱邊、對稱角（推理題）：'}), tiles(tile(M({mode:'parts'}),'隨機出題',{h:46,maxW:120}))]; }
 /* ---------- 換算階梯 ---------- */
 XR.ustair={
-  draw(o,g){ const p=o.props, F=C.STAIR_FAM[p.fam], U=F.u, n=U.length, TW=180, RH=74, X0=30, Y0=70, ch=C.stairChain(p), Z=C.EXT.ustair.size(p);
+  draw(o,g){ const p=o.props, F=C.STAIR_FAM[p.fam], U=F.u, n=U.length, TW=190, RH=100, X0=30, Y0=112, ch=C.stairChain(p), Z=C.EXT.ustair.size(p);
     se('rect',{x:0,y:0,width:Z.w,height:Z.h,rx:14,fill:'#FFFBEB',stroke:'#B45309','stroke-width':2.5},g);
     stext(g,18,36,`${F.n}的換算階梯：往下走（大單位→小單位）用乘，往上走（小單位→大單位）用除`,{'font-size':16,'font-weight':800,fill:'#78350F','pointer-events':'none'});
     let d=`M${X0} ${Y0+RH}`; for(let i=0;i<n;i++){ const x=X0+i*TW, y=Y0+(i+1)*RH; d+=`L${x} ${y-RH}`.replace(/^L/,'L'); }
     for(let i=0;i<n;i++){ const x=X0+i*TW, y=Y0+i*RH, on=i===p.from||i===p.to, z=tapZone(g,'u'+i);
       se('rect',{x,y,width:TW,height:RH*(n-i)+6,fill:i===p.from?'#FDE68A':i===p.to?'#FECACA':'#FEF3C7',stroke:'#B45309','stroke-width':2},z);
-      stext(z,x+TW/2,y+44,U[i][0],{'text-anchor':'middle','font-size':U[i][0].length>3?22:28,'font-weight':900,fill:on?'#7C2D12':'#92400E'});
-      if(i===p.from) stext(g,x+TW/2,y-8,'從這裡',{'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#B45309','pointer-events':'none'});
-      if(i===p.to&&p.to!==p.from) stext(g,x+TW/2,y-8,'換到這裡',{'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#DC2626','pointer-events':'none'}); }
-    // 箭頭：下樓（上方，×）與上樓（下方，÷）
-    for(let i=0;i<n-1;i++){ const x=X0+(i+1)*TW, y=Y0+(i+1)*RH, k=U[i][1], dn=ch.steps.some(s=>s.i===i&&s.dir==='down'), up=ch.steps.some(s=>s.i===i&&s.dir==='up'), idx=ch.steps.findIndex(s=>s.i===i), shown=idx>=0&&idx<p.step;
-      const cd=dn?(shown?'#DC2626':'#F59E0B'):'#D6D3D1', cu=up?(shown?'#2563EB':'#60A5FA'):'#D6D3D1';
-      se('path',{d:`M${x-60} ${y-RH+6}Q${x+10} ${y-RH-30} ${x+40} ${y-14}`,fill:'none',stroke:cd,'stroke-width':dn?4:2,'pointer-events':'none'},g);
-      se('path',{d:`M${x+32} ${y-24}L${x+42} ${y-10}L${x+48} ${y-28}`,fill:'none',stroke:cd,'stroke-width':dn?4:2,'pointer-events':'none'},g);
-      stext(g,x+6,y-RH-14,`×${k}`,{'text-anchor':'middle','font-size':dn?20:16,'font-weight':900,fill:cd,'pointer-events':'none'});
-      se('path',{d:`M${x+50} ${y+30}Q${x-10} ${y+60} ${x-40} ${y+4}`,fill:'none',stroke:cu,'stroke-width':up?4:2,'pointer-events':'none'},g);
-      se('path',{d:`M${x-48} ${y+16}L${x-40} ${y+2}L${x-30} ${y+16}`,fill:'none',stroke:cu,'stroke-width':up?4:2,'pointer-events':'none'},g);
-      stext(g,x+30,y+70,`÷${k}`,{'text-anchor':'middle','font-size':up?20:16,'font-weight':900,fill:cu,'pointer-events':'none'}); }
+      stext(z,x+TW/2,y+50,U[i][0],{'text-anchor':'middle','font-size':U[i][0].length>3?22:28,'font-weight':900,fill:on?'#7C2D12':'#92400E'});
+      if(i===p.from) stext(g,x+10,y+20,'從這裡',{'text-anchor':'start','font-size':13,'font-weight':700,fill:'#B45309','pointer-events':'none'});
+      if(i===p.to&&p.to!==p.from) stext(g,x+10,y+20,'換到這裡',{'text-anchor':'start','font-size':13,'font-weight':700,fill:'#DC2626','pointer-events':'none'}); }
+    // 箭頭：往下一階（×）畫在台階上方，往上一階（÷）畫在下一階的左上角；用 marker 讓箭頭方向正確
+    const mid='st'+o.id, df=se('defs',{},g);
+    for(const [k,c] of [['d','#DC2626'],['dl','#FCD34D'],['u','#2563EB'],['ul','#CBD5E1']]){ const m=se('marker',{id:mid+k,viewBox:'0 0 10 10',refX:'8',refY:'5',markerWidth:'5',markerHeight:'5',orient:'auto-start-reverse'},df); se('path',{d:'M0 0L10 5L0 10Z',fill:c},m); }
+    for(let i=0;i<n-1;i++){ const x=X0+(i+1)*TW, y=Y0+(i+1)*RH, k=U[i][1], idx=ch.steps.findIndex(s=>s.i===i), st=idx>=0?ch.steps[idx]:null, shown=idx>=0&&idx<p.step, dn=st&&st.dir==='down', up=st&&st.dir==='up';
+      const cd=dn?(shown?'#DC2626':'#F59E0B'):'#FCD34D', cu=up?(shown?'#2563EB':'#60A5FA'):'#CBD5E1';
+      se('path',{d:`M${x-80} ${y-RH-4}Q${x+10} ${y-RH-50} ${x+56} ${y-6}`,fill:'none',stroke:cd,'stroke-width':dn?4:2.5,'marker-end':`url(#${mid}${dn?'d':'dl'})`,'pointer-events':'none'},g);
+      stext(g,x-6,y-RH-34,`×${k}`,{'text-anchor':'middle','font-size':dn?20:15,'font-weight':900,fill:dn?cd:'#B45309','pointer-events':'none'});
+      se('path',{d:`M${x+44} ${y+78}Q${x-4} ${y+80} ${x-22} ${y-RH+70}`,fill:'none',stroke:cu,'stroke-width':up?4:2.5,'marker-end':`url(#${mid}${up?'u':'ul'})`,'pointer-events':'none'},g);
+      stext(g,x+52,y+86,`÷${k}`,{'text-anchor':'start','font-size':up?20:15,'font-weight':900,fill:up?cu:'#64748B','pointer-events':'none'}); }
     let y=Y0+n*RH+40; stext(g,18,y,`${p.num} ${U[p.from][0]} ＝ ？ ${U[p.to][0]}`,{'font-size':24,'font-weight':900,fill:'#0F172A','pointer-events':'none'}); y+=8;
     ch.steps.forEach((s,i)=>{ if(i>=p.step) return; y+=32; stext(g,30,y,(s.dir==='down'?'↘ 下一階：':'↖ 上一階：')+s.txt,{'font-size':19,'font-weight':700,fill:s.dir==='down'?'#B91C1C':'#1D4ED8','pointer-events':'none'}); });
     if(p.step>=ch.steps.length&&ch.steps.length){ y+=34; stext(g,30,y,`答：${p.num} ${U[p.from][0]} ＝ ${ch.result} ${U[p.to][0]}`,{'font-size':21,'font-weight':900,fill:'#047857','pointer-events':'none'}); }
-    const by=Z.h-46, pl=(x,w,t,key,onc)=>{ const z=tapZone(g,key); se('rect',{x,y:by,width:w,height:34,rx:17,fill:onc?'#B45309':'#FFFFFF',stroke:'#B45309','stroke-width':2},z); stext(z,x+w/2,by+23,t,{'text-anchor':'middle','font-size':16,'font-weight':700,fill:onc?'#fff':'#B45309'}); };
+    const by=Z.h-50, pl=(x,w,t,key,onc)=>{ const z=tapZone(g,key); se('rect',{x,y:by,width:w,height:34,rx:17,fill:onc?'#B45309':'#FFFFFF',stroke:'#B45309','stroke-width':2},z); stext(z,x+w/2,by+23,t,{'text-anchor':'middle','font-size':16,'font-weight':700,fill:onc?'#fff':'#B45309'}); };
     pl(Z.w-330,110,p.step>=ch.steps.length?'✓ 完成':'下一步 ▶','next',p.step<ch.steps.length); pl(Z.w-212,96,'全部顯示','all'); pl(Z.w-108,90,'↔ 對調','swap'); },
   tap(o,key){ const p=o.props, ch=C.stairChain(p);
     if(key[0]==='u'){ const i=+key.slice(1); if(i!==p.from) p.to=i; p.step=0; }
@@ -4022,8 +4086,8 @@ XR.ustair={
     const sel=(v,set,lab)=>{ const s2=el('select',{class:'minisel','aria-label':lab,onchange:upd(e=>{ set(+e.target.value); p.step=0; })}); U.forEach((u,i)=>s2.append(el('option',{value:String(i),text:u[0]}))); s2.value=String(v); return s2; };
     boxAdd(box,el('h2',{text:'換算階梯'}),
       grp('種類', el('div',{class:'row quick'},...Object.entries(F).map(([k,f])=>btn(f.n,upd(()=>{ p.fam=k; p.from=0; p.to=Math.min(2,f.u.length-1); p.step=0; }),p.fam===k?'active':'')))),
-      grp('換算', el('div',{class:'row',style:'flex-wrap:nowrap;align-items:center;gap:4px'}, inp, sel(p.from,v=>p.from=v,'原來的單位'), el('span',{text:'→',style:'font-size:18px;font-weight:800'}), sel(p.to,v=>p.to=v,'要換成的單位')),
-        el('div',{class:'big',style:'font-size:20px;margin-top:6px',text:`${p.num} ${U[p.from][0]} ＝ ${C.stairChain(p).result} ${U[p.to][0]}`})),
+      grp('換算', el('div',{class:'row',style:'flex-wrap:wrap;align-items:center;gap:4px'}, inp, sel(p.from,v=>p.from=v,'原來的單位'), el('span',{text:'→',style:'font-size:18px;font-weight:800'}), sel(p.to,v=>p.to=v,'要換成的單位')),
+        el('div',{class:'big',style:'font-size:20px;margin-top:6px;white-space:normal;word-break:break-all;overflow-wrap:anywhere',text:`${p.num} ${U[p.from][0]} ＝ ${C.stairChain(p).result} ${U[p.to][0]}`})),
       grp('怎麼用', el('p',{class:'note',text:'大單位在上面的台階。往下走一階就乘以那一階的倍數（例如公尺→公分 ×100），往上走一階就除以那個倍數。點台階可以直接選要換成的單位，「下一步」一階一階算。'})),
       commonOps()); } };
 const VC_W=44, VC_H=52;
@@ -4078,13 +4142,29 @@ XR.vcalc={
     const rndD=upd(()=>{ const r=n=>Math.floor(Math.random()*n); if(p.op==='+'||p.op==='-'){ const a=(10+r(90))/10+r(20), b=(r(100))/100+r(9); const [x,y]=p.op==='-'&&b>a?[b,a]:[a,b]; p.a=String(Math.round(x*100)/100); p.b=String(Math.round(y*100)/100); } else if(p.op==='×'){ p.a=String((10+r(90))/10); p.b=String(2+r(18)); } else { p.a=String((100+r(900))/10); p.b=String(2+r(8)); } p.step=0; });
     boxAdd(box,el('h2',{text:'直式計算格'}),
       grp('算法', el('div',{class:'row'},...[['+','加'],['-','減'],['×','乘'],['÷','除']].map(([k,t])=>btn(t,upd(()=>{ p.op=k; if(k==='÷'&&!/^[1-9]\d{0,2}$/.test(p.b)) p.b='4'; p.step=0; }),p.op===k?'active':'')))),
-      grp('數字', el('div',{class:'row',style:'flex-wrap:nowrap;align-items:center;gap:4px'}, inA, el('span',{text:p.op==='-'?'－':p.op==='+'?'＋':p.op,style:'font-size:20px;font-weight:800'}), inB, btn('套用',apply,'primary')),
+      grp('數字', el('div',{class:'row',style:'flex-wrap:wrap;align-items:center;gap:4px'}, inA, el('span',{text:p.op==='-'?'－':p.op==='+'?'＋':p.op,style:'font-size:20px;font-weight:800'}), inB, btn('套用',apply,'primary')),
         el('div',{class:'row',style:'margin-top:6px'}, btn('🎲 整數題',rnd), btn('🎲 小數題',rndD)),
         p.op==='÷'?el('div',{class:'row',style:'margin-top:6px'}, el('span',{text:'除不盡時，再往下除 '}), ...[0,1,2,3].map(k=>btn(k?k+' 位小數':'留餘數',upd(()=>{ p.more=k; p.step=0; }),(p.more||0)===k?'active':''))):null),
       grp('一步一步算', el('div',{class:'row'}, btn('下一步 ▶',upd(()=>p.step=Math.min(C.vcSolve(p).steps,p.step+1)),'primary'), btn('全部顯示',upd(()=>p.step=C.vcSolve(p).steps)), btn('重來',upd(()=>p.step=0))),
         chk('顯示每一步的說明',p.showNotes,upd(v=>p.showNotes=v)),
         el('p',{class:'note',text:'加法紅色小 1 是進位；減法紅字是借位後剩下的數；乘法藍色是部分積；除法藍色是商×除數，紫色是移下來的數。'})),
       commonOps()); } };
+/* ---------- 總共有多少（合計框） ---------- */
+function trayItems(o){ const b=B(o), out=[]; for(const q of scene.objects){ if(q===o||q.type!=='beaker'&&q.type!=='scale') continue; const c=B(q), cx=c.x+c.w/2, cy=c.y+c.h/2; if(cx>b.x&&cx<b.x+b.w&&cy>b.y&&cy<b.y+b.h) out.push(q); } return out.sort((a,b2)=>a.x-b2.x); }
+XR.bktray={
+  draw(o,g){ const p=o.props, its=trayItems(o), cap=its.filter(q=>q.type==='beaker'), wt=its.filter(q=>q.type==='scale');
+    se('rect',{x:0,y:0,width:p.w,height:p.h,rx:18,fill:'rgba(240,253,250,0.55)',stroke:'#0D9488','stroke-width':3,'stroke-dasharray':'14 8'},g);
+    stext(g,18,32,'總共有多少？把量杯（或磅秤）拖進框裡',{'font-size':18,'font-weight':800,fill:'#0F766E','pointer-events':'none'});
+    const T=(v,q)=>C.cqText(q,C.cqSplit(q,v)), lines=[];
+    if(cap.length){ const tot=cap.reduce((s,q)=>s+q.props.ml,0); lines.push(`容量：${cap.map(q=>T(q.props.ml,C.CQ.cap)).join('＋')}＝${T(tot,C.CQ.cap)}`+(tot>=1000?`（${tot} 毫升）`:'')); }
+    if(wt.length){ const tot=wt.reduce((s,q)=>s+q.props.g,0); lines.push(`重量：${wt.map(q=>T(q.props.g,C.CQ.wt)).join('＋')}＝${T(tot,C.CQ.wt)}`+(tot>=1000?`（${tot} 公克）`:'')); }
+    if(!lines.length) lines.push('（框裡還沒有東西）');
+    lines.forEach((t,i)=>{ se('rect',{x:12,y:46+i*42,width:p.w-24,height:36,rx:10,fill:'#0F172A','pointer-events':'none'},g); stext(g,24,71+i*42,t,{'font-size':19,'font-weight':800,fill:'#FDE68A','pointer-events':'none'}); });
+    if(selected.has(o.id)&&selected.size===1) hnd(g,p.w,p.h,'size',o,'nwse-resize'); },
+  move(o,key,pt){ if(key!=='size') return; const p=o.props; p.w=Math.max(300,Math.min(2000,Math.round(pt.x-o.x))); p.h=Math.max(200,Math.min(1400,Math.round(pt.y-o.y))); },
+  panel(o,box){ const its=trayItems(o);
+    boxAdd(box,el('h2',{text:'總共有多少（合計框）'}), grp('使用方法', el('p',{class:'note',text:'把量杯或磅秤拖進框裡，框的下方會寫出「a＋b＋c＝總共多少」，換算成幾公升幾毫升、幾公斤幾公克。拖右下角的圓點可以改框的大小。'})),
+      grp('框裡有', el('div',{text:its.length?`${its.length} 個物件`:'還沒有'})), commonOps()); } };
 /* ---------- 統計圖 ---------- */
 const CH_L=70, CH_T=70, CH_H=320;
 function chartGeom(p){ const Z=C.EXT.chart.size(p), n=p.labels.length, W=Z.w-CH_L-40, mx=p.yMax||C.niceMax(Math.max(...p.values,1)*1.1); return {Z,n,W,mx,bw:W/n,y:v=>CH_T+CH_H-v/mx*CH_H}; }
@@ -4893,7 +4973,7 @@ function lenCard(){ const L=o=>()=>C.EXT.lseg.make(0,0,o), R=o=>()=>C.EXT.bigrul
       tile(L({mm:300,unit:'span',name:'用手量'}),'用一拃量',{h:30,maxW:150}))]; }
 function measureCard(){
   return [tiles(tile(()=>C.makeMeterStick(0,0),'公尺尺',{h:24,maxW:150}), tile(()=>C.makeBeaker(0,0),'量杯',{h:56}),
-    tile(()=>C.makeBeaker(0,0,250,250),'250 毫升杯',{h:36}), tile(()=>C.makeBeaker(0,0,1000,0),'空的 1 公升',{h:56}), tile(()=>C.makeBeaker(0,0,2000,1500),'2 公升量杯',{h:60}), tile(()=>C.makeBeaker(0,0,2000,0),'空的 2 公升',{h:60}))];
+    tile(()=>C.makeBeaker(0,0,250,250),'250 毫升杯',{h:36}), tile(()=>C.makeBeaker(0,0,1000,0),'空的 1 公升',{h:56}), tile(()=>C.makeBeaker(0,0,2000,1500),'2 公升量杯',{h:60}), tile(()=>C.makeBeaker(0,0,2000,0),'空的 2 公升',{h:60}), tile(()=>C.makeBeaker(0,0,5000,0),'5 公升大容器',{h:60}), tile(()=>C.EXT.bktray.make(0,0),'總共有多少（合計框）',{h:50,maxW:110}))];
 }
 function textCard(){
   return [tiles(tile(()=>C.makeText(0,0,'文字',false),'文字',{text:true,h:30}), tile(()=>C.makeText(0,0,'□ × □ ＝ □',true),'算式框',{text:true,h:30}))];
@@ -4969,6 +5049,8 @@ function commonOps(){
       ang!=null&&ang!==0?btn('回正 0°',upd(()=>{ const b=B(one), cx=b.x+b.w/2, cy=b.y+b.h/2; one.rotation=0; const b2=B(one); one.x+=cx-(b2.x+b2.w/2); one.y+=cy-(b2.y+b2.h/2); })):null):null,
     can?el('p',{class:'note',text:(ang!=null?`目前角度 ${ang}°。`:'')+'也可以拖曳物件上方的 ↻ 把手自由旋轉（吸附時每 15° 一格，按住 Shift 可完全自由）。'}):null,
     one&&['cubes','fpiece'].includes(one.type)&&ang?el('p',{class:'note',text:'斜放時不能拆開或接合，請先「回正 0°」。'}):null,
+    one&&XR[one.type]&&C.EXT[one.type]&&!C.NOSCALE.includes(one.type)?el('div',{class:'row',style:'margin:4px 0'}, el('span',{text:'大小 '}), ...[[0.6,'小'],[0.75,'小一點'],[1,'原本'],[1.25,'大一點'],[1.5,'大'],[2,'特大']].map(([k,t])=>btn(t,upd(()=>{ const b=B(one), cx=b.x+b.w/2, cy=b.y+b.h/2; if(k===1) delete one.scale; else one.scale=k; const b2=B(one); one.x=rd(one.x+cx-(b2.x+b2.w/2)); one.y=rd(one.y+cy-(b2.y+b2.h/2)); }),(one.scale||1)===k?'active':''))):null,
+    one&&one.type==='beaker'?el('p',{class:'note',text:'量杯的大小在上方「量杯大小」調整。'}):null,
     el('div',{class:'row'}, btn('複製',duplicateSel,'','Ctrl+D'), btn('移到最上層',toFront), btn('刪除',deleteSel,'danger','Delete')),
     el('div',{class:'row',style:'margin-top:6px'}, os.every(o=>o.locked)?btn('🔓 解除鎖定',upd(()=>os.forEach(o=>delete o.locked))):btn('🔒 鎖定位置',upd(()=>os.forEach(o=>o.locked=true)),'','鎖定後不能拖走、旋轉或刪除，但仍可點按操作（塗色、翻面、掀開）')),
     os.some(o=>o.locked)?el('p',{class:'note',text:'已鎖定：學生上台時拖不走，仍可點按操作。'}):null);
@@ -5350,12 +5432,16 @@ function renderPanel0(){
       grp('目前水量', el('div',{class:'big',style:'font-size:20px',text:C.bkText(p.ml)}),
         el('div',{class:'row quick'}, ...[-100,-50,50,100].map(d=>btn((d>0?'＋':'−')+Math.abs(d),upd(()=>p.ml=Math.max(0,Math.min(p.cap,p.ml+d)))))),
         el('p',{class:'note',text:'上下拖曳右側的 ⇕ 把手即可加水、倒水；拖曳杯身是移動杯子。1 公升 ＝ 1000 毫升。'})),
-      grp('量杯容量', el('div',{class:'row quick'}, ...[[100,'100 毫升'],[200,'200 毫升'],[250,'250 毫升'],[500,'500 毫升'],[1000,'1 公升'],[2000,'2 公升']].map(([v,t])=>btn(t,upd(()=>{ p.cap=v; p.ml=Math.min(p.ml,v); }),p.cap===v?'active':'')))),
+      grp('量杯容量', el('div',{class:'row quick'}, ...[[100,'100 毫升'],[200,'200 毫升'],[250,'250 毫升'],[500,'500 毫升'],[1000,'1 公升'],[2000,'2 公升'],[3000,'3 公升'],[5000,'5 公升']].map(([v,t])=>btn(t,upd(()=>{ p.cap=v; p.ml=Math.min(p.ml,v); }),p.cap===v?'active':'')))),
       grp('倒水', el('div',{class:'row'}, btn('裝滿',upd(()=>p.ml=p.cap)), btn('倒空',upd(()=>p.ml=0)), btn('複製一杯',duplicateSel)),
         el('p',{class:'note',text:'把一杯拖到另一杯上放開，就會倒進去（裝不下的會留在原杯）。例如複製 4 杯 250 毫升，倒進 1 公升量杯。'})),
+      grp('動手操作（真的倒倒看）', el('div',{class:'row',style:'flex-wrap:wrap;align-items:center;gap:4px'}, el('span',{text:'份數'}), el('input',{type:'number',min:'2',max:'8',value:'4',style:'width:56px',id:'bkOpN'}),
+          btn('平分倒進幾杯',()=>bkShare(o,+document.getElementById('bkOpN').value||4),'primary'), btn('幾杯倒在一起',()=>bkGather(o,+document.getElementById('bkOpN').value||4))),
+        el('p',{class:'note',text:'「平分」：旁邊放幾個空杯，把這杯的水一杯一杯平均倒過去（除法）。「倒在一起」：複製成幾杯一樣多的水，再全部倒進一個大容器（乘法）。'})),
       grp('容量計算', el('div',{class:'row'}, el('span',{text:'這杯 × '}), (()=>{ const i=el('input',{type:'number',min:'2',max:'20',value:'4',style:'width:60px',id:'bkN'}); return i; })(), btn('幾杯合起來（乘法）',()=>bkCalc([o],'×')), btn('平分成幾份（除法）',()=>bkCalc([o],'÷'))),
         el('p',{class:'note',text:'會在旁邊放一個「時間與單位計算框」，用直式一步一步算。選兩杯（Ctrl＋點選）可以算合起來和相差多少。'})),
       grp('每次拖曳的刻度', el('div',{class:'row'}, ...[10,50,100].map(v=>btn(v+' 毫升',upd(()=>p.step=v),p.step===v?'active':'')))),
+      grp('量杯大小', el('div',{class:'row'}, ...[[1,'原本'],[0.8,'小一點'],[0.6,'小'],[0.5,'最小']].map(([v,t])=>btn(t,upd(()=>{ if(v===1) delete p.zoom; else p.zoom=v; }),(p.zoom||1)===v?'active':'')))),
       grp('水的顏色', swatches(FRAC_COLORS,p.color,upd(c=>p.color=c))),
       grp('標示', chk('顯示換算結果',p.showLabel,upd(v=>p.showLabel=v))),
       commonOps());
