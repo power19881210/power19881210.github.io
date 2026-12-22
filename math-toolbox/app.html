@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>數學教具箱 v1.2</title>
+<title>數學教具箱 v1.3</title>
 <meta name="description" content="免費、離線的國小數學虛擬教具：扣合積木、古氏數棒、十進位積木、錢幣、定位板、分數、幾何扣條、量角器、正方體展開圖、數線、百格板、時鐘、立體形體等，適合教師投影與學習扶助。">
 <!--
   數學教具箱 v0.3（加入錢幣、定位板、時鐘、圓規、可變形圖形、立體自由轉動、扣條命名）2026-12-21
@@ -482,7 +482,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
 </div></dialog>
 
 <dialog id="helpDlg"><div class="dlg">
-  <h2>數學教具箱 v1.2　使用說明</h2>
+  <h2>數學教具箱 v1.3　使用說明</h2>
   <h3>基本操作</h3>
   <ul class="tips">
     <li>在教具清單點選教具即可加入畫布；選取後在右側調整顏色、分母、標示等屬性。</li>
@@ -1579,7 +1579,12 @@ EXT.calendar={ norot:true,
   make:(x,y,yr,mo)=>{ const d=new Date(); return base('calendar',x,y,{year:yr||d.getFullYear(), month:mo||d.getMonth()+1, marks:[], roc:true}); },
   size:()=>({w:7*64+16, h:6*56+110}),
   clean:p=>{ if(!int(p.year,1900,2200)||!int(p.month,1,12)) return '月曆年月錯誤';
-    return {year:p.year, month:p.month, marks:Array.isArray(p.marks)?p.marks.filter(v=>int(v,1,31)).slice(0,31):[], roc:p.roc!==false}; } };
+    const mk=Array.isArray(p.marks)?p.marks.map(v=>int(v,1,31)?`${p.year}-${p.month}-${v}`:v).filter(v=>typeof v==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(v)).slice(0,2):[];
+    return {year:p.year, month:p.month, marks:mk, roc:p.roc!==false, both:p.both===true}; } };
+function dateKey(y,m,d){ return `${y}-${m}-${d}`; }
+function parseKey(k){ const [y,m,d]=k.split('-').map(Number); return {y,m,d}; }
+function daysBetween(a,b){ const A=parseKey(a), Bq=parseKey(b); return Math.round((Date.UTC(Bq.y,Bq.m-1,Bq.d)-Date.UTC(A.y,A.m-1,A.d))/86400000); }
+function isLeap(y){ return (y%4===0&&y%100!==0)||y%400===0; }
 function monthInfo(y,m){ return {first:new Date(y,m-1,1).getDay(), days:new Date(y,m,0).getDate()}; }
 
 /* 乘法陣列（點子圖） */
@@ -1635,7 +1640,7 @@ for(const k of ['tenframe','scale']){ TYPES.push(k); if(EXT[k].norot) NOROT.push
   const os=EXT.card.size; EXT.card.size=p=>p.kind==='sym'?{w:90,h:100}:p.kind==='frac'||p.kind==='dec'?{w:100,h:120}:os(p); }
 const SYMS=['＋','－','×','÷','＝','＞','＜','（','）'];
 
-G.MTCore = {TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
+G.MTCore = {TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
   makeCubes, makeFBar, makeFPiece, makeFCircle, makeText, localSize, bounds, rotate90, segInfo, trySnapMerge, splitAt, chunk,
   validateScene, serializeScene, TRAY_W, TRAY_H, TRAY_HEAD, makeTray, trayItems, trayNew, BREAK_TO, BREAK_MIX, breakPlan, planText, breakDefault, rotateBy, NOROT, newell, v3, SOLIDS, makeSolid, solidFaces, solidCenter, solidCounts, solidEdges, solidMeasure, solidModel,
   PX, fmtNum, isSq, lenText, fmtDeg, isHalfExact, makeRod, B10U, B10D, makeB10, b10Total, breakB10, composeB10,
@@ -3325,7 +3330,8 @@ XR.chart100={
 
 /* 月曆 */
 XR.calendar={
-  draw(o,g){ const p=o.props, mi=C.monthInfo(p.year,p.month), W=64, H=56, x0=8, y0=96, L=LS(o), set=new Set(p.marks);
+  draw(o,g){ const p=o.props, mi=C.monthInfo(p.year,p.month), W=64, H=56, x0=8, y0=96, L=LS(o), set=new Set((p.marks=p.marks.filter(k=>typeof k==='string')).filter(k=>{ const q=C.parseKey(k); return q.y===p.year&&q.m===p.month; }).map(k=>C.parseKey(k).d));
+    let inR=()=>false; if(p.marks.length===2){ const [a,b]=p.marks.slice().sort((x,y)=>C.daysBetween(y,x)); inR=d=>{ const k=C.dateKey(p.year,p.month,d); return C.daysBetween(a,k)>0&&C.daysBetween(k,b)>0; }; }
     se('rect',{x:0,y:0,width:L.w,height:L.h,rx:10,fill:'#FFFFFF',stroke:'#334155','stroke-width':2},g);
     se('rect',{x:0,y:0,width:L.w,height:52,rx:10,fill:'#DC2626'},g); se('rect',{x:0,y:40,width:L.w,height:12,fill:'#DC2626'},g);
     const yt=p.roc?`民國 ${p.year-1911} 年`:`${p.year} 年`; stext(g,L.w/2,36,`${yt} ${p.month} 月`,{'text-anchor':'middle','font-size':26,'font-weight':900,fill:'#fff'});
@@ -3333,17 +3339,22 @@ XR.calendar={
     const nx=tapZone(g,'next'); se('rect',{x:L.w-48,y:8,width:40,height:36,rx:8,fill:'rgba(255,255,255,.2)'},nx); stext(nx,L.w-28,34,'▶',{'text-anchor':'middle','font-size':18,fill:'#fff'});
     '日一二三四五六'.split('').forEach((d,i)=>stext(g,x0+i*W+W/2,82,d,{'text-anchor':'middle','font-size':18,'font-weight':800,fill:i===0||i===6?'#DC2626':'#334155'}));
     for(let d=1;d<=mi.days;d++){ const k=mi.first+d-1, c=k%7, r=Math.floor(k/7), x=x0+c*W, y=y0+r*H, z=tapZone(g,'d:'+d), on=set.has(d);
-      se('rect',{x:x+2,y:y+2,width:W-4,height:H-4,rx:8,fill:on?'#FDE68A':'#F8FAFC',stroke:on?'#D97706':'#E2E8F0','stroke-width':on?2.5:1},z);
+      se('rect',{x:x+2,y:y+2,width:W-4,height:H-4,rx:8,fill:on?'#FDE68A':inR(d)?'#FEF9C3':'#F8FAFC',stroke:on?'#D97706':inR(d)?'#FCD34D':'#E2E8F0','stroke-width':on?2.5:1},z);
       stext(z,x+W/2,y+H/2+9,String(d),{'text-anchor':'middle','font-size':24,'font-weight':800,fill:c===0||c===6?'#DC2626':'#0F172A'}); } },
   tap(o,key){ const p=o.props;
-    if(key==='prev'||key==='next'){ p.month+=key==='next'?1:-1; if(p.month>12){ p.month=1; p.year++; } if(p.month<1){ p.month=12; p.year--; } p.marks=[]; return; }
-    if(key.startsWith('d:')){ const d=+key.slice(2), i=p.marks.indexOf(d); if(i>=0) p.marks.splice(i,1); else p.marks.push(d); } },
-  panel(o,box){ const p=o.props, mi=C.monthInfo(p.year,p.month), m=p.marks.slice().sort((a,b)=>a-b), W='日一二三四五六';
-    const info=m.length===2?`從 ${p.month} 月 ${m[0]} 日到 ${m[1]} 日：經過 ${m[1]-m[0]} 天；如果兩天都算，共 ${m[1]-m[0]+1} 天。`:m.length===1?`${p.month} 月 ${m[0]} 日是星期${W[(mi.first+m[0]-1)%7]}。`:m.length?`已圈 ${m.length} 天。`:'點日期可以圈起來；圈兩天會算出經過幾天。';
+    if(key==='prev'||key==='next'){ p.month+=key==='next'?1:-1; if(p.month>12){ p.month=1; p.year++; } if(p.month<1){ p.month=12; p.year--; } return; }
+    if(key.startsWith('d:')){ const k=C.dateKey(p.year,p.month,+key.slice(2)), i=p.marks.indexOf(k); if(i>=0) p.marks.splice(i,1); else { if(p.marks.length>=2) p.marks.shift(); p.marks.push(k); } } },
+  panel(o,box){ const p=o.props, mi=C.monthInfo(p.year,p.month), W='日一二三四五六', m=p.marks.slice().sort((a,b)=>C.daysBetween(b,a));
+    const nm=k=>{ const q=C.parseKey(k); return (q.y!==p.year||m.some(x=>C.parseKey(x).y!==C.parseKey(m[0]).y)?`${p.roc?'民國 '+(q.y-1911):q.y} 年 `:'')+`${q.m} 月 ${q.d} 日`; };
+    const wd=k=>{ const q=C.parseKey(k); return W[new Date(q.y,q.m-1,q.d).getDay()]; };
+    const info=m.length===2?`從 ${nm(m[0])}（星期${wd(m[0])}）到 ${nm(m[1])}（星期${wd(m[1])}）：經過 ${C.daysBetween(m[0],m[1])} 天；頭尾兩天都算是 ${C.daysBetween(m[0],m[1])+1} 天。`:m.length===1?`${nm(m[0])}是星期${wd(m[0])}。可以按「下個月」再圈另一天，跨月也能算。`:'點日期可以圈起來；圈兩天（可以跨月）會算出經過幾天。';
+    const yi=`${p.roc?'民國 '+(p.year-1911):p.year} 年是${C.isLeap(p.year)?'閏年，2 月有 29 天，全年 366 天':'平年，2 月有 28 天，全年 365 天'}。`;
+    const ml=[1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`${k}月 ${C.monthInfo(p.year,k).days}`).join('、');
     boxAdd(box,el('h2',{text:'月曆'}),
-      grp('月份', el('div',{class:'row'},btn('◀ 上個月',upd(()=>XR.calendar.tap(o,'prev'))),btn('下個月 ▶',upd(()=>XR.calendar.tap(o,'next'))),btn('這個月',upd(()=>{ const d=new Date(); p.year=d.getFullYear(); p.month=d.getMonth()+1; p.marks=[]; }))),
-        stepRow('西元年',p.year,1900,2200,upd(v=>{ p.year=v; p.marks=[]; })), chk('用民國年',p.roc,upd(v=>p.roc=v))),
-      grp('圈日期', el('div',{class:'big',style:'font-size:17px',text:info}), el('p',{class:'note',text:`這個月有 ${mi.days} 天，1 日是星期${W[mi.first]}。`}), btn('清除圈選',upd(()=>p.marks=[]))),
+      grp('月份', el('div',{class:'row'},btn('◀ 上個月',upd(()=>XR.calendar.tap(o,'prev'))),btn('下個月 ▶',upd(()=>XR.calendar.tap(o,'next'))),btn('這個月',upd(()=>{ const d=new Date(); p.year=d.getFullYear(); p.month=d.getMonth()+1; }))),
+        stepRow('西元年',p.year,1900,2200,upd(v=>{ p.year=v; })), chk('用民國年',p.roc,upd(v=>p.roc=v))),
+      grp('圈日期算天數', el('div',{class:'big',style:'font-size:17px',text:info}), btn('清除圈選',upd(()=>p.marks=[]))),
+      grp('這個月、這一年有幾天', el('p',{style:'margin:0 0 6px',text:`${p.month} 月有 ${mi.days} 天（${mi.days===31?'大月':mi.days===30?'小月':'2 月'}），1 日是星期${W[mi.first]}。`}), el('p',{style:'margin:0 0 6px',text:yi}), el('p',{class:'note',text:'各月天數：'+ml+'。大月 31 天：1、3、5、7、8、10、12 月；小月 30 天：4、6、9、11 月。'})),
       commonOps()); } };
 
 /* 乘法陣列 */
