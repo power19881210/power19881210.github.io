@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>數學教具箱 v1.0</title>
+<title>數學教具箱 v1.2</title>
 <meta name="description" content="免費、離線的國小數學虛擬教具：扣合積木、古氏數棒、十進位積木、錢幣、定位板、分數、幾何扣條、量角器、正方體展開圖、數線、百格板、時鐘、立體形體等，適合教師投影與學習扶助。">
 <!--
   數學教具箱 v0.3（加入錢幣、定位板、時鐘、圓規、可變形圖形、立體自由轉動、扣條命名）2026-12-21
+  數學教具箱 v1.2（2026-12-22）新增附件教具：七巧板、樣式積木、百數表、月曆、乘法陣列、角度圓盤、三角形分類卡、點子紙背景、千格板、十格框、磅秤、符號／分數／小數卡
+  數學教具箱 v1.1（2026-12-22）新增 Mac 風格佈景（預設）
   數學教具箱 v1.0（2026-12-22）正式版
   數學教具箱 v0.9（錢幣改用課本附件真實圖樣＋「教具」標示、自由配錢、合併大錢、正反面、自訂錢幣圖片）2026-12-22
   介面、圖示與教具圖形皆為本檔原創繪製；錢幣圖樣例外，取自使用者提供的課本附件錢幣圖卡。
@@ -142,6 +144,54 @@ body.projection #topbar .proj-hide{display:none}
 body.projection #projText{display:inline !important}
 @media print{ #topbar,#toolbar,#leftPanel,#rightPanel{display:none} }
 
+/* ================= Mac 風格佈景（原創 CSS，仿 macOS 質感，不使用任何 Apple 圖片或圖示） ================= */
+body.mac{--accent:#007AFF;--line:rgba(0,0,0,.14);--font:-apple-system,BlinkMacSystemFont,"SF Pro TC","PingFang TC","Helvetica Neue","Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif;
+  font-family:var(--font);background:#ECECEE;color:#1D1D1F;-webkit-font-smoothing:antialiased}
+body.mac input[type=checkbox],body.mac input[type=radio]{accent-color:#007AFF}
+body.mac #topbar,body.mac #toolbar{position:relative;z-index:2;background:rgba(246,246,248,.82);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);color:#1D1D1F}
+body.mac #topbar{border-bottom:1px solid rgba(0,0,0,.1)} body.mac #toolbar{border-top:1px solid rgba(0,0,0,.1)}
+body.mac #topbar h1{font-weight:700;letter-spacing:.2px;color:#1D1D1F}
+body.mac #topbar .btn,body.mac #toolbar .btn{border:0;border-radius:7px;background:transparent;color:#3C3C43;box-shadow:none}
+body.mac #topbar .btn:hover,body.mac #toolbar .btn:hover{background:rgba(0,0,0,.06)}
+body.mac #topbar .btn:active,body.mac #toolbar .btn:active{background:rgba(0,0,0,.11);transform:none}
+body.mac #topbar .btn.active,body.mac #toolbar .btn.active{background:rgba(0,122,255,.14);color:#007AFF}
+body.mac #topbar .btn.primary,body.mac #toolbar .btn.primary{background:#007AFF;color:#fff}
+body.mac #toolbar .btn.danger{color:#FF3B30}
+body.mac .sep{background:rgba(0,0,0,.1)}
+body.mac #leftPanel{background:rgba(236,236,240,.78);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border-right:1px solid rgba(0,0,0,.1)}
+body.mac #rightPanel{background:#F6F6F8;border-left:1px solid rgba(0,0,0,.1)}
+body.mac #canvasWrap{background:#fff}
+body.mac .btn{border:0;border-radius:7px;background:#fff;color:#1D1D1F;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 1px 1.5px rgba(0,0,0,.10)}
+body.mac .btn:hover{background:#FAFAFA}
+body.mac .btn:active{background:#EDEDED;transform:none}
+body.mac .btn.active,body.mac .btn.primary{color:#fff;background:linear-gradient(to bottom,#3D95FF,#0A6CFF);box-shadow:0 0 0 .5px rgba(0,70,180,.5),0 1px 2px rgba(0,70,180,.25)}
+body.mac .btn.danger{color:#FF3B30}
+body.mac .btn:focus-visible,body.mac .sw:focus-visible{outline:3px solid rgba(0,122,255,.45);outline-offset:1px}
+body.mac .card{background:rgba(255,255,255,.85);border:0;border-radius:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05)}
+body.mac .card .chead,body.mac .star{background:transparent;color:#1D1D1F;font-weight:600}
+body.mac .card .chead:hover,body.mac .star:hover{background:rgba(0,0,0,.04)}
+body.mac .tile{background:#fff;border:0;border-radius:8px;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}
+body.mac .tile:hover{box-shadow:0 0 0 1.5px rgba(0,122,255,.55)}
+body.mac .cat h2{color:#86868B;font-size:12px;font-weight:600;letter-spacing:.3px}
+body.mac .badge{background:rgba(0,0,0,.06);color:#6E6E73}
+body.mac input,body.mac select,body.mac textarea{background:#fff;border:0;border-radius:7px;box-shadow:0 0 0 .5px rgba(0,0,0,.2),inset 0 1px 1px rgba(0,0,0,.04)}
+body.mac input:focus,body.mac select:focus,body.mac textarea:focus{outline:none;box-shadow:0 0 0 3.5px rgba(0,122,255,.35),0 0 0 1px rgba(0,122,255,.7)}
+body.mac #topbar #search{border-radius:8px;background:rgba(0,0,0,.05);box-shadow:none}
+body.mac #topbar #search:focus{background:#fff;box-shadow:0 0 0 3.5px rgba(0,122,255,.35),0 0 0 1px rgba(0,122,255,.7)}
+body.mac .ovl,body.mac #penBox{background:rgba(250,250,252,.86);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:0;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.15),0 10px 30px rgba(0,0,0,.18)}
+body.mac dialog{border:0;border-radius:14px;background:rgba(250,250,252,.96);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 24px 60px rgba(0,0,0,.3)}
+body.mac dialog .dlg{background:transparent}
+body.mac dialog::backdrop{background:rgba(0,0,0,.18)}
+body.mac #toast{color:#fff;background:rgba(40,40,44,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:0;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+body.mac #toastBtn{border:0;border-radius:7px;background:rgba(255,255,255,.2);color:#fff}
+body.mac #zoomBadge{background:rgba(246,246,248,.85);border-radius:6px}
+body.mac #ctxMenu{background:rgba(246,246,248,.9);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:0;border-radius:9px;padding:5px;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 10px 30px rgba(0,0,0,.22)}
+body.mac #ctxMenu button{border-radius:5px;padding:6px 12px;font-size:14px}
+body.mac #ctxMenu button:hover{background:#007AFF;color:#fff} body.mac #ctxMenu button:hover .k{color:rgba(255,255,255,.85)}
+body.mac #ctxMenu hr{border-top-color:rgba(0,0,0,.1)}
+body.mac ::-webkit-scrollbar{width:9px;height:9px} body.mac ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.22);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+body.mac ::-webkit-scrollbar-track{background:transparent}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ body.mac #topbar,body.mac #toolbar{background:#F6F6F8} body.mac #leftPanel{background:#ECECF0} }
 /* ================= Aero 玻璃佈景（Vista 風格・淡雅版，原創 CSS，不使用任何系統圖片） ================= */
 body.aero{--accent:#2B7FD0;--line:#A9B4BF;color:#1E1E1E;
   background:radial-gradient(ellipse 60% 50% at 20% 80%,rgba(150,210,160,.35),transparent 70%),radial-gradient(ellipse 60% 50% at 82% 25%,rgba(140,200,235,.40),transparent 70%),linear-gradient(160deg,#EEF4F9 0%,#DCE8F1 45%,#D6E6E6 75%,#E9F0F6 100%) fixed}
@@ -209,6 +259,20 @@ body.aero #ctxMenu{background:#F5F7FA;border:1px solid #979797;border-radius:4px
 body.aero #ctxMenu button{border-radius:3px} body.aero #ctxMenu button:hover{background:linear-gradient(to bottom,#F2F8FD,#DCEBFC);box-shadow:inset 0 0 0 1px #A8D8EB}
 body.dark #ctxMenu{background:#0F172A;border-color:#334155} body.dark #ctxMenu button:hover{background:#1E293B}
 .cat.recent h2{color:#1D4ED8}
+/* 畫布兩側的收合把手 */
+.edge{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:22px;height:84px;border:1px solid rgba(15,23,42,.18);background:rgba(255,255,255,.92);color:#334155;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;padding:0;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+.edge:hover{background:#E0F2FE;color:#0369A1;width:28px}
+#edgeL{left:0;border-left:0;border-radius:0 10px 10px 0}
+#edgeR{right:0;border-right:0;border-radius:10px 0 0 10px}
+#edgeBoth{position:absolute;top:8px;right:8px;z-index:6;height:34px;padding:0 10px;border-radius:8px;border:1px solid rgba(15,23,42,.18);background:rgba(255,255,255,.92);color:#334155;cursor:pointer;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+#edgeBoth:hover{background:#E0F2FE;color:#0369A1}
+body.projection .edge,body.projection #edgeBoth{display:none}
+body.dark .edge,body.dark #edgeBoth{background:#1E293B;color:#E2E8F0;border-color:#334155}
+body.mac .edge,body.mac #edgeBoth{background:rgba(246,246,248,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:0;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.1);color:#3C3C43}
+body.mac .edge:hover,body.mac #edgeBoth:hover{background:#fff;color:#007AFF}
+body.aero .edge,body.aero #edgeBoth{background:linear-gradient(to right,#FFFFFF,#EEF3F8);border-color:rgba(90,120,150,.45);color:#1E3A5A}
+@media (max-width:820px){ .edge{display:none} #edgeBoth{display:none} }
 /* 頁面列、大按鈕、深色 */
 .ovl{position:absolute;display:flex;gap:6px;align-items:center;background:rgba(255,255,255,0.94);border:1px solid #CBD5E1;border-radius:14px;padding:5px;box-shadow:0 4px 14px rgba(15,23,42,0.12);z-index:5}
 #pageBar{left:10px;bottom:10px}
@@ -223,7 +287,7 @@ body.bigBtns #bigBar{display:flex}
 body.bigBtns #pageBar{bottom:96px}
 body.dark{--line:#334155;background:#0B1220;color:#E2E8F0}
 body.dark #canvasWrap{background:#0B1220}
-body.dark #gridSq path{stroke:#1E293B} body.dark #gridDot circle{fill:#334155}
+body.dark #gridSq path{stroke:#1E293B} body.dark #gridDot circle,body.dark #gridIso circle{fill:#334155} body.dark #gridTri path,body.dark #gridMm path{stroke:#1E293B}
 body.dark #topbar,body.dark #toolbar,body.dark #leftPanel,body.dark #rightPanel{background:#0F172A;border-color:#1E293B;color:#E2E8F0}
 body.dark .btn{background:#1E293B;color:#E2E8F0;border-color:#334155}
 body.dark .btn:hover{background:#273449}
@@ -305,6 +369,10 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
         <pattern id="gridSq" width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M40 0H0V40" fill="none" stroke="#DCE3EC" stroke-width="1"/>
         </pattern>
+        <linearGradient id="polyGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".06"/></linearGradient>
+        <pattern id="gridIso" width="40" height="69.282" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="2.2" fill="#9AA9BC"/><circle cx="40" cy="0" r="2.2" fill="#9AA9BC"/><circle cx="20" cy="34.641" r="2.2" fill="#9AA9BC"/><circle cx="0" cy="69.282" r="2.2" fill="#9AA9BC"/><circle cx="40" cy="69.282" r="2.2" fill="#9AA9BC"/></pattern>
+        <pattern id="gridTri" width="40" height="69.282" patternUnits="userSpaceOnUse"><path d="M0 0H40M0 34.641H40M0 69.282H40M0 0L40 69.282M40 0L0 69.282M20 -34.641L60 34.641M-20 34.641L20 104M20 34.641L-20 104M60 34.641L20 104" fill="none" stroke="#D3DCE6" stroke-width="1"/></pattern>
+        <pattern id="gridMm" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M4 0V40M8 0V40M12 0V40M16 0V40M20 0V40M24 0V40M28 0V40M32 0V40M36 0V40M0 4H40M0 8H40M0 12H40M0 16H40M0 20H40M0 24H40M0 28H40M0 32H40M0 36H40" fill="none" stroke="#EEF2F6" stroke-width=".6"/><path d="M40 0H0V40" fill="none" stroke="#C9D3DE" stroke-width="1.2"/></pattern>
         <pattern id="gridDot" width="40" height="40" patternUnits="userSpaceOnUse">
           <circle cx="0" cy="0" r="2" fill="#B6C2D1"/><circle cx="40" cy="0" r="2" fill="#B6C2D1"/>
           <circle cx="0" cy="40" r="2" fill="#B6C2D1"/><circle cx="40" cy="40" r="2" fill="#B6C2D1"/>
@@ -336,6 +404,9 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
     <div id="zoomBadge"></div>
     <div id="spot" aria-hidden="true"></div>
     <div id="quickBar" class="ovl" aria-label="快速操作"></div>
+    <button id="edgeL" class="edge" title="收合／展開教具清單（[）" aria-label="收合或展開教具清單"></button>
+    <button id="edgeR" class="edge" title="收合／展開屬性面板（]）" aria-label="收合或展開屬性面板"></button>
+    <button id="edgeBoth" title="畫布放到最大：收合兩邊（\）" aria-label="畫布放到最大"></button>
     <div id="penBox" class="ovl" aria-label="彩筆盒" hidden></div>
     <div id="pageBar" class="ovl" aria-label="頁面"></div>
     <div id="bigBar" class="ovl" aria-label="大按鈕"></div>
@@ -411,7 +482,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
 </div></dialog>
 
 <dialog id="helpDlg"><div class="dlg">
-  <h2>數學教具箱 v1.0　使用說明</h2>
+  <h2>數學教具箱 v1.2　使用說明</h2>
   <h3>基本操作</h3>
   <ul class="tips">
     <li>在教具清單點選教具即可加入畫布；選取後在右側調整顏色、分母、標示等屬性。</li>
@@ -1181,7 +1252,7 @@ function validateScene1(data){
   const view={
     zoom: fin(v.zoom)&&v.zoom>=0.2&&v.zoom<=5?v.zoom:1,
     panX: fin(v.panX)?v.panX:40, panY: fin(v.panY)?v.panY:40,
-    grid: ['none','square','dot'].includes(v.grid)?v.grid:'square',
+    grid: ['none','square','dot','iso','tri','mm'].includes(v.grid)?v.grid:'square',
     snap: typeof v.snap==='boolean'?v.snap:true,
     stripCarry: v.stripCarry!==false
   };
@@ -1474,7 +1545,97 @@ function pickNext(p,rng){ rng=rng||Math.random; const all=[]; for(let v=p.min;v<
 
 for(const k of Object.keys(EXT)){ TYPES.push(k); if(EXT[k].norot) NOROT.push(k); }
 
-G.MTCore = {EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
+/* ====================== v1.2 附件教具（核心） ====================== */
+// 多邊形片（七巧板、樣式積木）：pts 為本地座標（像素）
+const TAN_U=60;
+const TANGRAM=[ // 4×4 正方形切成七片
+  ['大三角形',[[0,0],[4,0],[2,2]],'#EF4444'], ['大三角形',[[0,0],[2,2],[0,4]],'#3B82F6'], ['中三角形',[[4,4],[2,4],[4,2]],'#22C55E'],
+  ['小三角形',[[3,1],[4,0],[4,2]],'#F59E0B'], ['小三角形',[[2,2],[3,3],[1,3]],'#A855F7'], ['正方形',[[2,2],[3,1],[4,2],[3,3]],'#EC4899'], ['平行四邊形',[[0,4],[1,3],[3,3],[2,4]],'#14B8A6'] ];
+const PB_S=50, PB_H=PB_S*Math.sqrt(3)/2;
+const PATTERN={ tri:['三角形',[[0,PB_H],[PB_S,PB_H],[PB_S/2,0]],'#22C55E'], sq:['正方形',[[0,0],[PB_S,0],[PB_S,PB_S],[0,PB_S]],'#F97316'],
+  rho:['菱形（藍）',[[0,PB_H],[PB_S,PB_H],[1.5*PB_S,0],[0.5*PB_S,0]],'#3B82F6'],
+  thin:['窄菱形',[[0,PB_S/2],[PB_S*Math.cos(Math.PI/6),PB_S/2],[PB_S+PB_S*Math.cos(Math.PI/6),0],[PB_S,0]].map(([x,y])=>[x,y]),'#D9B38C'],
+  trap:['梯形',[[0,PB_H],[2*PB_S,PB_H],[1.5*PB_S,0],[0.5*PB_S,0]],'#EF4444'],
+  hex:['六邊形',[[0.5*PB_S,0],[1.5*PB_S,0],[2*PB_S,PB_H],[1.5*PB_S,2*PB_H],[0.5*PB_S,2*PB_H],[0,PB_H]],'#FACC15'] };
+function normPts(pts){ const mx=Math.min(...pts.map(q=>q[0])), my=Math.min(...pts.map(q=>q[1])); return pts.map(q=>[Math.round((q[0]-mx)*100)/100,Math.round((q[1]-my)*100)/100]); }
+EXT.poly={ norot:false,
+  make:(x,y,name,pts,color,set)=>base('poly',x,y,{name, pts:normPts(pts), color, set:set||'', showName:false}),
+  size:p=>({w:Math.max(...p.pts.map(q=>q[0])), h:Math.max(...p.pts.map(q=>q[1]))}),
+  clean:p=>{ if(!Array.isArray(p.pts)||p.pts.length<3||p.pts.length>12||!p.pts.every(q=>Array.isArray(q)&&fin(q[0])&&fin(q[1])&&q[0]>=-1&&q[1]>=-1&&q[0]<=2000&&q[1]<=2000)) return '多邊形資料錯誤';
+    return {name:typeof p.name==='string'?p.name.slice(0,10):'', pts:normPts(p.pts), color:HEX.test(p.color||'')?p.color:'#60A5FA', set:['tan','pb',''].includes(p.set)?p.set:'', showName:p.showName===true}; } };
+function tangramSet(x,y){ return TANGRAM.map(([n,pts,c])=>{ const P=pts.map(q=>[q[0]*TAN_U,q[1]*TAN_U]), mx=Math.min(...P.map(q=>q[0])), my=Math.min(...P.map(q=>q[1])); return EXT.poly.make(x+mx,y+my,n,P,c,'tan'); }); }
+function patternBlock(k){ const d=PATTERN[k]; return EXT.poly.make(0,0,d[0],d[1],d[2],'pb'); }
+function polyArea(pts){ let a=0; for(let i=0;i<pts.length;i++){ const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%pts.length]; a+=x1*y2-x2*y1; } return Math.abs(a)/2; }
+
+/* 百數表 */
+EXT.chart100={ norot:true,
+  make:(x,y)=>base('chart100',x,y,{start:1, marks:new Array(100).fill(0), hide:false, cell:46}),
+  size:p=>({w:p.cell*10+8, h:p.cell*10+8}),
+  clean:p=>{ if(!Array.isArray(p.marks)||p.marks.length!==100||!p.marks.every(v=>int(v,0,5))) return '百數表資料錯誤';
+    return {start:p.start===0?0:1, marks:p.marks.slice(), hide:p.hide===true, cell:clampN(p.cell,30,70,46)}; } };
+
+/* 月曆 */
+EXT.calendar={ norot:true,
+  make:(x,y,yr,mo)=>{ const d=new Date(); return base('calendar',x,y,{year:yr||d.getFullYear(), month:mo||d.getMonth()+1, marks:[], roc:true}); },
+  size:()=>({w:7*64+16, h:6*56+110}),
+  clean:p=>{ if(!int(p.year,1900,2200)||!int(p.month,1,12)) return '月曆年月錯誤';
+    return {year:p.year, month:p.month, marks:Array.isArray(p.marks)?p.marks.filter(v=>int(v,1,31)).slice(0,31):[], roc:p.roc!==false}; } };
+function monthInfo(y,m){ return {first:new Date(y,m-1,1).getDay(), days:new Date(y,m,0).getDate()}; }
+
+/* 乘法陣列（點子圖） */
+EXT.array={ norot:false,
+  make:(x,y,r,c)=>base('array',x,y,{r:r||3, c:c||4, split:0, splitC:0, color:'#EF4444', showEq:true, frame:true}),
+  size:p=>({w:p.c*36+24+(p.splitC?14:0), h:p.r*36+24+(p.split?14:0)}),
+  clean:p=>{ if(!int(p.r,1,12)||!int(p.c,1,12)) return '陣列大小錯誤';
+    return {r:p.r, c:p.c, split:int(p.split,0,p.r-1)?p.split:0, splitC:int(p.splitC,0,p.c-1)?p.splitC:0, color:HEX.test(p.color||'')?p.color:'#EF4444', showEq:p.showEq!==false, frame:p.frame!==false}; } };
+
+/* 角度圓盤 */
+EXT.angdisc={ norot:true,
+  make:(x,y)=>base('angdisc',x,y,{deg:60, r:130, c1:'#FDE68A', c2:'#60A5FA', show:true}),
+  size:p=>({w:p.r*2+20, h:p.r*2+20}),
+  clean:p=>({deg:clampN(p.deg,0,360,60), r:clampN(p.r,60,300,130), c1:HEX.test(p.c1||'')?p.c1:'#FDE68A', c2:HEX.test(p.c2||'')?p.c2:'#60A5FA', show:p.show!==false}) };
+function angName(d){ d=Math.round(d); if(d===0) return '零角'; if(d<90) return '銳角'; if(d===90) return '直角'; if(d<180) return '鈍角'; if(d===180) return '平角'; if(d<360) return '大於平角'; return '周角'; }
+
+/* 三角形分類卡、分類盒 */
+const TRI_DECK=[[[0,1],[1,1],[0.5,0.134]],[[0,1],[1.2,1],[0.6,0.1]],[[0,1],[1,1],[0,0]],[[0,1],[1.3,1],[0,0.25]],[[0,1],[1,1],[0.5,0.5]],
+  [[0,1],[1.4,1],[1.1,0.3]],[[0,1],[0.9,1],[0.2,0]],[[0,1],[1.4,1],[-0.3,0.45]],[[0,1],[1,1],[1,0]],[[0,1],[1.2,1],[0.3,0.2]],[[0,1],[1.5,1],[0.75,0.62]],[[0,1],[1,1],[0.75,0.2]]];
+EXT.tricard={ norot:false,
+  make:(x,y,pts)=>base('tricard',x,y,{pts:pts.map(q=>q.slice()), reveal:false, color:'#C4B5FD'}),
+  size:()=>({w:140,h:120}),
+  clean:p=>{ if(!Array.isArray(p.pts)||p.pts.length!==3||!p.pts.every(q=>Array.isArray(q)&&fin(q[0])&&fin(q[1])&&Math.abs(q[0])<5&&Math.abs(q[1])<5)) return '三角形卡資料錯誤';
+    return {pts:p.pts.map(q=>[q[0],q[1]]), reveal:p.reveal===true, color:HEX.test(p.color||'')?p.color:'#C4B5FD'}; } };
+function triClass(pts){ const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), s=[d(pts[1],pts[2]),d(pts[0],pts[2]),d(pts[0],pts[1])];
+  const ang=[0,1,2].map(i=>{ const a=pts[i], b=pts[(i+1)%3], c=pts[(i+2)%3], u=[b[0]-a[0],b[1]-a[1]], v=[c[0]-a[0],c[1]-a[1]]; return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))))*180/Math.PI; });
+  const mx=Math.max(...ang), byA=Math.abs(mx-90)<1.5?'直角三角形':mx>90?'鈍角三角形':'銳角三角形';
+  const eq=(a,b)=>Math.abs(a-b)/Math.max(a,b)<0.03, n=(eq(s[0],s[1])?1:0)+(eq(s[1],s[2])?1:0)+(eq(s[0],s[2])?1:0), byS=n>=3?'正三角形':n>=1?'等腰三角形':'不等邊三角形';
+  return {byA, byS, ang:ang.map(a=>Math.round(a))}; }
+EXT.sortbox={ norot:true,
+  make:(x,y,label,color)=>base('sortbox',x,y,{label:label||'分類', w:340, h:300, color:color||'#DBEAFE'}),
+  size:p=>({w:p.w,h:p.h}),
+  clean:p=>({label:typeof p.label==='string'?p.label.slice(0,20):'', w:clampN(p.w,120,2000,340), h:clampN(p.h,100,2000,300), color:HEX.test(p.color||'')?p.color:'#DBEAFE'}) };
+EXT.grid100.size=p=>p.boards===10?{w:(p.cell*10+8)*5+16*4, h:(p.cell*10+8)*2+16}:{w:p.cell*10+8, h:p.cell*10+8};
+{ const oc=EXT.grid100.clean; EXT.grid100.clean=p=>{ if(p&&p.boards===10){ if(!Array.isArray(p.filled)||p.filled.length!==1000||!p.filled.every(isBool)) return '千格板資料錯誤';
+    return {filled:p.filled.slice(), color:HEX.test(p.color||'')?p.color:'#F97316', show:['none','dec','pct','frac','all'].includes(p.show)?p.show:'dec', cell:clampN(p.cell,8,60,12), boards:10}; } return oc(p); }; }
+for(const k of ['poly','chart100','calendar','array','angdisc','tricard','sortbox']){ TYPES.push(k); if(EXT[k].norot) NOROT.push(k); }
+/* 十格框 */
+EXT.tenframe={ norot:false,
+  make:(x,y,frames,n)=>{ const f=frames===2?2:1, a=new Array(10*f).fill(0); for(let i=0;i<(n|0)&&i<a.length;i++) a[i]=1; return base('tenframe',x,y,{frames:f, cells:a, showNum:true}); },
+  size:p=>({w:5*56+12, h:p.frames*(2*56)+(p.frames-1)*16+12+(p.showNum?40:0)}),
+  clean:p=>{ const f=p.frames===2?2:1; if(!Array.isArray(p.cells)||p.cells.length!==10*f||!p.cells.every(v=>int(v,0,2))) return '十格框資料錯誤';
+    return {frames:f, cells:p.cells.slice(), showNum:p.showNum!==false}; } };
+/* 磅秤 */
+EXT.scale={ norot:true,
+  make:(x,y,maxKg)=>base('scale',x,y,{max:[1,2,3,5].includes(maxKg)?maxKg:3, g:1250, show:true, step:10}),
+  size:()=>({w:300,h:340}),
+  clean:p=>{ const mx=[1,2,3,5].includes(p.max)?p.max:3; return {max:mx, g:int(p.g,0,mx*1000)?p.g:0, show:p.show!==false, step:[1,10,50,100].includes(p.step)?p.step:10}; } };
+function kgText(g){ const k=Math.floor(g/1000), r=g%1000; return k&&r?`${k} 公斤 ${r} 公克`:k?`${k} 公斤`:`${r} 公克`; }
+for(const k of ['tenframe','scale']){ TYPES.push(k); if(EXT[k].norot) NOROT.push(k); }
+{ const oc=EXT.card.clean; EXT.card.clean=p=>{ if(p&&['sym','frac','dec'].includes(p.kind)){ if(!int(p.a,0,9999)||!int(p.b,0,99)) return '卡片數字錯誤'; if(p.kind==='sym'&&p.a>8) return '符號卡錯誤'; if(p.kind==='frac'&&p.b<1) return '分數卡分母錯誤';
+    return {kind:p.kind,a:p.a,b:p.b,back:p.back===true,color:HEX.test(p.color||'')?p.color:'#0F766E'}; } return oc(p); };
+  const os=EXT.card.size; EXT.card.size=p=>p.kind==='sym'?{w:90,h:100}:p.kind==='frac'||p.kind==='dec'?{w:100,h:120}:os(p); }
+const SYMS=['＋','－','×','÷','＝','＞','＜','（','）'];
+
+G.MTCore = {TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
   makeCubes, makeFBar, makeFPiece, makeFCircle, makeText, localSize, bounds, rotate90, segInfo, trySnapMerge, splitAt, chunk,
   validateScene, serializeScene, TRAY_W, TRAY_H, TRAY_HEAD, makeTray, trayItems, trayNew, BREAK_TO, BREAK_MIX, breakPlan, planText, breakDefault, rotateBy, NOROT, newell, v3, SOLIDS, makeSolid, solidFaces, solidCenter, solidCounts, solidEdges, solidMeasure, solidModel,
   PX, fmtNum, isSq, lenText, fmtDeg, isHalfExact, makeRod, B10U, B10D, makeB10, b10Total, breakB10, composeB10,
@@ -1512,10 +1673,10 @@ const svg=$('stage'), world=$('world'), gridLayer=$('gridLayer'), objLayer=$('ob
 
 /* ---------- 狀態 ---------- */
 const scene={schemaVersion:1, title:'未命名場景', view:{zoom:1,panX:40,panY:40,grid:'square',snap:true,stripCarry:true}, objects:[], strokes:[], pages:null, page:0};
-let prefs={theme:'aero', themev:2, quick:true, recent:[], big:false, pageBar:true, pattern:false, gray:false, b10:'book', b10v:2, money:'photo', ui:'m', lw:'m', rw:'m', swap:false, favOnly:false, fav:[], hidden:[]};
+let prefs={theme:'mac', themev:3, quick:true, recent:[], big:false, pageBar:true, pattern:false, gray:false, b10:'book', b10v:2, money:'photo', ui:'m', lw:'m', rw:'m', swap:false, favOnly:false, fav:[], hidden:[]};
 try{ const p=JSON.parse(localStorage.getItem('mtb.prefs')||'null'); if(p&&typeof p==='object'){ prefs.pattern=!!p.pattern; prefs.gray=!!p.gray; prefs.b10=p.b10v===2&&['white','color','book'].includes(p.b10)?p.b10:'book'; prefs.money=p.money==='draw'?'draw':'photo';
   const sz=['s','m','l','xl']; prefs.ui=sz.includes(p.ui)?p.ui:'m'; prefs.lw=['s','m','l'].includes(p.lw)?p.lw:'m'; prefs.rw=['s','m','l'].includes(p.rw)?p.rw:'m';
-  prefs.swap=!!p.swap; if(p.pen&&typeof p.pen==='object') prefs.pen=p.pen; prefs.theme=p.themev===2&&['light','dark','aero'].includes(p.theme)?p.theme:'aero'; prefs.quick=p.quick!==false; prefs.recent=Array.isArray(p.recent)?p.recent.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,6):[]; prefs.big=!!p.big; prefs.pageBar=p.pageBar!==false; prefs.favOnly=!!p.favOnly; const ids=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,60):[]; prefs.fav=ids(p.fav); prefs.hidden=ids(p.hidden); } }catch(e){}
+  prefs.swap=!!p.swap; if(p.pen&&typeof p.pen==='object') prefs.pen=p.pen; prefs.theme=p.themev===3&&['light','dark','aero','mac'].includes(p.theme)?p.theme:'mac'; prefs.quick=p.quick!==false; prefs.recent=Array.isArray(p.recent)?p.recent.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,6):[]; prefs.big=!!p.big; prefs.pageBar=p.pageBar!==false; prefs.favOnly=!!p.favOnly; const ids=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,60):[]; prefs.fav=ids(p.fav); prefs.hidden=ids(p.hidden); } }catch(e){}
 let moneyCustom={}; try{ const m=JSON.parse(localStorage.getItem('mtb.moneyimg')||'null'); if(m&&typeof m==='object') for(const k of Object.keys(m)) if(/^\d+[fb]$/.test(k)&&typeof m[k]==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(m[k])) moneyCustom[k]=m[k]; }catch(e){}
 function saveMoneyCustom(){ try{ localStorage.setItem('mtb.moneyimg', JSON.stringify(moneyCustom)); return true; }catch(e){ toast('瀏覽器空間不足，自訂圖片未能保存'); return false; } }
 function moneyImg(v,face){ const M=window.MONEY_IMG||{}; return moneyCustom[v+face]||(M[v]&&M[v][face])||moneyCustom[v+'f']||(M[v]&&M[v].f)||null; }
@@ -1642,7 +1803,7 @@ function updateHistBtns(){ $('btnUndo').disabled=!history.length; $('btnRedo').d
 function autosave(){ try{ localStorage.setItem('mtb.autosave.v1', C.serializeScene(scene)); }catch(e){} }
 const UI_ZOOM={s:0.9,m:1,l:1.15,xl:1.3}, LW={s:220,m:270,l:340}, RW={s:250,m:290,l:360};
 function applyUI(){
-  const b=document.body; b.classList.toggle('dark',prefs.theme==='dark'); b.classList.toggle('aero',prefs.theme==='aero'); b.classList.toggle('bigBtns',prefs.big||b.classList.contains('projection')); b.classList.toggle('uiS',prefs.ui==='s'); b.classList.toggle('uiL',prefs.ui==='l'); b.classList.toggle('uiXL',prefs.ui==='xl'); b.classList.toggle('swapPanels',prefs.swap);
+  const b=document.body; b.classList.toggle('dark',prefs.theme==='dark'); b.classList.toggle('aero',prefs.theme==='aero'); b.classList.toggle('mac',prefs.theme==='mac'); b.classList.toggle('bigBtns',prefs.big||b.classList.contains('projection')); b.classList.toggle('uiS',prefs.ui==='s'); b.classList.toggle('uiL',prefs.ui==='l'); b.classList.toggle('uiXL',prefs.ui==='xl'); b.classList.toggle('swapPanels',prefs.swap);
   const z=UI_ZOOM[prefs.ui]||1, r=document.documentElement.style;
   if(prefs.ui==='m'&&prefs.lw==='m'&&prefs.rw==='m'){ r.removeProperty('--lw'); r.removeProperty('--rw'); }
   else { r.setProperty('--lw',Math.round(LW[prefs.lw]*z)+'px'); r.setProperty('--rw',Math.round(RW[prefs.rw]*z)+'px'); }
@@ -2204,7 +2365,7 @@ function drawScene(objP,labP,strP,opt){
   const showCuts=opt.live && selected.size===1 && tool==='select' && !(op&&op.type==='drag'&&op.moved);
   const figC={};
   for(const c of C.analyzeStrips(scene.objects)) if(c.strips.length>1){ let sx=0,sy=0,n=0; for(const st of c.strips){ const e=C.stripEnds(st); sx+=e.a.x+e.b.x; sy+=e.a.y+e.b.y; n+=2; } for(const id of c.ids) figC[id]={x:sx/n,y:sy/n}; }
-  const BG=['pvboard','moneytray'], TOP=['mask']; const ord=scene.objects.filter(o=>BG.includes(o.type)).concat(scene.objects.filter(o=>!BG.includes(o.type)&&!TOP.includes(o.type)),scene.objects.filter(o=>TOP.includes(o.type)));
+  const BG=['pvboard','moneytray','sortbox'], TOP=['mask']; const ord=scene.objects.filter(o=>BG.includes(o.type)).concat(scene.objects.filter(o=>!BG.includes(o.type)&&!TOP.includes(o.type)),scene.objects.filter(o=>TOP.includes(o.type)));
   for(const o of ord) drawObject(o,objP,labP,{live:opt.live, cuts:showCuts&&selected.has(o.id), sel:opt.live&&selected.has(o.id), figC:figC[o.id]});
   drawStripFigures(labP);
   for(const s of scene.strokes) drawStroke(s,strP,opt.live&&prefs.theme==='dark');
@@ -2219,7 +2380,7 @@ function render(){
   const r=svg.getBoundingClientRect();
   if(v.grid!=='none'){
     const a=toWorld({x:0,y:0}), b=toWorld({x:r.width,y:r.height});
-    se('rect',{x:a.x-40,y:a.y-40,width:b.x-a.x+80,height:b.y-a.y+80,fill:v.grid==='dot'?'url(#gridDot)':'url(#gridSq)','pointer-events':'none'},gridLayer);
+    se('rect',{x:a.x-40,y:a.y-40,width:b.x-a.x+80,height:b.y-a.y+80,fill:{dot:'url(#gridDot)',iso:'url(#gridIso)',tri:'url(#gridTri)',mm:'url(#gridMm)'}[v.grid]||'url(#gridSq)','pointer-events':'none'},gridLayer);
   }
   drawScene(objLayer,labelLayer,strokeLayer,{live:true});
   // 選取框
@@ -2735,7 +2896,7 @@ function buildPenOpts(){
   if(![2,4,7,11,18].includes(penWidth)) penWidth=4; w.value=String(penWidth); box.append(w);
 }
 $('btnFormula').addEventListener('click',()=>{ addObject(C.makeText(0,0,'□ × □ ＝ □',true)); focusText(); });
-$('btnGrid').addEventListener('click',()=>{ const g=['none','square','dot']; scene.view.grid=g[(g.indexOf(scene.view.grid)+1)%3]; requestRender(); });
+$('btnGrid').addEventListener('click',()=>{ const g=['none','square','dot','iso','tri','mm']; scene.view.grid=g[(g.indexOf(scene.view.grid)+1)%g.length]; toast('背景：'+{none:'空白',square:'方格',dot:'點格',iso:'等距點子紙',tri:'三角格',mm:'公分方格（含毫米）'}[scene.view.grid]); requestRender(); });
 $('btnSnap').addEventListener('click',()=>{ scene.view.snap=!scene.view.snap; requestRender(); toast(scene.view.snap?'吸附：開啟':'吸附：關閉'); });
 $('btnZoomIn').addEventListener('click',()=>{ const r=svg.getBoundingClientRect(); zoomAt(r.width/2,r.height/2,scene.view.zoom*1.2); });
 $('btnZoomOut').addEventListener('click',()=>{ const r=svg.getBoundingClientRect(); zoomAt(r.width/2,r.height/2,scene.view.zoom/1.2); });
@@ -2748,8 +2909,16 @@ $('btnNew').addEventListener('click',()=>clearAll(true));
 
 /* ---------- 側欄、投影、全螢幕 ---------- */
 const isNarrow=()=>window.matchMedia('(max-width:820px)').matches;
-$('btnLeft').addEventListener('click',()=>{ if(isNarrow()){ document.body.classList.toggle('mLeft'); document.body.classList.remove('mRight'); } else document.body.classList.toggle('leftClosed'); setTimeout(requestRender,220); });
-$('btnRight').addEventListener('click',()=>{ if(isNarrow()){ document.body.classList.toggle('mRight'); document.body.classList.remove('mLeft'); } else document.body.classList.toggle('rightClosed'); setTimeout(requestRender,220); });
+$('btnLeft').addEventListener('click',()=>{ if(isNarrow()){ document.body.classList.toggle('mLeft'); document.body.classList.remove('mRight'); } else document.body.classList.toggle('leftClosed'); setTimeout(requestRender,220); updEdges(); });
+$('btnRight').addEventListener('click',()=>{ if(isNarrow()){ document.body.classList.toggle('mRight'); document.body.classList.remove('mLeft'); } else document.body.classList.toggle('rightClosed'); setTimeout(requestRender,220); updEdges(); });
+function updEdges(){ const b=document.body, l=b.classList.contains('leftClosed'), r=b.classList.contains('rightClosed');
+  $('edgeL').textContent=l?'›':'‹'; $('edgeR').textContent=r?'‹':'›'; $('edgeL').title=l?'展開教具清單（[）':'收合教具清單（[）'; $('edgeR').title=r?'展開屬性面板（]）':'收合屬性面板（]）';
+  $('edgeBoth').innerHTML=l&&r?'⤡ 還原兩邊':'⤢ 畫布放大'; $('edgeBoth').title=l&&r?'展開兩邊的面板（\\）':'收合兩邊，畫布放到最大（\\）'; }
+function setSides(lc,rc){ document.body.classList.toggle('leftClosed',lc); document.body.classList.toggle('rightClosed',rc); updEdges(); setTimeout(requestRender,220); }
+$('edgeL').addEventListener('click',()=>setSides(!document.body.classList.contains('leftClosed'),document.body.classList.contains('rightClosed')));
+$('edgeR').addEventListener('click',()=>setSides(document.body.classList.contains('leftClosed'),!document.body.classList.contains('rightClosed')));
+$('edgeBoth').addEventListener('click',()=>{ const both=document.body.classList.contains('leftClosed')&&document.body.classList.contains('rightClosed'); setSides(!both,!both); });
+updEdges();
 $('btnProj').addEventListener('click',()=>{ const on=document.body.classList.toggle('projection'); applyUI(); renderBigBar(); $('projText').textContent=on?'結束投影':'投影模式'; $('btnProj').classList.toggle('active',on); setTimeout(requestRender,50); });
 $('btnFull').addEventListener('click',()=>{ if(document.fullscreenElement) document.exitFullscreen(); else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>toast('此瀏覽器不允許全螢幕，請改按 F11')); });
 function placeFilters(){
@@ -3117,6 +3286,255 @@ TOOLS.push(
   {cat:'立體體積', id:'cubenet', name:'正方體展開圖', g:[4,6], kw:'正方體 展開圖 11 種 摺 對面 判斷', desc:'11 種展開圖可摺起來看；有「能不能摺成正方體」判斷練習與自己排 6 格。', build:netCard},
   {cat:'教學輔助', id:'teach', name:'遮罩板、計時器、抽號器', g:[1,6], kw:'遮罩 揭示 答案 蓋住 計時 倒數 碼錶 抽號 抽籤 隨機', desc:'遮罩板先蓋住答案再掀開；課堂計時與抽號。', build:teachCard});
 
+/* ====================== v1.2 附件教具（畫面） ====================== */
+/* 多邊形片 */
+XR.poly={
+  draw(o,g){ const p=o.props, pts=p.pts.map(q=>q.join(',')).join(' ');
+    se('polygon',{points:pts,fill:p.color,stroke:shade(p.color,-0.45),'stroke-width':2,'stroke-linejoin':'round'},g);
+    se('polygon',{points:pts,fill:'url(#polyGloss)','pointer-events':'none'},g);
+    if(p.showName){ const L=LS(o), cx=p.pts.reduce((s,q)=>s+q[0],0)/p.pts.length, cy=p.pts.reduce((s,q)=>s+q[1],0)/p.pts.length; stext(g,cx,cy+6,p.name,{'text-anchor':'middle','font-size':15,'font-weight':800,fill:'#0F172A','pointer-events':'none'}); } },
+  panel(o,box){ const p=o.props, set=p.set==='tan'?'七巧板':p.set==='pb'?'樣式積木':'多邊形';
+    boxAdd(box,el('h2',{text:`${set}：${p.name}`}),
+      grp('操作', el('div',{class:'row'},btn('左右翻面',upd(()=>{ const mx=Math.max(...p.pts.map(q=>q[0])); p.pts=p.pts.map(q=>[Math.round((mx-q[0])*100)/100,q[1]]); })),btn('上下翻面',upd(()=>{ const my=Math.max(...p.pts.map(q=>q[1])); p.pts=p.pts.map(q=>[q[0],Math.round((my-q[1])*100)/100]); }))),
+        chk('標示名稱',p.showName,upd(v=>p.showName=v)),
+        el('p',{class:'note',text:p.set==='tan'?'拖 ↻ 把手旋轉（每 15° 一格，七巧板常用 45°）。平行四邊形要翻面才能拼出某些圖形。':'拖 ↻ 把手旋轉，可以拼密鋪或比較角的大小。'})),
+      grp('顏色', swatches(SHAPE_COLORS.concat([['#EC4899','粉'],['#F97316','橙'],['#FACC15','黃'],['#D9B38C','木']]),p.color,upd(c=>p.color=c))),
+      commonOps()); } };
+function polyMultiPanel(os){ if(!os.length||!os.every(o=>o.type==='poly')) return null;
+  return grp('七巧板／樣式積木', chk('全部標示名稱',os.every(o=>o.props.showName),upd(v=>os.forEach(o=>o.props.showName=v)))); }
+
+/* 百數表 */
+const C100=[null,'#FDE047','#86EFAC','#93C5FD','#F9A8D4','#FDBA74'];
+let c100Pen=1;
+XR.chart100={
+  draw(o,g){ const p=o.props, c=p.cell;
+    se('rect',{x:0,y:0,width:c*10+8,height:c*10+8,rx:6,fill:'#FFFFFF',stroke:'#334155','stroke-width':2},g);
+    for(let i=0;i<100;i++){ const x=4+(i%10)*c, y=4+Math.floor(i/10)*c, z=tapZone(g,'c:'+i), m=p.marks[i];
+      se('rect',{x,y,width:c,height:c,fill:m?C100[m]:'#FFFFFF',stroke:'#94A3B8','stroke-width':1},z);
+      if(!p.hide||m) stext(z,x+c/2,y+c/2+c*0.17,String(i+p.start),{'text-anchor':'middle','font-size':c*0.42,'font-weight':700,fill:'#0F172A'}); } },
+  tap(o,key){ if(!key.startsWith('c:')) return false; const i=+key.slice(2), p=o.props; p.marks[i]=p.marks[i]===c100Pen?0:c100Pen; },
+  panel(o,box){ const p=o.props, inp=el('input',{type:'number',min:'2',max:'50',value:'3',style:'width:70px'}), n=p.marks.filter(Boolean).length;
+    const pen=el('div',{class:'row'},...[1,2,3,4,5].map(k=>{ const b=el('button',{class:'sw'+(c100Pen===k?' on':''),style:`background:${C100[k]}`,title:'塗色',onclick:()=>{ c100Pen=k; renderPanel(); }}); return b; }));
+    boxAdd(box,el('h2',{text:'百數表'}),
+      grp('塗色', el('p',{class:'note',text:`點一格就用選好的顏色塗上，再點一次取消。已塗 ${n} 格。`}), pen),
+      grp('找規律', el('div',{class:'row'},'標出',inp,'的倍數',btn('標出',upd(()=>{ const k=Math.max(2,+inp.value|0); p.marks=p.marks.map((m,i)=>{ const v=i+p.start; return v%k===0?c100Pen:m; }); }),'primary')),
+        el('div',{class:'row',style:'margin-top:6px'},btn('單數',upd(()=>{ p.marks=p.marks.map((m,i)=>(i+p.start)%2===1?c100Pen:m); })),btn('雙數',upd(()=>{ p.marks=p.marks.map((m,i)=>(i+p.start)%2===0?c100Pen:m); })),btn('清除',upd(()=>p.marks.fill(0))))),
+      grp('顯示', el('div',{class:'row'},btn('1～100',upd(()=>p.start=1),p.start===1?'active':''),btn('0～99',upd(()=>p.start=0),p.start===0?'active':'')),
+        chk('隱藏沒塗色的數字（猜數字、找位置）',p.hide,upd(v=>p.hide=v))),
+      commonOps()); } };
+
+/* 月曆 */
+XR.calendar={
+  draw(o,g){ const p=o.props, mi=C.monthInfo(p.year,p.month), W=64, H=56, x0=8, y0=96, L=LS(o), set=new Set(p.marks);
+    se('rect',{x:0,y:0,width:L.w,height:L.h,rx:10,fill:'#FFFFFF',stroke:'#334155','stroke-width':2},g);
+    se('rect',{x:0,y:0,width:L.w,height:52,rx:10,fill:'#DC2626'},g); se('rect',{x:0,y:40,width:L.w,height:12,fill:'#DC2626'},g);
+    const yt=p.roc?`民國 ${p.year-1911} 年`:`${p.year} 年`; stext(g,L.w/2,36,`${yt} ${p.month} 月`,{'text-anchor':'middle','font-size':26,'font-weight':900,fill:'#fff'});
+    const pv=tapZone(g,'prev'); se('rect',{x:8,y:8,width:40,height:36,rx:8,fill:'rgba(255,255,255,.2)'},pv); stext(pv,28,34,'◀',{'text-anchor':'middle','font-size':18,fill:'#fff'});
+    const nx=tapZone(g,'next'); se('rect',{x:L.w-48,y:8,width:40,height:36,rx:8,fill:'rgba(255,255,255,.2)'},nx); stext(nx,L.w-28,34,'▶',{'text-anchor':'middle','font-size':18,fill:'#fff'});
+    '日一二三四五六'.split('').forEach((d,i)=>stext(g,x0+i*W+W/2,82,d,{'text-anchor':'middle','font-size':18,'font-weight':800,fill:i===0||i===6?'#DC2626':'#334155'}));
+    for(let d=1;d<=mi.days;d++){ const k=mi.first+d-1, c=k%7, r=Math.floor(k/7), x=x0+c*W, y=y0+r*H, z=tapZone(g,'d:'+d), on=set.has(d);
+      se('rect',{x:x+2,y:y+2,width:W-4,height:H-4,rx:8,fill:on?'#FDE68A':'#F8FAFC',stroke:on?'#D97706':'#E2E8F0','stroke-width':on?2.5:1},z);
+      stext(z,x+W/2,y+H/2+9,String(d),{'text-anchor':'middle','font-size':24,'font-weight':800,fill:c===0||c===6?'#DC2626':'#0F172A'}); } },
+  tap(o,key){ const p=o.props;
+    if(key==='prev'||key==='next'){ p.month+=key==='next'?1:-1; if(p.month>12){ p.month=1; p.year++; } if(p.month<1){ p.month=12; p.year--; } p.marks=[]; return; }
+    if(key.startsWith('d:')){ const d=+key.slice(2), i=p.marks.indexOf(d); if(i>=0) p.marks.splice(i,1); else p.marks.push(d); } },
+  panel(o,box){ const p=o.props, mi=C.monthInfo(p.year,p.month), m=p.marks.slice().sort((a,b)=>a-b), W='日一二三四五六';
+    const info=m.length===2?`從 ${p.month} 月 ${m[0]} 日到 ${m[1]} 日：經過 ${m[1]-m[0]} 天；如果兩天都算，共 ${m[1]-m[0]+1} 天。`:m.length===1?`${p.month} 月 ${m[0]} 日是星期${W[(mi.first+m[0]-1)%7]}。`:m.length?`已圈 ${m.length} 天。`:'點日期可以圈起來；圈兩天會算出經過幾天。';
+    boxAdd(box,el('h2',{text:'月曆'}),
+      grp('月份', el('div',{class:'row'},btn('◀ 上個月',upd(()=>XR.calendar.tap(o,'prev'))),btn('下個月 ▶',upd(()=>XR.calendar.tap(o,'next'))),btn('這個月',upd(()=>{ const d=new Date(); p.year=d.getFullYear(); p.month=d.getMonth()+1; p.marks=[]; }))),
+        stepRow('西元年',p.year,1900,2200,upd(v=>{ p.year=v; p.marks=[]; })), chk('用民國年',p.roc,upd(v=>p.roc=v))),
+      grp('圈日期', el('div',{class:'big',style:'font-size:17px',text:info}), el('p',{class:'note',text:`這個月有 ${mi.days} 天，1 日是星期${W[mi.first]}。`}), btn('清除圈選',upd(()=>p.marks=[]))),
+      commonOps()); } };
+
+/* 乘法陣列 */
+XR.array={
+  draw(o,g,labP){ const p=o.props, D=36, L=LS(o), gx=p.splitC?14:0, gy=p.split?14:0;
+    if(p.frame) se('rect',{x:0,y:0,width:L.w,height:L.h,rx:10,fill:'#FFF7ED',stroke:'#FDBA74','stroke-width':2},g);
+    for(let r=0;r<p.r;r++) for(let c=0;c<p.c;c++){ const x=12+c*D+D/2+(p.splitC&&c>=p.splitC?gx:0), y=12+r*D+D/2+(p.split&&r>=p.split?gy:0), alt=(p.split&&r>=p.split)!==(p.splitC&&c>=p.splitC);
+      se('circle',{cx:x,cy:y,r:D*0.36,fill:alt?'#3B82F6':p.color,stroke:'#0F172A','stroke-opacity':.25},g); }
+    if(p.split) se('line',{x1:4,y1:12+p.split*D+gy/2,x2:L.w-4,y2:12+p.split*D+gy/2,stroke:'#0F172A','stroke-width':2,'stroke-dasharray':'6 5'},g);
+    if(p.splitC) se('line',{x1:12+p.splitC*D+gx/2,y1:4,x2:12+p.splitC*D+gx/2,y2:L.h-4,stroke:'#0F172A','stroke-width':2,'stroke-dasharray':'6 5'},g);
+    const zr=tapZone(g,'splitR'); se('rect',{x:-30,y:0,width:28,height:L.h,fill:'transparent'},zr);
+    const zc=tapZone(g,'splitC'); se('rect',{x:0,y:-30,width:L.w,height:28,fill:'transparent'},zc);
+    if(p.showEq){ let t=`${p.r} × ${p.c} ＝ ${p.r*p.c}`;
+      if(p.split&&!p.splitC) t=`${p.r} × ${p.c} ＝ ${p.split} × ${p.c} ＋ ${p.r-p.split} × ${p.c} ＝ ${p.split*p.c} ＋ ${(p.r-p.split)*p.c} ＝ ${p.r*p.c}`;
+      else if(p.splitC&&!p.split) t=`${p.r} × ${p.c} ＝ ${p.r} × ${p.splitC} ＋ ${p.r} × ${p.c-p.splitC} ＝ ${p.r*p.splitC} ＋ ${p.r*(p.c-p.splitC)} ＝ ${p.r*p.c}`;
+      labelText(labP,o.id,o.x+L.w/2,o.y+L.h+34,t,'middle'); } },
+  tap(o,key){ const p=o.props; if(key==='splitR'){ p.split=(p.split+1)%p.r; return; } if(key==='splitC'){ p.splitC=(p.splitC+1)%p.c; return; } return false; },
+  panel(o,box){ const p=o.props;
+    boxAdd(box,el('h2',{text:'乘法陣列（點子圖）'}),
+      grp('大小', stepRow('幾排',p.r,1,12,upd(v=>{ p.r=v; if(p.split>=v) p.split=0; })), stepRow('每排幾個',p.c,1,12,upd(v=>{ p.c=v; if(p.splitC>=v) p.splitC=0; }))),
+      grp('拆開（分配律）', stepRow('橫切在第幾排後',p.split,0,p.r-1,upd(v=>{ p.split=v; if(v) p.splitC=0; })), stepRow('直切在第幾個後',p.splitC,0,p.c-1,upd(v=>{ p.splitC=v; if(v) p.split=0; })),
+        el('p',{class:'note',text:'也可以點陣列左邊的空白處（橫切）或上方的空白處（直切），每點一次往下移一格。'})),
+      grp('顯示', chk('顯示算式',p.showEq,upd(v=>p.showEq=v)), chk('底板',p.frame,upd(v=>p.frame=v)), swatches([['#EF4444','紅'],['#F59E0B','黃'],['#22C55E','綠'],['#A855F7','紫']],p.color,upd(c=>p.color=c))),
+      commonOps()); } };
+
+/* 角度圓盤 */
+XR.angdisc={
+  draw(o,g){ const p=o.props, r=p.r, c=r+10, a=p.deg*Math.PI/180;
+    se('circle',{cx:c,cy:c,r,fill:p.c1,stroke:shade(p.c1,-0.4),'stroke-width':2},g);
+    if(p.deg>=359.5) se('circle',{cx:c,cy:c,r,fill:p.c2,stroke:shade(p.c2,-0.4),'stroke-width':2},g);
+    else if(p.deg>0.5){ const x=c+r*Math.cos(-a), y=c+r*Math.sin(-a); se('path',{d:`M${c} ${c}L${c+r} ${c}A${r} ${r} 0 ${p.deg>180?1:0} 0 ${x} ${y}Z`,fill:p.c2,stroke:shade(p.c2,-0.4),'stroke-width':2},g); }
+    se('line',{x1:c,y1:c,x2:c+r,y2:c,stroke:'#0F172A','stroke-width':2.5},g);
+    const ex=c+r*Math.cos(-a), ey=c+r*Math.sin(-a); se('line',{x1:c,y1:c,x2:ex,y2:ey,stroke:'#0F172A','stroke-width':2.5},g);
+    se('circle',{cx:c,cy:c,r:4,fill:'#0F172A'},g); hnd(g,ex,ey,'deg',o,'grab','#1D4ED8');
+    if(p.show){ const t=`${Math.round(p.deg)}°　${C.angName(p.deg)}`, w=measure(t,20,700); se('rect',{x:c-w/2-8,y:c+r*0.38-20,width:w+16,height:30,rx:8,fill:'rgba(255,255,255,.92)','pointer-events':'none'},g);
+      stext(g,c,c+r*0.38+2,t,{'text-anchor':'middle','font-size':20,'font-weight':800,fill:'#1E3A8A','pointer-events':'none'}); } },
+  move(o,key,pw){ const p=o.props, c=p.r+10; let d=Math.atan2(-(pw.y-o.y-c),pw.x-o.x-c)*180/Math.PI; if(d<0) d+=360; d=scene.view.snap?Math.round(d/5)*5:Math.round(d); if(d>=358&&p.deg>270) d=360; p.deg=d; },
+  panel(o,box){ const p=o.props;
+    boxAdd(box,el('h2',{text:'角度圓盤'}),
+      grp('角度', el('div',{class:'big',text:`${Math.round(p.deg)}°（${C.angName(p.deg)}）`}), el('p',{class:'note',text:'拖藍色圓點轉出角的大小（吸附開啟時每 5° 一格）。'}),
+        el('div',{class:'row'},...[30,45,60,90,120,180,270,360].map(d=>btn(d+'°',upd(()=>p.deg=d))))),
+      grp('顯示', chk('顯示度數與角的名稱（先藏起來讓學生估）',p.show,upd(v=>p.show=v)),
+        el('div',{class:'row'},btn('小',upd(()=>p.r=90),p.r===90?'active':''),btn('中',upd(()=>p.r=130),p.r===130?'active':''),btn('大',upd(()=>p.r=190),p.r===190?'active':''))),
+      commonOps()); } };
+
+/* 三角形分類卡、分類盒 */
+XR.tricard={
+  draw(o,g){ const p=o.props, z=tapZone(g,'rev'), xs=p.pts.map(q=>q[0]), ys=p.pts.map(q=>q[1]), mx=Math.min(...xs), my=Math.min(...ys), sc=Math.min(100/(Math.max(...xs)-mx||1),72/(Math.max(...ys)-my||1));
+    const P=p.pts.map(q=>[20+(q[0]-mx)*sc+(100-(Math.max(...xs)-mx)*sc)/2, 12+(q[1]-my)*sc+(72-(Math.max(...ys)-my)*sc)/2]);
+    se('rect',{x:2,y:3,width:140,height:120,rx:10,fill:'rgba(0,0,0,.15)'},z); se('rect',{x:0,y:0,width:140,height:120,rx:10,fill:'#FFFFFF',stroke:'#7C3AED','stroke-width':2},z);
+    se('polygon',{points:P.map(q=>q.join(',')).join(' '),fill:p.color,stroke:'#4C1D95','stroke-width':2,'stroke-linejoin':'round'},z);
+    if(p.reveal){ const c=C.triClass(p.pts); stext(z,70,104,c.byA,{'text-anchor':'middle','font-size':14,'font-weight':800,fill:'#4C1D95'}); stext(z,70,118,c.byS,{'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#6D28D9'}); } },
+  tap(o,key){ if(key==='rev') o.props.reveal=!o.props.reveal; },
+  panel(o,box){ const p=o.props, c=C.triClass(p.pts);
+    boxAdd(box,el('h2',{text:'三角形分類卡'}),
+      grp('答案', btn(p.reveal?'藏起答案':'揭示答案',upd(()=>p.reveal=!p.reveal),'primary'), el('p',{class:'note',text:p.reveal?`${c.byA}、${c.byS}（三個角約 ${c.ang.join('°、')}°）`:'點一下卡片也可以揭示或藏起答案。'})),
+      grp('顏色', swatches([['#C4B5FD','紫'],['#FDE68A','黃'],['#A7F3D0','綠'],['#FBCFE8','粉']],p.color,upd(c=>p.color=c))),
+      commonOps()); } };
+function triMultiPanel(os){ if(!os.length||!os.every(o=>o.type==='tricard')) return null;
+  return grp('分類卡', el('div',{class:'row'},btn('全部揭示',upd(()=>os.forEach(o=>o.props.reveal=true))),btn('全部藏起',upd(()=>os.forEach(o=>o.props.reveal=false))))); }
+XR.sortbox={
+  draw(o,g){ const p=o.props; se('rect',{x:0,y:0,width:p.w,height:p.h,rx:14,fill:p.color,'fill-opacity':0.55,stroke:shade(p.color,-0.35),'stroke-width':2.5,'stroke-dasharray':'10 6'},g);
+    se('rect',{x:0,y:0,width:p.w,height:44,rx:14,fill:shade(p.color,-0.15)},g); stext(g,p.w/2,30,p.label,{'text-anchor':'middle','font-size':22,'font-weight':900,fill:'#0F172A'});
+    if(selected.has(o.id)&&selected.size===1) hnd(g,p.w,p.h,'size',o,'nwse-resize'); },
+  move(o,key,pw){ const p=o.props; p.w=Math.max(120,Math.round((pw.x-o.x)/10)*10); p.h=Math.max(100,Math.round((pw.y-o.y)/10)*10); },
+  panel(o,box){ const p=o.props;
+    boxAdd(box,el('h2',{text:'分類盒'}),
+      grp('標題', el('input',{type:'text',value:p.label,maxlength:'20',onchange:e=>{ p.label=e.target.value.slice(0,20); commit(); requestRender(); }}),
+        el('div',{class:'row',style:'margin-top:6px'},...['銳角三角形','直角三角形','鈍角三角形','正三角形','等腰三角形','不等邊三角形'].map(t=>btn(t,upd(()=>p.label=t))))),
+      grp('顏色', swatches([['#DBEAFE','藍'],['#DCFCE7','綠'],['#FEF3C7','黃'],['#FCE7F3','粉'],['#EDE9FE','紫']],p.color,upd(c=>p.color=c))),
+      el('p',{class:'note',text:'分類盒會放在其他教具下面，把卡片拖進來分類。拖右下角圓點可改大小。'}), commonOps()); } };
+
+/* 十格框 */
+const TF_COL=[null,'#EF4444','#3B82F6'];
+XR.tenframe={
+  draw(o,g,labP){ const p=o.props, S=56, L=LS(o);
+    for(let f=0;f<p.frames;f++){ const y0=6+f*(2*S+16); se('rect',{x:6,y:y0,width:5*S,height:2*S,fill:'#FFFFFF',stroke:'#0F172A','stroke-width':3},g);
+      for(let i=0;i<10;i++){ const x=6+(i%5)*S, y=y0+Math.floor(i/5)*S, k=f*10+i, z=tapZone(g,'c:'+k); se('rect',{x,y,width:S,height:S,fill:'transparent',stroke:'#0F172A','stroke-width':1.5},z);
+        if(p.cells[k]) se('circle',{cx:x+S/2,cy:y+S/2,r:S*0.36,fill:TF_COL[p.cells[k]],stroke:'#0F172A','stroke-opacity':.3},z); } }
+    if(p.showNum){ const a=p.cells.filter(v=>v===1).length, b=p.cells.filter(v=>v===2).length, t=b?`${a} ＋ ${b} ＝ ${a+b}`:String(a);
+      stext(g,6+2.5*S,L.h-8,t,{'text-anchor':'middle','font-size':28,'font-weight':900,fill:'#0F172A','pointer-events':'none'}); } },
+  tap(o,key){ if(!key.startsWith('c:')) return false; const k=+key.slice(2), p=o.props; p.cells[k]=(p.cells[k]+1)%3; },
+  panel(o,box){ const p=o.props, a=p.cells.filter(v=>v===1).length, b=p.cells.filter(v=>v===2).length;
+    boxAdd(box,el('h2',{text:'十格框'}),
+      grp('點數', el('div',{class:'big',text:b?`紅 ${a}＋藍 ${b}＝${a+b}`:`${a} 個`}), el('p',{class:'note',text:'點一格放紅色圓片，再點一下變藍色，再點一次拿掉。可以做合十、湊十。'}),
+        el('div',{class:'row'},btn('清空',upd(()=>p.cells.fill(0))),btn('紅色補滿',upd(()=>{ p.cells=p.cells.map(v=>v||1); })),btn('紅藍互換',upd(()=>{ p.cells=p.cells.map(v=>v===1?2:v===2?1:0); })))),
+      grp('設定', el('div',{class:'row'},btn('一個十格框',upd(()=>{ p.frames=1; p.cells=p.cells.slice(0,10); }),p.frames===1?'active':''),btn('兩個（到 20）',upd(()=>{ if(p.frames===1){ p.frames=2; p.cells=p.cells.concat(new Array(10).fill(0)); } }),p.frames===2?'active':'')),
+        chk('下方顯示數量與算式',p.showNum,upd(v=>p.showNum=v))),
+      commonOps()); } };
+
+/* 磅秤 */
+XR.scale={
+  draw(o,g){ const p=o.props, cx=150, cy=176, R=118, mx=p.max*1000, ang=v=>-Math.PI/2+v/mx*2*Math.PI*(330/360);
+    se('rect',{x:30,y:300,width:240,height:34,rx:10,fill:'#64748B'},g); se('rect',{x:20,y:12,width:260,height:22,rx:8,fill:'#94A3B8',stroke:'#475569','stroke-width':2},g); se('rect',{x:140,y:30,width:20,height:30,fill:'#94A3B8'},g);
+    se('circle',{cx,cy,r:R+16,fill:'#E0F2FE',stroke:'#0369A1','stroke-width':4},g); se('circle',{cx,cy,r:R+2,fill:'#FFFFFF',stroke:'#0EA5E9','stroke-width':1.5},g);
+    const tk=se('g',{'pointer-events':'none'},g), minor=p.max<=2?10:p.max===3?20:50;
+    for(let v=0;v<=mx;v+=minor){ const a=ang(v), maj=v%1000===0, mid=v%100===0, l=maj?20:mid?13:7;
+      se('line',{x1:cx+R*Math.cos(a),y1:cy+R*Math.sin(a),x2:cx+(R-l)*Math.cos(a),y2:cy+(R-l)*Math.sin(a),stroke:maj?'#B91C1C':'#0F172A','stroke-width':maj?2.6:mid?1.6:0.8},tk);
+      if(maj) stext(tk,cx+(R-38)*Math.cos(a),cy+(R-38)*Math.sin(a)+7,v?`${v/1000}kg`:'0',{'text-anchor':'middle','font-size':17,'font-weight':900,fill:'#B91C1C'});
+      else if(v%500===0||(p.max<=2&&mid&&v%200===0)) stext(tk,cx+(R-32)*Math.cos(a),cy+(R-32)*Math.sin(a)+5,String(v%1000),{'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#0F172A'}); }
+    stext(g,cx,cy+44,`秤量 ${p.max} 公斤`,{'text-anchor':'middle','font-size':13,fill:'#475569','pointer-events':'none'});
+    const a=ang(p.g), ex=cx+(R-6)*Math.cos(a), ey=cy+(R-6)*Math.sin(a);
+    se('line',{x1:cx-18*Math.cos(a),y1:cy-18*Math.sin(a),x2:ex,y2:ey,stroke:'#DC2626','stroke-width':4,'stroke-linecap':'round','pointer-events':'none'},g); se('circle',{cx,cy,r:8,fill:'#DC2626'},g);
+    hnd(g,ex,ey,'g',o,'grab','#DC2626');
+    if(p.show){ const t=C.kgText(p.g), w=measure(t,20,800); se('rect',{x:cx-w/2-10,y:250,width:w+20,height:34,rx:8,fill:'#0F172A','pointer-events':'none'},g); stext(g,cx,274,t,{'text-anchor':'middle','font-size':20,'font-weight':800,fill:'#FDE68A','pointer-events':'none'}); } },
+  move(o,key,pw){ const p=o.props, mx=p.max*1000; let a=Math.atan2(pw.y-o.y-176,pw.x-o.x-150)+Math.PI/2; if(a<0) a+=2*Math.PI; let v=a/(2*Math.PI*(330/360))*mx; if(v>mx) v=a>Math.PI*1.9?0:mx;
+    p.g=Math.max(0,Math.min(mx,Math.round(v/p.step)*p.step)); },
+  panel(o,box){ const p=o.props, inp=el('input',{type:'number',min:'0',max:String(p.max*1000),value:String(p.g),style:'width:90px'});
+    boxAdd(box,el('h2',{text:'磅秤'}),
+      grp('讀數', el('div',{class:'big',text:`${C.kgText(p.g)}（${p.g} 公克）`}), el('p',{class:'note',text:'拖紅色指針的圓點改重量。1 公斤＝1000 公克。'}),
+        el('div',{class:'row'},inp,'公克',btn('設定',upd(()=>{ p.g=Math.max(0,Math.min(p.max*1000,+inp.value|0)); }),'primary'))),
+      grp('設定', el('div',{class:'row'},...[1,2,3,5].map(k=>btn(`秤量 ${k} 公斤`,upd(()=>{ p.max=k; p.g=Math.min(p.g,k*1000); }),p.max===k?'active':''))),
+        el('div',{class:'row',style:'margin-top:6px'},...[[1,'1 公克'],[10,'10 公克'],[50,'50 公克'],[100,'100 公克']].map(([v,t])=>btn('每格 '+t,upd(()=>p.step=v),p.step===v?'active':''))),
+        chk('顯示讀數（先藏起來讓學生讀）',p.show,upd(v=>p.show=v))),
+      commonOps()); } };
+
+/* 卡片：符號、分數、小數（擴充原本的卡片） */
+{ const od=XR.card.draw, op=XR.card.panel;
+  XR.card.draw=function(o,g){ const p=o.props; if(!['sym','frac','dec'].includes(p.kind)) return od(o,g); const L=LS(o), z=tapZone(g,'flip');
+    se('rect',{x:2,y:3,width:L.w,height:L.h,rx:10,fill:'rgba(0,0,0,0.18)'},z); se('rect',{x:0,y:0,width:L.w,height:L.h,rx:10,fill:p.back?p.color:'#FFFFFF',stroke:p.color,'stroke-width':3},z);
+    if(p.kind==='sym'){ stext(z,L.w/2,L.h/2+22,C.SYMS[p.a]||'＋',{'text-anchor':'middle','font-size':62,'font-weight':900,fill:p.back?'#fff':p.color}); return; }
+    if(p.kind==='frac'){ if(p.back){ const v=Math.round(p.a/p.b*1000)/1000; stext(z,L.w/2,L.h/2+12,String(v),{'text-anchor':'middle','font-size':Math.min(34,180/String(v).length),'font-weight':900,fill:'#fff'}); return; }
+      const fs=40; stext(z,L.w/2,L.h/2-8,String(p.a),{'text-anchor':'middle','font-size':fs,'font-weight':900,fill:p.color}); se('line',{x1:22,y1:L.h/2+4,x2:L.w-22,y2:L.h/2+4,stroke:p.color,'stroke-width':4,'stroke-linecap':'round'},z);
+      stext(z,L.w/2,L.h/2+fs+6,String(p.b),{'text-anchor':'middle','font-size':fs,'font-weight':900,fill:p.color}); return; }
+    const v=p.a/Math.pow(10,p.b), t=v.toFixed(p.b), d=Math.pow(10,p.b);
+    if(p.back){ stext(z,L.w/2,L.h/2-8,String(p.a),{'text-anchor':'middle','font-size':34,'font-weight':900,fill:'#fff'}); se('line',{x1:20,y1:L.h/2+2,x2:L.w-20,y2:L.h/2+2,stroke:'#fff','stroke-width':3},z); stext(z,L.w/2,L.h/2+38,String(d),{'text-anchor':'middle','font-size':30,'font-weight':900,fill:'#fff'}); return; }
+    stext(z,L.w/2,L.h/2+16,t,{'text-anchor':'middle','font-size':Math.min(44,150/t.length),'font-weight':900,fill:p.color}); };
+  XR.card.panel=function(o,box){ const p=o.props; if(!['sym','frac','dec'].includes(p.kind)) return op(o,box);
+    const nm={sym:'符號卡',frac:'分數卡',dec:'小數卡'}[p.kind];
+    boxAdd(box,el('h2',{text:nm}),
+      p.kind==='sym'?grp('符號', el('div',{class:'row'},...C.SYMS.map((t,i)=>btn(t,upd(()=>p.a=i),p.a===i?'active':'')))):
+      p.kind==='frac'?grp('分數', stepRow('分子',p.a,0,99,upd(v=>p.a=v)), stepRow('分母',p.b,1,99,upd(v=>p.b=v)), el('p',{class:'note',text:'點一下卡片翻面，背面是小數。'})):
+      grp('小數', stepRow('數字',p.a,0,9999,upd(v=>p.a=v)), stepRow('小數位數',p.b,1,3,upd(v=>p.b=v)), el('p',{class:'note',text:'點一下卡片翻面，背面是分數（十分之幾、百分之幾）。'})),
+      grp('顏色', swatches([['#0F766E','青'],['#DC2626','紅'],['#2563EB','藍'],['#7C3AED','紫'],['#EA580C','橙']],p.color,upd(c=>p.color=c))),
+      commonOps()); }; }
+
+/* ---------- 清單 ---------- */
+function tanCard(){ const pb=['tri','sq','rho','thin','trap','hex'];
+  return [el('p',{text:'七巧板（一次加入一整組 7 片）：'}), tiles(tile(()=>C.tangramSet(0,0),'七巧板一組',{h:60,maxW:60})),
+    el('p',{text:'樣式積木（單片，可多次加入）：'}), tiles(...pb.map(k=>tile(()=>C.patternBlock(k),C.PATTERN[k][0],{h:36,maxW:60}))),
+    tiles(tile(()=>{ const l=[]; for(let i=0;i<6;i++){ const o=C.patternBlock('tri'); o.x=i*56; l.push(o); } return l; },'三角形 ×6',{h:30,maxW:90}), tile(()=>{ const l=[]; for(let i=0;i<4;i++){ const o=C.patternBlock(i%2?'trap':'rho'); o.x=i*110; l.push(o); } return l; },'拼六邊形用',{h:30,maxW:90}))]; }
+function c100Card(){ return [tiles(tile(()=>C.EXT.chart100.make(0,0),'百數表',{h:60,maxW:60}))]; }
+function calCard(){ return [tiles(tile(()=>C.EXT.calendar.make(0,0),'這個月',{h:56,maxW:70}))]; }
+function arrCard(){ return [tiles(...[[2,3],[3,4],[4,5],[6,7]].map(([r,c])=>tile(()=>C.EXT.array.make(0,0,r,c),`${r}×${c}`,{h:40,maxW:60})))]; }
+function angCard(){ return [tiles(tile(()=>C.EXT.angdisc.make(0,0),'角度圓盤',{h:56,maxW:60}))]; }
+function triSortCard(){ return [tiles(tile(()=>C.TRI_DECK.map((pts,i)=>{ const o=C.EXT.tricard.make((i%6)*156,Math.floor(i/6)*136,pts); return o; }),'三角形卡 12 張',{h:40,maxW:120}),
+    tile(()=>[['銳角三角形','#DBEAFE'],['直角三角形','#DCFCE7'],['鈍角三角形','#FEF3C7']].map(([t,c],i)=>C.EXT.sortbox.make(i*360,0,t,c)),'依角分類盒 ×3',{h:30,maxW:120}),
+    tile(()=>[['正三角形','#FCE7F3'],['等腰三角形','#EDE9FE'],['不等邊三角形','#DBEAFE']].map(([t,c],i)=>C.EXT.sortbox.make(i*360,0,t,c)),'依邊分類盒 ×3',{h:30,maxW:120}),
+    tile(()=>C.EXT.sortbox.make(0,0,'分類'),'空白分類盒',{h:40,maxW:60}))]; }
+function tenCard(){ return [tiles(tile(()=>C.EXT.tenframe.make(0,0,1,0),'十格框',{h:34,maxW:80}), tile(()=>C.EXT.tenframe.make(0,0,2,0),'兩個（到 20）',{h:50,maxW:60}),
+    tile(()=>C.EXT.tenframe.make(0,0,1,7),'放好 7 個',{h:34,maxW:80}))]; }
+function scaleCard(){ return [tiles(...[1,3,5].map(k=>tile(()=>C.EXT.scale.make(0,0,k),`${k} 公斤磅秤`,{h:60,maxW:60})))]; }
+function symCard(){ const row=(list)=>{ let x=0; return list.map(o=>{ o.x=x; x+=C.EXT.card.size(o.props).w+12; return o; }); };
+  return [tiles(tile(()=>row([0,1,2,3,4].map(i=>C.EXT.card.make(0,0,'sym',i,0))),'＋－×÷＝',{h:30,maxW:140}), tile(()=>row([5,6,7,8].map(i=>C.EXT.card.make(0,0,'sym',i,0))),'＞＜（）',{h:30,maxW:140})),
+    el('p',{text:'分數卡、小數卡：'}), tiles(tile(()=>row([1,2,3,4].map(a=>C.EXT.card.make(0,0,'frac',a,4))),'1/4～4/4',{h:30,maxW:140}), tile(()=>row([1,3,5,7,9].map(a=>C.EXT.card.make(0,0,'dec',a,1))),'0.1～0.9',{h:30,maxW:140}),
+    tile(()=>C.EXT.card.make(0,0,'frac',3,5),'分數卡',{h:44,maxW:40}), tile(()=>C.EXT.card.make(0,0,'dec',25,2),'小數卡',{h:44,maxW:40}))]; }
+{ const T=TOOLS.find(t=>t.id==='grid100'), og=T.build; T.name='百格板、千格板（小數、百分率）'; T.kw+=' 千格板 1000 0.001 千分位'; T.build=function(){ const r=og(); r.push(tiles(tile(()=>{ const o=C.EXT.grid100.make(0,0); o.props.boards=10; o.props.cell=12; o.props.filled=new Array(1000).fill(false); return o; },'千格板（1000 格）',{h:40,maxW:110}))); return r; }; }
+TOOLS.push(
+  {cat:'數與計算', id:'tenframe', name:'十格框', g:[1,2], kw:'十格框 合十 湊十 10 20 點數 加法 圓片', desc:'點格子放紅色或藍色圓片，下方顯示數量與加法算式。', build:tenCard},
+  {cat:'數與計算', id:'chart100', name:'百數表', g:[1,4], kw:'百數表 100 規律 倍數 單數 雙數 數數', desc:'點格子塗色找規律，可一鍵標出某數的倍數、單數或雙數。', build:c100Card},
+  {cat:'數與計算', id:'array', name:'乘法陣列（點子圖）', g:[2,5], kw:'乘法 陣列 點子圖 分配律 幾排 九九乘法', desc:'幾排幾個的點子圖，可橫切或直切拆開，顯示分配律算式。', build:arrCard},
+  {cat:'數與計算', id:'symcards', name:'符號卡、分數卡、小數卡', g:[1,6], kw:'符號 加 減 乘 除 等於 大於 小於 分數卡 小數卡 翻面', desc:'＋－×÷＝＞＜（）符號卡；分數卡翻面是小數，小數卡翻面是分數。', build:symCard},
+  {cat:'平面幾何', id:'tangram', name:'七巧板與樣式積木', g:[1,6], kw:'七巧板 拼圖 樣式積木 密鋪 三角形 六邊形 梯形 菱形 正方形', desc:'七巧板一組 7 片，可旋轉與翻面；樣式積木可拼密鋪或比較角的大小。', build:tanCard},
+  {cat:'平面幾何', id:'angdisc', name:'角度圓盤', g:[3,4], kw:'角 角度 圓盤 銳角 直角 鈍角 平角 周角 估角', desc:'兩色圓盤轉出角的大小，顯示度數與角的名稱。', build:angCard},
+  {cat:'平面幾何', id:'trisort', name:'三角形分類卡', g:[4,4], kw:'三角形 分類 銳角 直角 鈍角 正三角形 等腰 不等邊', desc:'12 張三角形卡與分類盒，把卡片拖進盒子分類，點卡片揭示答案。', build:triSortCard},
+  {cat:'測量工具', id:'calendar', name:'月曆', g:[1,4], kw:'月曆 日期 星期 經過幾天 年 月 日 時間', desc:'可切換年月，圈兩天算出經過幾天；可用民國年。', build:calCard},
+  {cat:'測量工具', id:'scale', name:'磅秤', g:[3,4], kw:'磅秤 重量 公斤 公克 秤 讀刻度', desc:'拖指針改重量，顯示幾公斤幾公克，可改秤量與每格刻度。', build:scaleCard});
+
+/* 千格板：擴充百格板 */
+{ const od=XR.grid100.draw, ot=XR.grid100.tap, op=XR.grid100.panel;
+  XR.grid100.draw=function(o,g,labP){ const p=o.props; if(p.boards!==10) return od(o,g,labP); const c=p.cell, B=c*10+8, n=p.filled.filter(Boolean).length, L=LS(o);
+    for(let b=0;b<10;b++){ const bx=(b%5)*(B+16), by=Math.floor(b/5)*(B+16), bg=tapZone(g,'b:'+b);
+      se('rect',{x:bx,y:by,width:B,height:B,rx:4,fill:'#FFFFFF',stroke:'#334155','stroke-width':1.5},bg);
+      const k0=b*100, cnt=p.filled.slice(k0,k0+100).filter(Boolean).length;
+      if(cnt) for(let i=0;i<100;i++) if(p.filled[k0+i]) se('rect',{x:bx+4+(i%10)*c,y:by+4+Math.floor(i/10)*c,width:c,height:c,fill:p.color},bg);
+      let d=''; for(let i=1;i<10;i++){ d+=`M${bx+4+i*c} ${by+4}V${by+4+10*c}M${bx+4} ${by+4+i*c}H${bx+4+10*c}`; } se('path',{d,stroke:'#CBD5E1','stroke-width':0.8,fill:'none','pointer-events':'none'},bg); }
+    if(p.show!=='none'){ const parts=[]; if(p.show==='dec'||p.show==='all') parts.push(String(n/1000)); if(p.show==='frac'||p.show==='all') parts.push(`${n}/1000`); if(p.show==='pct'||p.show==='all') parts.push(`${n/10}%`);
+      labelText(labP,o.id,o.x+L.w/2,o.y+L.h+36,(p.show==='all'?`${n} 格＝`:'')+parts.join('＝'),'middle'); } };
+  XR.grid100.tap=function(o,key,o0){ const p=o.props; if(p.boards!==10) return ot(o,key,o0); if(!key.startsWith('b:')||!o0||!o0.start) return false;
+    const b=+key.slice(2), c=p.cell, B=c*10+8, l={x:o0.start.x-o.x-(b%5)*(B+16)-4, y:o0.start.y-o.y-Math.floor(b/5)*(B+16)-4}, ix=Math.floor(l.x/c), iy=Math.floor(l.y/c);
+    if(ix<0||iy<0||ix>9||iy>9) return false; const k=b*100+iy*10+ix; p.filled[k]=!p.filled[k]; };
+  XR.grid100.panel=function(o,box){ const p=o.props; if(p.boards!==10) return op(o,box); const n=p.filled.filter(Boolean).length, inp=el('input',{type:'number',min:'0',max:'1000',value:String(n),style:'width:90px'});
+    boxAdd(box,el('h2',{text:'千格板'}),
+      grp('塗色', el('div',{class:'big',text:`${n} 格＝${n/1000}＝${n}/1000`}), el('p',{class:'note',text:'10 片百格板合起來是 1000 格。點一格塗色，或輸入格數照順序塗。'}),
+        el('div',{class:'row'},'塗',inp,'格',btn('照順序塗',upd(()=>{ const k=Math.max(0,Math.min(1000,+inp.value|0)); p.filled=p.filled.map((_,i)=>i<k); }),'primary'),btn('清除',upd(()=>p.filled.fill(false)))),
+        el('div',{class:'row',style:'margin-top:6px'},...[1,10,100,125,500].map(k=>btn(k+' 格',upd(()=>{ p.filled=p.filled.map((_,i)=>i<k); }))))),
+      grp('下方顯示', el('div',{class:'row'},...[['none','不顯示'],['dec','小數'],['frac','分數'],['pct','百分率'],['all','全部']].map(([v,t])=>btn(t,upd(()=>p.show=v),p.show===v?'active':'')))),
+      grp('顏色', swatches([['#F97316','橙'],['#3B82F6','藍'],['#22C55E','綠'],['#EAB308','黃'],['#A855F7','紫']],p.color,upd(c=>p.color=c))),
+      commonOps()); }; }
+
+
 function swatches(list,cur,onPick){
   const box=el('div',{class:'swrow'});
   for(const [c,n] of list) box.append(el('button',{class:'sw'+(c===cur?' on':''),style:`background:${c}`,title:n,'aria-label':n,onclick:()=>onPick(c)}));
@@ -3412,7 +3830,7 @@ function renderPanel(){
     const grouped=os.every(o=>o.groupId&&o.groupId===os[0].groupId);
     box.append(el('h2',{text:`已選取 ${os.length} 個物件`}),
       grp('群組', el('div',{class:'row'}, grouped?btn('取消群組',ungroupSel):btn('群組',groupSel))),
-      b10Panel(os), moneyPanel(os), cardMultiPanel(os),
+      b10Panel(os), moneyPanel(os), cardMultiPanel(os), polyMultiPanel(os), triMultiPanel(os),
       grp('對齊（方便並排比較）', el('div',{class:'row'}, btn('左端對齊',()=>alignSel('x')), btn('上緣對齊',()=>alignSel('y')))),
       commonOps());
     return;
@@ -3763,6 +4181,7 @@ function focusText(){ const t=$('propText'); if(!t) return; if(isNarrow()){ docu
 
 /* ---------- 鍵盤 ---------- */
 document.addEventListener('keydown',e=>{
+  if((e.key==='['||e.key===']'||e.key==='\\')&&!e.ctrlKey&&!e.metaKey&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))&&!isNarrow()){ e.preventDefault(); $(e.key==='['?'edgeL':e.key===']'?'edgeR':'edgeBoth').click(); return; }
   if(e.key==='/'&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))){ e.preventDefault(); focusSearch(); return; }
   if(e.key==='Escape') closeCtx();
   if((e.key==='PageDown'||e.key==='PageUp')&&!(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))){ e.preventDefault(); gotoPage((scene.pages?scene.page:0)+(e.key==='PageDown'?1:-1)); return; }
@@ -3843,7 +4262,7 @@ function fillUiDlg(){
   const mk=(id,opts,key)=>{ const b=$(id); b.replaceChildren(); for(const [v,n] of opts) b.append(btn(n,()=>{ prefs[key]=v; savePrefs(); applyUI(); fillUiDlg(); },prefs[key]===v?'active':'')); };
   mk('uiSizeChoices',[['s','小'],['m','標準'],['l','大'],['xl','特大（投影）']],'ui');
   mk('lwChoices',[['s','窄'],['m','標準'],['l','寬']],'lw'); mk('rwChoices',[['s','窄'],['m','標準'],['l','寬']],'rw');
-  mk('themeChoices',[['aero','Aero 玻璃（Vista 淡雅）'],['light','淺色'],['dark','深色投影（暗室、白板反光時）']],'theme');
+  mk('themeChoices',[['mac','Mac 風格'],['aero','Aero 玻璃（Vista 淡雅）'],['light','淺色'],['dark','深色投影（暗室、白板反光時）']],'theme');
   $('optQuick').checked=prefs.quick;
   $('optBig').checked=prefs.big; $('optPageBar').checked=prefs.pageBar;
   $('optSwap').checked=prefs.swap; $('optFavOnly').checked=prefs.favOnly;
@@ -3856,11 +4275,11 @@ $('optPageBar').addEventListener('change',e=>{ prefs.pageBar=e.target.checked; s
 $('optSwap').addEventListener('change',e=>{ prefs.swap=e.target.checked; savePrefs(); applyUI(); });
 $('optFavOnly').addEventListener('change',e=>{ prefs.favOnly=e.target.checked; savePrefs(); buildPalette(); if(e.target.checked&&!prefs.fav.length) toast('先在教具名稱旁點 ☆ 加入常用'); });
 $('btnShowAll').addEventListener('click',()=>{ prefs.hidden=[]; prefs.favOnly=false; savePrefs(); buildPalette(); fillUiDlg(); });
-$('btnUiReset').addEventListener('click',()=>{ Object.assign(prefs,{ui:'m',lw:'m',rw:'m',swap:false,favOnly:false,hidden:[],theme:'aero',quick:true,big:false,pageBar:true}); renderPageBar(); renderBigBar(); savePrefs(); applyUI(); buildPalette(); fillUiDlg(); toast('介面已還原（常用教具保留）'); });
+$('btnUiReset').addEventListener('click',()=>{ Object.assign(prefs,{ui:'m',lw:'m',rw:'m',swap:false,favOnly:false,hidden:[],theme:'mac',quick:true,big:false,pageBar:true}); renderPageBar(); renderBigBar(); savePrefs(); applyUI(); buildPalette(); fillUiDlg(); toast('介面已還原（常用教具保留）'); });
 applyUI();
 $('btnView').addEventListener('click',()=>{ fillUiDlg();
   const box=$('gridChoices'); box.replaceChildren();
-  for(const [v,n] of [['none','空白'],['square','方格'],['dot','點格']]) box.append(btn(n,()=>{ scene.view.grid=v; requestRender(); $('btnView').click(); },scene.view.grid===v?'active':''));
+  for(const [v,n] of [['none','空白'],['square','方格'],['dot','點格'],['iso','等距點子紙'],['tri','三角格'],['mm','公分方格（含毫米）']]) box.append(btn(n,()=>{ scene.view.grid=v; requestRender(); $('btnView').click(); },scene.view.grid===v?'active':''));
   $('optPattern').checked=prefs.pattern; $('optGray').checked=prefs.gray; $('optB10Book').checked=prefs.b10==='book'; $('optB10Color').checked=prefs.b10==='color'; $('optB10White').checked=prefs.b10==='white'; $('optMoneyPhoto').checked=prefs.money!=='draw'; $('optMoneyDraw').checked=prefs.money==='draw';
   if(!$('viewDlg').open) $('viewDlg').showModal();
 });
