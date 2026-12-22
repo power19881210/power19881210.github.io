@@ -324,6 +324,22 @@ body.dark #penBox .pbLbl{color:#94A3B8} body.dark #penBox{background:#0F172A}
 #spot{position:absolute;inset:0;pointer-events:none;display:none;z-index:4}
 svg.t-spot{cursor:none}
 svg.t-spot+#emptyHint{display:none}
+/* 使用手冊 */
+dialog.manual{width:min(1000px,96vw);max-width:96vw}
+.mdlg{padding:0;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.mhead{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:20px;flex:1;white-space:nowrap}
+.mhead input{width:min(300px,40vw);min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px}
+.mbody{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:0;flex:1}
+#manToc{border-right:1px solid var(--line);padding:10px 6px;overflow:auto}
+#manToc a{display:block;padding:7px 10px;border-radius:8px;color:inherit;text-decoration:none;font-size:15px}
+#manToc a:hover,#manToc a.on{background:rgba(0,122,255,.12);color:#0A5FCF}
+#manText{padding:6px 22px 22px;overflow:auto;line-height:1.75}
+#manText section{scroll-margin-top:8px}
+#manText h3{margin:18px 0 6px;font-size:19px}
+#manText .tips li{margin:4px 0}
+#manText mark{background:#FDE68A;padding:0 2px;border-radius:3px}
+@media (max-width:820px){ .mbody{grid-template-columns:minmax(0,1fr)} #manToc{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px} #manToc a{white-space:nowrap} .mhead h2{font-size:17px} }
 /* 介面自訂 */
 .chrow{display:flex;align-items:stretch}
 body.tbCompact #topbar .btn>span:not(#projText){display:none} body.tbCompact #topbar #search{width:110px} body.tbCompact #topbar h1{font-size:18px}
@@ -486,34 +502,113 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
   <div class="foot"><button class="btn primary" data-close>完成</button></div>
 </div></dialog>
 
-<dialog id="helpDlg"><div class="dlg">
-  <h2>數學教具箱 v1.4　使用說明</h2>
-  <h3>基本操作</h3>
-  <ul class="tips">
-    <li>在教具清單點選教具即可加入畫布；選取後在右側調整顏色、分母、標示等屬性。</li>
-    <li>拖曳空白處可框選多個物件；按住 <kbd>Shift</kbd> 點選可加選或取消。</li>
-    <li>扣合積木與分數分片：把一串拖到另一串的頭或尾即自動接合；選取後點兩塊之間的 ✂ 可從該處拆開。</li>
-    <li>分數長條、分數圓板：直接點某一份即可塗色或取消。</li>
-    <li>扣條「扣緊」後角度固定、整個圖形一起移動或轉動；「鬆開」時拖曳接點可調整角度（如正方形推成菱形），長度不變。</li>
-    <li>幾何扣條：扣合後拖曳任一條，整個圖形會一起移動（按住 Alt 可只移動一條，或在面板按「把這條拆下來」）。拖中段移動、拖兩端圓孔繞另一端轉動（長度不變）；端點靠近會自動扣合，閉合後顯示內角與面積。轉動時每 15° 會輕微吸附。</li>
-    <li>十進位積木：選一塊可「拆成 10 個」；框選 10 塊相同的可「十個合成一個」，合計不變。</li>
-    <li>體積積木：右側選「加一顆／拿走一顆」後點積木的面；選「拖曳轉動」或用滑桿可任意角度轉動，也可逐層顯示。</li>
-    <li>可變形三角形／四邊形：拖曳頂點白點即可變形，角度、邊長、面積與三角形種類即時更新。</li>
-    <li>時鐘：拖曳時針或分針；圓規：先調整半徑，再切到「畫弧」拖曳筆尖。</li>
-    <li>定位板：把十進位積木或錢幣拖進欄位，自動顯示每欄個數與合計。</li>
-    <li>長度單位「公分」是教學模型的長度，不代表螢幕上實際量到的長度。</li>
-    <li>雙指捏合可縮放畫面、滑鼠滾輪也可縮放；縮放只改變觀看大小，不改變數量與分數。</li>
-    <li>標示（數量、分數）可在屬性面板隱藏，方便先讓學生操作、再揭示答案。</li>
-  </ul>
-  <h3>快速鍵（輸入文字時不會觸發）</h3>
-  <p><kbd>Delete</kbd> 刪除　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原　<kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> 重做　<kbd>Ctrl</kbd>+<kbd>D</kbd> 複製　<kbd>Esc</kbd> 取消選取　<kbd>R</kbd> 旋轉 90°　方向鍵微調位置　按住空白鍵拖曳可移動畫面</p>
-  <h3>資料與版權說明</h3>
-  <p><a href="https://power19881210.github.io/" target="_blank" rel="noopener">回到校園小幫手工具箱</a>｜設計：屏東縣復興國小 專輔老師 張育宏與 Claude 共同協作｜免費使用，請勿拿來營利。</p>
-  <p>本工具不連網、不需登入、不蒐集學生資料。場景存成「.mtb」數學教具箱場景檔，放在您自己的電腦（舊版的 .json 也能開）。介面、圖示與教具圖形皆為本工具原創繪製；唯一例外是錢幣圖樣，取自使用者提供的課本附件錢幣圖卡，供課堂教學使用，畫面上一律標示「教具」，請勿列印成與真鈔同大小或雙面印製。外部網站只作為功能研究參考。</p>
-  <h3>數學正確性自我檢測</h3>
-  <button class="btn" id="btnSelfTest">執行檢測</button>
-  <ul id="testOut"></ul>
-  <div class="foot"><button class="btn primary" data-close>關閉</button></div>
+<dialog id="helpDlg" class="manual"><div class="dlg mdlg">
+  <div class="mhead"><h2>數學教具箱 v1.4　使用手冊</h2><input id="manSearch" type="search" placeholder="搜尋手冊（例如：扣條、存檔）" aria-label="搜尋使用手冊"><button class="btn" data-close aria-label="關閉">✕</button></div>
+  <div class="mbody">
+  <nav id="manToc" aria-label="手冊目錄"></nav>
+  <div id="manText">
+  <section id="m-start"><h3>1. 開始使用</h3>
+    <ul class="tips">
+      <li><b>加入教具</b>：在左側「教具清單」點一下圖示就放到畫布中央；也可以直接把圖示拖到畫布上想放的位置。</li>
+      <li><b>找教具</b>：上方可選年級，或在搜尋框輸入關鍵字（例如「分數」「錢」「角度」）。按 <kbd>/</kbd> 或在畫布空白處點兩下，可以直接跳到搜尋。</li>
+      <li><b>常用與最近使用</b>：點教具名稱旁的 ☆ 加入「我的常用」，會排在清單最上面；最近用過的教具也會自動排在上方。</li>
+      <li><b>畫布變大</b>：畫布左右兩側中間的 ‹ › 把手可收合教具清單和屬性面板；右上角「⤢ 畫布放大」一次收合兩邊。快速鍵 <kbd>[</kbd> <kbd>]</kbd> <kbd>\</kbd>。</li>
+    </ul></section>
+  <section id="m-basic"><h3>2. 基本操作</h3>
+    <ul class="tips">
+      <li><b>選取</b>：點一下物件；拖曳空白處可框選多個；按住 <kbd>Shift</kbd> 點選可加選或取消。</li>
+      <li><b>移動</b>：拖曳物件；方向鍵可微調。開啟「吸附」時會對齊格線。</li>
+      <li><b>旋轉</b>：拖曳物件上方的 ↻ 把手（每 15° 一格，按住 <kbd>Shift</kbd> 完全自由），或按 <kbd>R</kbd> 轉 90°。</li>
+      <li><b>快速操作列</b>：選取後物件旁會出現「複製、旋轉、鎖定、刪除」四個按鈕。</li>
+      <li><b>右鍵選單</b>：在物件上按右鍵（觸控螢幕長按）可複製、旋轉、群組、鎖定、刪除；在空白處按右鍵可全部顯示、彩筆盒、聚光燈、新增一頁、復原、重做。</li>
+      <li><b>屬性面板</b>：右側會顯示選取物件的設定，例如顏色、分母、數量、是否顯示標示。</li>
+      <li><b>鎖定位置</b>：學生上台前按「🔒 鎖定位置」，物件就拖不走也刪不掉，但仍可以點按操作（塗色、翻面、掀開）。</li>
+      <li><b>縮放畫面</b>：滑鼠滾輪、雙指捏合，或下方的 ＋ − 按鈕；「全部顯示」會把所有物件放進畫面。縮放不會改變數量。</li>
+    </ul></section>
+  <section id="m-number"><h3>3. 數與計算</h3>
+    <ul class="tips">
+      <li><b>扣合積木</b>：把一串拖到另一串的頭或尾就會接合；選取後點兩塊之間的 ✂ 可從那裡拆開；可「每 5 顆換色」方便五個五個數。</li>
+      <li><b>古氏數棒</b>：1～10 單位長，比較長短、倍數與比。</li>
+      <li><b>十進位積木</b>：個位白、十位橘、百位藍、千位黃（課本配色，可在「顯示」更換）。選一塊可「拆成 10 個」；框選 10 塊相同的可「十個合成一個」。</li>
+      <li><b>錢幣</b>：雙擊錢可換開（1000 元→500＋5 張 100、100 元→50＋5 個 10、10 元→5＋5 個 1）；把錢拖到疊在一起，下方出現綠色「合併成…」按一下即可合併；右側有「自由配錢」。錢盤有算錢、拿錢出題、買東西找錢三種模式。</li>
+      <li><b>定位板</b>：到兆位與小數位；把積木或錢幣拖進欄位會自動數每一欄。</li>
+      <li><b>十格框</b>：點一格放紅色圓片，再點變藍色，再點拿掉；下方顯示「紅＋藍＝合計」，適合湊十。</li>
+      <li><b>百數表</b>：點格子塗色；可一鍵標出某數的倍數、單數、雙數；可隱藏數字玩猜數字。</li>
+      <li><b>乘法陣列</b>：幾排幾個的點子圖；橫切或直切後顯示分配律算式，例如 5×4＝2×4＋3×4。</li>
+      <li><b>數字卡、點數卡、乘法卡、符號卡、分數卡、小數卡</b>：點一下翻面；選取多張可全部翻面或洗牌。</li>
+    </ul></section>
+  <section id="m-frac"><h3>4. 分數與小數</h3>
+    <ul class="tips">
+      <li><b>分數長條、分數圓板</b>：點一份就塗色；改等分時能等值換算會保留塗色（例如 1/2 改成 4 等分變 2/4），不合理就清除。</li>
+      <li><b>分數分片、分數牆</b>：單位分數拼排比較大小與等值分數。</li>
+      <li><b>數線</b>：點一下標點；可細分成分數、帶分數或小數刻度，也能畫跳躍箭頭表示加減與倍數。</li>
+      <li><b>百格板、千格板</b>：塗格子，下方顯示小數、分數或百分率。</li>
+    </ul></section>
+  <section id="m-geo"><h3>5. 平面幾何</h3>
+    <ul class="tips">
+      <li><b>平面形狀、可變形三角形／四邊形</b>：拖頂點白點即可變形，角度、邊長、面積即時更新。</li>
+      <li><b>七巧板與樣式積木</b>：七巧板一次加入 7 片，可旋轉、左右翻面；樣式積木可拼密鋪或比較角。</li>
+      <li><b>角度圓盤</b>：拖藍點轉出角度，顯示度數與角的名稱（可先藏起來讓學生估）。</li>
+      <li><b>三角形分類卡</b>：把卡片拖進分類盒；點卡片揭示答案（依角、依邊）。</li>
+      <li><b>面積：底與高</b>：長方形、平行四邊形、三角形、梯形；藍點改底、紅點改高與頂點位置，可顯示格子與公式。</li>
+    </ul></section>
+  <section id="m-strip"><h3>6. 幾何扣條（含多條扣條）</h3>
+    <ul class="tips">
+      <li><b>基本</b>：拖扣條中段移動；拖兩端圓孔會繞另一端轉動，長度不變。端點靠近其他扣條的端點會自動扣合。預設不標長度與面積，需要時在右側「標示」打開。</li>
+      <li><b>① 整個移動</b>：拖任何一條扣條的中段，扣在一起的整個圖形一起移動（按住 <kbd>Alt</kbd> 只移動一條）。</li>
+      <li><b>② 改角度</b>：拖接點的圓孔。能變形的圖形（例如沒有對角線的四邊形）角度會改變；有對角線撐住或三角形，只會整個轉動。</li>
+      <li><b>③ 改形狀</b>：點對角線那條，按「拆下這條扣條」，把四邊形推成想要的角度，再把對角線拖回兩個接點扣上；扣不上表示長度不合，換一條長度不同的扣條。</li>
+      <li><b>④ 固定角度</b>：調好後按「🔒 扣緊」，之後拖動時角度不會再變；按「鬆開」可再調整。</li>
+      <li><b>⚡ 快速扣合</b>：端點差一點點扣不上時，按右側「⚡ 快速扣合」（或在扣條上按右鍵），會把相距 3 公分以內的端點自動接起來，相連的扣條會自動調整角度、長度不變；「⚡ 扣合並扣緊」會順便把角度固定。拖端點靠近另一個端點時也會自動這樣扣合。</li>
+      <li><b>組合圖形</b>：多條扣條圍成好幾塊時，右側會列出每一塊的面積、整個圖形面積、外圍各角與合計；共用的接點會分別標出每個夾角。</li>
+      <li>在扣條上連續點好幾下，畫面下方會輪流出現上面四個操作提示。</li>
+    </ul></section>
+  <section id="m-measure"><h3>7. 測量</h3>
+    <ul class="tips">
+      <li><b>量角器、三角板</b>：量角器有內外兩圈刻度，拖紅色指針讀角度；三角板有公分刻度，可自由旋轉。</li>
+      <li><b>圓規</b>：先調半徑，再切到「畫弧」拖筆尖。</li>
+      <li><b>時鐘</b>：拖時針、分針；可顯示現在時間或電子鐘；有出題模式（撥時間、讀時間、經過時間）。</li>
+      <li><b>月曆</b>：圈兩天會算出經過幾天，可以跨月、跨年；右側顯示這個月幾天、平年或閏年。</li>
+      <li><b>磅秤</b>：拖指針改重量，顯示幾公斤幾公克；可改秤量與每格刻度。</li>
+      <li><b>公尺尺與量杯</b>：公尺公分換算；量杯可複製後互相倒水，練習公升、毫公升。</li>
+    </ul></section>
+  <section id="m-solid"><h3>8. 立體</h3>
+    <ul class="tips">
+      <li><b>立體形體</b>：11 種，可轉動、標頂點邊面、摺成展開圖並播放動畫。</li>
+      <li><b>正方體展開圖</b>：11 種展開圖可摺起來；「判斷練習」隨機出能或不能摺成正方體的圖形；「自己排 6 格」可點 ＋ 加格子。</li>
+      <li><b>體積積木</b>：選「加一顆／拿走一顆」後點面；可拖曳轉動或逐層顯示。</li>
+    </ul></section>
+  <section id="m-class"><h3>9. 上課好幫手</h3>
+    <ul class="tips">
+      <li><b>彩筆盒</b>：畫筆、螢光筆、毛筆、粉筆、霓虹筆、雷射筆（約 1 秒後消失）、直線、箭頭、方框、圓圈、圖章；11 支彩色筆與 5 種粗細。畫直線、箭頭按住 <kbd>Shift</kbd> 對齊 15°。</li>
+      <li><b>聚光燈</b>：按 <kbd>L</kbd>，只亮游標附近一圈；滾輪調大小，<kbd>Esc</kbd> 結束。</li>
+      <li><b>遮罩板</b>：先蓋住答案，點一下掀開，再點「蓋回」。</li>
+      <li><b>計時器、抽號器</b>：倒數時間到會響三聲；抽號可設定不重複。</li>
+      <li><b>多頁</b>：畫布左下角的頁碼列可新增、切換頁面（<kbd>PageUp</kbd>／<kbd>PageDown</kbd>），上課照順序切換，存檔時全部頁面一起存。</li>
+      <li><b>投影模式</b>：只留畫布與必要工具，並在下方顯示大按鈕，方便學生上台觸控。</li>
+    </ul></section>
+  <section id="m-file"><h3>10. 存檔、開啟、輸出</h3>
+    <ul class="tips">
+      <li><b>存檔</b>：按「存檔」或 <kbd>Ctrl</kbd>+<kbd>S</kbd>，存成「.mtb」數學教具箱場景檔；第一次會選位置，之後直接存回同一個檔案。另存新檔：<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 或在存檔按鈕按右鍵。</li>
+      <li><b>開啟</b>：按「開啟」或 <kbd>Ctrl</kbd>+<kbd>O</kbd>；也可以把 .mtb 檔拖進視窗。裝了安裝版後，在檔案總管點兩下 .mtb 就會開啟。舊版的 .json 也能開。</li>
+      <li><b>自動暫存</b>：畫面會自動暫存在這台電腦，下次開啟時可以按「還原」。</li>
+      <li><b>圖片</b>：按「圖片」輸出 PNG，可放進簡報或學習單。</li>
+    </ul></section>
+  <section id="m-view"><h3>11. 顯示與介面設定</h3>
+    <ul class="tips">
+      <li>按上方「顯示」：畫布背景（方格、點格、等距點子紙、三角格、公分方格）、佈景（Mac 風格、Aero 玻璃、淺色、深色投影）、介面大小、面板寬度、左右對調、快速操作列、大按鈕、頁面列。</li>
+      <li>可以隱藏不用的教具、只顯示「我的常用」；「介面還原預設」會恢復原本的樣子（常用教具保留）。</li>
+      <li>錢幣外觀可改成繪製圖樣，或依面額換成自己的圖片；十進位積木可改配色；有斜線圖紋、灰階預覽等辨識輔助。</li>
+    </ul></section>
+  <section id="m-keys"><h3>12. 快速鍵</h3>
+    <p><kbd>Delete</kbd> 刪除　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原　<kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做　<kbd>Ctrl</kbd>+<kbd>D</kbd> 複製　<kbd>Ctrl</kbd>+<kbd>S</kbd> 存檔　<kbd>Ctrl</kbd>+<kbd>O</kbd> 開啟　<kbd>R</kbd> 旋轉 90°　<kbd>V</kbd> 選取　<kbd>P</kbd> 畫筆　<kbd>E</kbd> 橡皮擦　<kbd>T</kbd> 文字　<kbd>L</kbd> 聚光燈　<kbd>/</kbd> 搜尋教具　<kbd>[</kbd> <kbd>]</kbd> <kbd>\</kbd> 收合面板　<kbd>PageUp</kbd>／<kbd>PageDown</kbd> 換頁　<kbd>Esc</kbd> 取消選取　方向鍵微調　按住空白鍵拖曳移動畫面（輸入文字時不會觸發）</p></section>
+  <section id="m-about"><h3>13. 關於</h3>
+    <p><a href="https://power19881210.github.io/" target="_blank" rel="noopener">回到校園小幫手工具箱</a>｜設計：屏東縣復興國小 專輔老師 張育宏與 Claude 共同協作｜yuhungcareu@gmail.com｜免費使用，請勿拿來營利。</p>
+    <p>本工具不連網、不需登入、不蒐集學生資料。場景存成「.mtb」場景檔，放在您自己的電腦。介面、圖示與教具圖形皆為本工具原創繪製；唯一例外是錢幣圖樣，取自課本附件錢幣圖卡，供課堂教學使用，畫面上一律標示「教具」，請勿列印成與真鈔同大小或雙面印製。「公分」是教學模型的長度，不代表螢幕上實際量到的長度。</p>
+    <h3>數學正確性自我檢測</h3>
+    <button class="btn" id="btnSelfTest">執行檢測</button>
+    <ul id="testOut"></ul></section>
+  </div></div>
 </div></dialog>
 
 <!-- 原創線條圖示 -->
@@ -818,7 +913,7 @@ const STRIP_KINDS=[
   {name:'藍色',lenSq:150,color:'#2D7FF9'},
   {name:'紅色',lenSq:200,color:'#DC2343'}
 ];
-function makeStrip(x,y,lenSq,color,angle){ return base('geostrip',x,y,{lenSq, angle:angle||0, color, lenLabel:'cm', angles:true, area:true, name:'', vnames:false, locked:false}); }
+function makeStrip(x,y,lenSq,color,angle){ return base('geostrip',x,y,{lenSq, angle:angle||0, color, lenLabel:'none', angles:true, area:false, name:'', vnames:false, locked:false}); }
 function stripLen(o){ return Math.sqrt(o.props.lenSq)*PX; }
 function normAng(d){ d=d%360; if(d<0) d+=360; return Math.round(d*1e9)/1e9; }
 function stripEnds(o){ const L=stripLen(o), a=o.props.angle*Math.PI/180; return {a:{x:o.x,y:o.y}, b:{x:o.x+L*Math.cos(a), y:o.y+L*Math.sin(a)}}; }
@@ -845,6 +940,46 @@ function solveLinkage(strips,P,E,target){
   for(let k=0;k<120;k++){ pos[d][0]=target.x; pos[d][1]=target.y; proj(); }
   for(let k=0;k<300;k++) proj();
   for(const e of ed){ const a=pos[e.u], b=pos[e.v]; e.s.x=a[0]; e.s.y=a[1]; e.s.props.angle=normAng(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI); }
+}
+// 把扣條圖形的一個端點 A 拉到另一個端點 T 扣合：長度都不變，讓可以變形的地方自動調整角度。做得到就套用並回傳 true。
+function joinEnds(strips,A,T){
+  const TOL=0.5, pos=[], nodeOf=p=>{ for(let i=0;i<pos.length;i++) if(Math.hypot(pos[i][0]-p.x,pos[i][1]-p.y)<=TOL) return i; pos.push([p.x,p.y]); return pos.length-1; };
+  const ed=strips.map(s=>{ const e=stripEnds(s); return {s,u:nodeOf(e.a),v:nodeOf(e.b),L:stripLen(s)}; });
+  const a=nodeOf(A), t=nodeOf(T); if(a===t) return true;
+  const orig=pos.map(p=>p.slice()), mid=[(pos[a][0]+pos[t][0])/2,(pos[a][1]+pos[t][1])/2];
+  for(let k=0;k<1500;k++){
+    const w=Math.min(1,k/300); // 慢慢把兩個端點拉在一起
+    const tx=[pos[a][0]+(pos[t][0]-pos[a][0])*0.5*w, pos[a][1]+(pos[t][1]-pos[a][1])*0.5*w], ty=[pos[t][0]+(pos[a][0]-pos[t][0])*0.5*w, pos[t][1]+(pos[a][1]-pos[t][1])*0.5*w];
+    pos[a][0]=tx[0]; pos[a][1]=tx[1]; pos[t][0]=ty[0]; pos[t][1]=ty[1];
+    for(const e of ed){ const p=pos[e.u], q=pos[e.v], dx=q[0]-p[0], dy=q[1]-p[1], d=Math.hypot(dx,dy)||1e-9, df=(d-e.L)/d*0.5; p[0]+=dx*df; p[1]+=dy*df; q[0]-=dx*df; q[1]-=dy*df; }
+  }
+  const gap=Math.hypot(pos[a][0]-pos[t][0],pos[a][1]-pos[t][1]); let err=0; for(const e of ed){ const p=pos[e.u], q=pos[e.v]; err=Math.max(err,Math.abs(Math.hypot(q[0]-p[0],q[1]-p[1])-e.L)); }
+  if(gap>0.8||err>0.8) return false;
+  const m=[(pos[a][0]+pos[t][0])/2,(pos[a][1]+pos[t][1])/2]; pos[a]=m.slice(); pos[t]=m.slice();
+  // 整體平移回原本的重心，讓圖形不要亂跑
+  let cx=0,cy=0,ox=0,oy=0; pos.forEach((p,i)=>{ cx+=p[0]; cy+=p[1]; ox+=orig[i][0]; oy+=orig[i][1]; }); const sx=(ox-cx)/pos.length, sy=(oy-cy)/pos.length; pos.forEach(p=>{ p[0]+=sx; p[1]+=sy; });
+  for(const e of ed){ const p=pos[e.u], q=pos[e.v]; e.s.x=p[0]; e.s.y=p[1]; e.s.props.angle=normAng(Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI); }
+  return true;
+}
+// 找出所有沒扣上、但很接近（maxGap 以內）的端點，一對一對試著扣合
+function autoJoin(objs,ids,maxGap){
+  let n=0;
+  for(let round=0;round<12;round++){
+    const comps=analyzeStrips(objs), strips=objs.filter(o=>o.type==='geostrip'), pts=[];
+    for(const s of strips){ const e=stripEnds(s); pts.push({s,p:e.a},{s,p:e.b}); }
+    const deg=p=>pts.filter(q=>Math.hypot(q.p.x-p.x,q.p.y-p.y)<0.5).length;
+    let best=null;
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){ const A=pts[i],T=pts[j]; if(A.s===T.s) continue; if(ids&&!ids.has(A.s.id)&&!ids.has(T.s.id)) continue;
+      const d=Math.hypot(A.p.x-T.p.x,A.p.y-T.p.y); if(d<0.5||d>maxGap) continue; if(!best||d<best.d) best={A,T,d}; }
+    if(!best) break;
+    const cs=comps.filter(c=>c.ids.includes(best.A.s.id)||c.ids.includes(best.T.s.id)), group=[...new Set(cs.flatMap(c=>c.strips))];
+    const backup=group.map(s=>[s,s.x,s.y,s.props.angle]);
+    if(group.some(s=>s.props.locked)||!joinEnds(group,best.A.p,best.T.p)){ backup.forEach(([s,x,y,a])=>{ s.x=x; s.y=y; s.props.angle=a; });
+      // 扣不上的這對先移開一點點，避免一直重試
+      break; }
+    n++;
+  }
+  return n;
 }
 function circleInter(c0,r0,c1,r1){
   const dx=c1.x-c0.x, dy=c1.y-c0.y, d=Math.hypot(dx,dy);
@@ -905,10 +1040,31 @@ function analyzeStrips(objs){
       const area=Math.abs(a2)/2/(PX*PX);
       if(comp.simple && area>1e-6) comp.area=area;
     } else {
-      for(const n of ns){ const N=nodes[n]; if(N.edges.length!==2) continue;
-        const o=N.edges.map(e=>nodes[e.u===n?e.v:e.u]);
-        comp.openAngles.push({x:N.x,y:N.y,u:o[0],w:o[1],deg:angleAt(o[0],N,o[1]),reflex:false}); }
-      comp.nodes=ns.map(n=>nodes[n]).sort((a,b)=>a.x-b.x||a.y-b.y);
+      // 每個接點：依方向排序相鄰扣條，相鄰兩條之間小於 180° 的夾角都標出來（多條扣條共用一點時也能看）
+      const nb=n=>{ const N=nodes[n]; const l=[]; for(const e of N.edges){ const m=e.u===n?e.v:e.u; if(m===n) continue; if(!l.some(q=>q.m===m)) l.push({m,a:Math.atan2(nodes[m].y-N.y,nodes[m].x-N.x)}); } return l.sort((p,q)=>p.a-q.a); };
+      for(const n of ns){ const N=nodes[n], l=nb(n); if(l.length<2) continue;
+        if(l.length===2){ comp.openAngles.push({x:N.x,y:N.y,u:nodes[l[0].m],w:nodes[l[1].m],deg:angleAt(nodes[l[0].m],N,nodes[l[1].m]),reflex:false}); continue; }
+        for(let i=0;i<l.length;i++){ const A=l[i], Bq=l[(i+1)%l.length]; let g=(Bq.a-A.a)*180/Math.PI; if(g<=0) g+=360; if(g<179.5) comp.openAngles.push({x:N.x,y:N.y,u:nodes[A.m],w:nodes[Bq.m],deg:angleAt(nodes[A.m],N,nodes[Bq.m]),reflex:false,multi:true}); } }
+      // 面（用扣條圍成的每一塊）：扣條不交叉時，沿著邊走一圈找出每個區域
+      let cross=false; const E=g.edges.filter(e=>e.u!==e.v);
+      for(let i=0;i<E.length&&!cross;i++) for(let j=i+1;j<E.length;j++){ const a=E[i],b=E[j]; if(a.u===b.u||a.u===b.v||a.v===b.u||a.v===b.v) continue; if(segX(nodes[a.u],nodes[a.v],nodes[b.u],nodes[b.v])){ cross=true; break; } }
+      comp.faces=[];
+      if(!cross && E.length>=ns.length){
+        const adj=new Map(ns.map(n=>[n,nb(n).map(q=>q.m)])), used=new Set(), faces=[];
+        for(const u of ns) for(const v of adj.get(u)){ if(used.has(u+'>'+v)) continue; const cyc=[]; let a=u,b=v,guard=0;
+          while(!used.has(a+'>'+b)&&guard++<500){ used.add(a+'>'+b); cyc.push(a); const L=adj.get(b), k=L.indexOf(a); const c=L[(k-1+L.length)%L.length]; a=b; b=c; }
+          let ar=0; for(let i=0;i<cyc.length;i++){ const p=nodes[cyc[i]], q=nodes[cyc[(i+1)%cyc.length]]; ar+=p.x*q.y-q.x*p.y; } faces.push({cyc,ar:ar/2}); }
+        if(faces.length>=2){ let oi=0; faces.forEach((f,i)=>{ if(Math.abs(f.ar)>Math.abs(faces[oi].ar)) oi=i; });
+          const outer=faces[oi];
+          for(let i=0;i<faces.length;i++){ if(i===oi) continue; const f=faces[i]; if(Math.sign(f.ar)===Math.sign(outer.ar)||Math.abs(f.ar)<1e-6) continue;
+            const V=f.cyc.map(n=>nodes[n]); comp.faces.push({verts:V,n:new Set(f.cyc).size,area:Math.abs(f.ar)/(PX*PX),cx:V.reduce((t,v)=>t+v.x,0)/V.length,cy:V.reduce((t,v)=>t+v.y,0)/V.length}); }
+          if(comp.faces.length>=2){ comp.multi=true; comp.area=comp.faces.reduce((t,f)=>t+f.area,0);
+            const ov=[...new Set(outer.cyc)]; comp.outerSides=ov.length;
+            comp.outerAngles=outer.cyc.map((n,i)=>{ const L=outer.cyc, u=nodes[L[(i-1+L.length)%L.length]], v=nodes[n], w=nodes[L[(i+1)%L.length]]; const th=angleAt(u,v,w), cr=(v.x-u.x)*(w.y-v.y)-(v.y-u.y)*(w.x-v.x); return Math.round((cr*outer.ar>0?th:360-th)*10)/10; }); } } }
+      // 自由度：2×頂點 − 3 − 扣條數；≤ 0 代表撐住了不能變形（例如四邊形加一條對角線）
+      comp.dof=Math.max(0,2*ns.length-3-E.length);
+      const cxm=ns.reduce((t,n)=>t+nodes[n].x,0)/ns.length, cym=ns.reduce((t,n)=>t+nodes[n].y,0)/ns.length;
+      comp.nodes=ns.map(n=>nodes[n]).sort((a,b)=>{ const ta=Math.atan2(a.y-cym,a.x-cxm), tb=Math.atan2(b.y-cym,b.x-cxm); return (ta+Math.PI*2.5)%(Math.PI*2)-(tb+Math.PI*2.5)%(Math.PI*2); }).reverse();
     }
     comps.push(comp);
   }
@@ -1645,7 +1801,7 @@ for(const k of ['tenframe','scale']){ TYPES.push(k); if(EXT[k].norot) NOROT.push
   const os=EXT.card.size; EXT.card.size=p=>p.kind==='sym'?{w:90,h:100}:p.kind==='frac'||p.kind==='dec'?{w:100,h:120}:os(p); }
 const SYMS=['＋','－','×','÷','＝','＞','＜','（','）'];
 
-G.MTCore = {TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
+G.MTCore = {joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
   makeCubes, makeFBar, makeFPiece, makeFCircle, makeText, localSize, bounds, rotate90, segInfo, trySnapMerge, splitAt, chunk,
   validateScene, serializeScene, TRAY_W, TRAY_H, TRAY_HEAD, makeTray, trayItems, trayNew, BREAK_TO, BREAK_MIX, breakPlan, planText, breakDefault, rotateBy, NOROT, newell, v3, SOLIDS, makeSolid, solidFaces, solidCenter, solidCounts, solidEdges, solidMeasure, solidModel,
   PX, fmtNum, isSq, lenText, fmtDeg, isHalfExact, makeRod, B10U, B10D, makeB10, b10Total, breakB10, composeB10,
@@ -1790,6 +1946,7 @@ function openCtx(cx,cy){ const m=$('ctxMenu'); m.replaceChildren(); const os=sel
   if(has){ it('複製','Ctrl+D',duplicateSel); it('旋轉 90°','R',rotateSel,os.some(o=>o.locked)); it('移到最上層','',toFront);
     if(os.length>1) it(os.every(o=>o.groupId&&o.groupId===os[0].groupId)?'取消群組':'群組','',()=>{ if(os.every(o=>o.groupId&&o.groupId===os[0].groupId)) ungroupSel(); else groupSel(); });
     it(lk?'🔓 解除鎖定':'🔒 鎖定位置','',()=>{ os.forEach(o=>{ if(lk) delete o.locked; else o.locked=true; }); commit(); renderPanel(); requestRender(); });
+    if(os.some(o=>o.type==='geostrip')){ it('⚡ 快速扣合靠近的端點','',()=>{ quickJoin(false); commit(); renderPanel(); requestRender(); }); it('⚡ 扣合並扣緊','',()=>{ quickJoin(true); commit(); renderPanel(); requestRender(); }); }
     m.append(el('hr')); it('刪除','Delete',deleteSel); }
   else { it('全部顯示','',()=>{ if(window.MTApp) window.MTApp.fitAll(); }); it('彩筆盒','',()=>$('btnPenBox').click()); it('聚光燈','L',()=>setTool('spot'));
     it('新增一頁','',()=>addPage(false)); m.append(el('hr')); it('復原','Ctrl+Z',undo,!history.length); it('重做','Ctrl+Y',redo,!future.length); it('搜尋教具','/',()=>focusSearch()); }
@@ -2320,6 +2477,9 @@ function drawStripFigures(labP){
     if(c.strips.some(s=>s.props.angles)) for(const v of (c.closed?c.verts:c.openAngles)) drawAngle(labP,v);
     if(c.strips.some(s=>s.props.vnames)){ const N=c.nodes, cx=N.reduce((s,v)=>s+v.x,0)/N.length, cy=N.reduce((s,v)=>s+v.y,0)/N.length;
       N.forEach((v,i)=>{ let dx=v.x-cx, dy=v.y-cy; const dl=Math.hypot(dx,dy)||1; vName(labP,v.x+dx/dl*34,v.y+dy/dl*34,'ABCDEFGHIJKL'[i]||'?'); }); }
+    if(c.multi && c.strips.every(s=>s.props.area)){
+      c.faces.forEach((f,i)=>multiLine(labP,null,f.cx,f.cy+8,[`${C.isHalfExact(f.area)?'':'≈ '}${C.fmtNum(f.area)} 平方公分`],17,'middle'));
+    }
     if(c.closed && c.strips.every(s=>s.props.area)){
       const cx=c.verts.reduce((s,v)=>s+v.x,0)/c.verts.length, cy=c.verts.reduce((s,v)=>s+v.y,0)/c.verts.length;
       const t=c.area!=null?`面積 ${C.isHalfExact(c.area)?'':'≈ '}${C.fmtNum(c.area)} 平方公分`:'圖形交叉，不計算面積';
@@ -2632,7 +2792,7 @@ function endPointer(e){
         if(o0.key==='ap') P.m=(P.m+720)%1440; else if(o0.key[0]==='m'){ const h=Math.floor(P.m/60); P.m=h*60+(((P.m%60)+d)%60+60)%60; } else P.m=((P.m+d)%1440+1440)%1440;
         P.linked=true; P.live=false; commit(); renderPanel(); } break; }
     case 'vert': case 'hand': case 'cmpMove': case 'cmpPencil': case 'orbit': if(o0.moved){ commit(); renderPanel(); } break;
-    case 'stripEnd': if(o0.moved){ commit(); renderPanel(); if(o0.snapKind==='close') toast('已扣合'); } break;
+    case 'stripEnd': if(o0.moved){ const j=o0.snapKind==='near'&&finishStripJoin(o0); commit(); renderPanel(); if(o0.snapKind==='close'||j) toast(j?'已自動調整角度扣合':'已扣合'); } else stripTapTip(); break;
     case 'cut': {
       const o=find(o0.id);
       if(o){ const b=C.splitAt(scene.objects,o,o0.index); if(b){ selected=new Set([o.id,b.id]); commit(); renderPanel(); } }
@@ -2709,6 +2869,21 @@ function moveStripEnd(p){
   C.setStripEnd(o,op.end,tgt);
   if(best&&best.extra) C.setStripEnd(best.extra.s,best.extra.end,tgt);
   op.snapKind=best?best.kind:null;
+  // 沒有剛好扣上，但很接近別的端點：先記下來，放開時讓相連的扣條自動調整角度來扣合（長度不變）
+  op.joinCand=null;
+  if((!best||best.kind==='angle')&&scene.view.snap){ const near=44/scene.view.zoom; let cand=null;
+    for(const s of scene.objects) if(s.type==='geostrip'&&s!==o){ const e=C.stripEnds(s); for(const k of ['a','b']){ const pt=e[k]; const d=Math.min(Math.hypot(pt.x-tgt.x,pt.y-tgt.y),Math.hypot(pt.x-p.x,pt.y-p.y)); if(d>0.5&&d<near&&(!cand||d<cand.d)) cand={id:s.id,end:k,d}; } }
+    if(cand){ op.joinCand=cand; op.snapKind='near'; } }
+}
+function finishStripJoin(o0){
+  const c=o0.joinCand; if(!c) return false;
+  const o=find(o0.id), t=find(c.id); if(!o||!t) return false;
+  const A=C.stripEnds(o)[o0.end], T=C.stripEnds(t)[c.end];
+  const comps=C.analyzeStrips(scene.objects), group=[...new Set(comps.filter(x=>x.ids.includes(o.id)||x.ids.includes(t.id)).flatMap(x=>x.strips))];
+  if(group.some(s=>s.props.locked)) return false;
+  const bk=group.map(s=>[s,s.x,s.y,s.props.angle]);
+  if(C.joinEnds(group,{x:A.x,y:A.y},{x:T.x,y:T.y})) return true;
+  bk.forEach(([s,x,y,a])=>{ s.x=x; s.y=y; s.props.angle=a; }); return false;
 }
 function trayAction(o,key){
   const p=o.props;
@@ -2724,8 +2899,21 @@ function trayAction(o,key){
       for(const v of vals){ const sz=C.moneySize(v); if(last!==null&&(v!==last||n>=5)){ x=o.x+C.TRAY_W+24; y+=rowH+10; rowH=0; n=0; } const m=C.makeMoney(x,y,v); scene.objects.push(m); x+=sz.w+8; rowH=Math.max(rowH,sz.h); last=v; n++; } }
     toast(ch?`付了 ${tot} 元，找回 ${ch} 元（放在錢盤右邊）`:'剛剛好，不用找錢'); }
 }
+const STRIP_TIPS=['① 整個移動：拖任何一條扣條的中段，整個圖形一起移動。','② 改角度：拖接點的圓孔。能變形的圖形角度會改變；有對角線撐住或三角形只會整個轉動。','③ 改形狀：點對角線那條，按右側「拆下這條扣條」，推成想要的角度，再把它拖回接點扣上；扣不上表示長度不合。','④ 固定角度：調好後按右側「🔒 扣緊」，之後拖動時角度不會再變。','⚡ 快速扣合：端點差一點扣不上時，按右側「⚡ 快速扣合」或按右鍵，會自動把靠近的端點接起來。'];
+let stripTap={n:0,t:0,i:0};
+function quickJoin(lock){ const strips=scene.objects.filter(o=>o.type==='geostrip'); if(!strips.length) return;
+  strips.forEach(s=>{ if(s.props.locked) s.props.locked=false; });
+  const sel=new Set(selObjs().filter(o=>o.type==='geostrip').map(o=>o.id)); const comp=C.analyzeStrips(scene.objects).find(c=>c.ids.some(i=>sel.has(i)));
+  const n=C.autoJoin(scene.objects,null,3*C.PX);
+  const comp2=C.analyzeStrips(scene.objects).find(c=>c.ids.some(i=>sel.has(i)));
+  if(lock&&comp2) comp2.strips.forEach(s=>s.props.locked=true);
+  if(comp2) selected=new Set([comp2.ids[0]]);
+  toast(n?`已扣合 ${n} 處${lock?'，並扣緊角度':''}`:'附近沒有可以扣合的端點（相距 3 公分以內、長度要能接得起來）'); }
+function stripTapTip(){ const now=Date.now(); if(now-stripTap.t>8000) stripTap.n=0; stripTap.t=now; stripTap.n++;
+  if(stripTap.n>=3&&stripTap.n%2===1){ const k=stripTap.i%STRIP_TIPS.length; stripTap.i++; toast(STRIP_TIPS[k],'下一則',()=>{ setTimeout(()=>{ stripTap.n=2; stripTapTip(); },50); }); } }
 function handleTap(o0){
   const o=find(o0.id); if(!o) return;
+  if(o.type==='geostrip') stripTapTip();
   if(XR[o.type]&&XR[o.type].tap&&o0.xk){ const r=XR[o.type].tap(o,o0.xk,o0); if(r!==false){ commit(); } renderPanel(); requestRender(); lastTap={id:o.id,t:Date.now()}; return; }
   if(o.type==='money' && lastTap.id===o.id && Date.now()-lastTap.t<450 && C.BREAK_TO[o.props.value]){
     const v=o.props.value, pl=C.breakPlan(v), r=C.breakDefault(scene.objects,o); lastTap={id:null,t:0};
@@ -3844,7 +4032,7 @@ function renderPanel(){
   }
   if(os.length>1){
     const grouped=os.every(o=>o.groupId&&o.groupId===os[0].groupId);
-    box.append(el('h2',{text:`已選取 ${os.length} 個物件`}),
+    boxAdd(box,el('h2',{text:`已選取 ${os.length} 個物件`}),
       grp('群組', el('div',{class:'row'}, grouped?btn('取消群組',ungroupSel):btn('群組',groupSel))),
       b10Panel(os), moneyPanel(os), cardMultiPanel(os), polyMultiPanel(os), triMultiPanel(os),
       grp('對齊（方便並排比較）', el('div',{class:'row'}, btn('左端對齊',()=>alignSel('x')), btn('上緣對齊',()=>alignSel('y')))),
@@ -3971,6 +4159,13 @@ function renderPanel(){
       info.push(`內角和：${C.fmtDeg(comp.verts.reduce((s,v)=>s+v.deg,0))}°`);
       info.push(`周長：${comp.perimeterExact?'':'≈ '}${C.fmtNum(comp.perimeter)} 公分`);
       info.push(comp.area!=null?`面積：${C.isHalfExact(comp.area)?'':'≈ '}${C.fmtNum(comp.area)} 平方公分`:'圖形交叉，不計算面積');
+    } else if(comp.multi){
+      const SN=['','','','三角形','四邊形','五邊形','六邊形','七邊形','八邊形'], fn=f=>SN[f.n]||`${f.n} 邊形`;
+      fig=`${SN[comp.outerSides]||comp.outerSides+' 邊形'}（由 ${comp.faces.map(fn).join('＋')} 組成）`;
+      comp.faces.forEach((f,i)=>info.push(`第 ${i+1} 塊${fn(f)}：面積 ${C.isHalfExact(f.area)?'':'≈ '}${C.fmtNum(f.area)} 平方公分`));
+      info.push(`整個圖形面積：${C.isHalfExact(comp.area)?'':'≈ '}${C.fmtNum(comp.area)} 平方公分`);
+      if(comp.outerAngles) info.push(`外圍各角：${comp.outerAngles.map(d=>C.fmtDeg(d)+'°').join('、')}（合計 ${C.fmtDeg(comp.outerAngles.reduce((t,d)=>t+d,0))}°）`);
+      info.push(comp.dof===0?'有扣條撐住，形狀不能變：拖端點會整個轉動。':`可以變形（自由度 ${comp.dof}）：拖接點會改變角度。`);
     } else {
       fig=`未閉合（${comp.strips.length} 條扣條）`;
       if(comp.openAngles.length) info.push(`夾角：${comp.openAngles.map(v=>C.fmtDeg(v.deg)+'°').join('、')}`);
@@ -3983,7 +4178,9 @@ function renderPanel(){
     box.append(el('h2',{text:`幾何扣條${kind?'（'+kind.name+'）':''}`}),
       grp('長度', el('div',{class:'big',text:lenLine}), el('p',{class:'note',text:'拖曳扣條中段可移動；拖曳兩端的圓孔可繞另一端轉動，長度永遠不變。端點靠近其他扣條的端點會自動扣合。'})),
       grp('目前圖形', el('div',{class:'big',style:'font-size:19px',text:fig}), ...info.map(t=>el('div',{style:'font-size:16px;line-height:1.8',text:t})),
-        comp.strips.length>1?btn('選取整個圖形',()=>{ selected=new Set(comp.ids); selectionChanged(); }):null),
+        comp.strips.length>1?el('div',{class:'row'},btn('選取整個圖形',()=>{ selected=new Set(comp.ids); selectionChanged(); }),
+          btn('拆下這條扣條',upd(()=>{ const sh=60; o.x+=sh; o.y+=sh; o.props.locked=false; toast('已拆下，其他扣條仍扣在一起；拖回接點可再扣合'); }),'','把這條移開，其餘維持扣合')):null,
+        comp.strips.length>2&&(comp.multi||comp.dof===0)?el('p',{class:'note',text:'多條扣條的用法：① 拖扣條中段＝整個圖形一起移動。② 拖接點的圓孔：能變形就改變角度；有對角線撐住就整個轉動。③ 想改形狀：先點對角線那條按「拆下這條扣條」，調整好角度再把它拖回接點扣上（扣不到時表示長度不合，可換一條長度）。'}):null),
       grp('名稱', el('input',{type:'text',maxlength:'12',placeholder:'例如：甲、a、底邊',value:p.name||'','aria-label':'扣條名稱',
           oninput:e=>{p.name=e.target.value.slice(0,12); requestRender();}, onchange:()=>commit()}),
         chk('標示頂點名稱 A、B、C（整個圖形）',named,upd(v=>all(s=>s.props.vnames=v))),
@@ -3992,6 +4189,7 @@ function renderPanel(){
         chk('顯示角度',comp.strips.some(s=>s.props.angles),upd(v=>all(s=>s.props.angles=v))),
         chk('閉合時顯示面積',comp.strips.every(s=>s.props.area),upd(v=>all(s=>s.props.area=v)))),
       comp.strips.length>1?grp('扣緊或調整角度',
+        el('div',{class:'row',style:'margin-bottom:6px'}, btn('⚡ 快速扣合',upd(()=>quickJoin(false)),'primary','把靠近的端點自動接起來（長度不變，角度自動調整）'), btn('⚡ 扣合並扣緊',upd(()=>quickJoin(true)),'','接起來後把角度固定')),
         el('div',{class:'row'}, btn('🔒 扣緊（角度固定）',upd(()=>all(s=>s.props.locked=true)),comp.strips.some(s=>s.props.locked)?'active':''),
           btn('鬆開（可調整角度）',upd(()=>all(s=>s.props.locked=false)),comp.strips.some(s=>s.props.locked)?'':'active')),
         el('p',{class:'note',text:comp.strips.some(s=>s.props.locked)
@@ -4297,7 +4495,14 @@ window.addEventListener('beforeunload',e=>{ if(dirty && (scene.objects.length||s
 
 /* ---------- 對話框 ---------- */
 document.querySelectorAll('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('btnHelp').addEventListener('click',()=>$('helpDlg').showModal());
+function buildManual(){ const toc=$('manToc'); if(toc.childElementCount) return;
+  for(const sec of document.querySelectorAll('#manText section')){ const a=el('a',{href:'#'+sec.id,text:sec.querySelector('h3').textContent.replace(/^\d+\.\s*/,''),onclick:e=>{ e.preventDefault(); sec.scrollIntoView({behavior:'smooth',block:'start'}); toc.querySelectorAll('a').forEach(x=>x.classList.toggle('on',x===a)); }}); toc.append(a); } }
+function searchManual(q){ q=q.trim(); for(const sec of document.querySelectorAll('#manText section')){ let any=!q;
+    for(const li of sec.querySelectorAll('li,p')){ if(!li.dataset.raw) li.dataset.raw=li.innerHTML; li.innerHTML=li.dataset.raw; const hit=!q||li.textContent.toLowerCase().includes(q.toLowerCase()); li.style.display=hit?'':'none'; if(hit&&q){ any=true; } }
+    sec.style.display=any||sec.querySelector('h3').textContent.includes(q)?'':'none'; if(sec.querySelector('h3').textContent.includes(q)) sec.querySelectorAll('li,p').forEach(x=>x.style.display=''); } }
+$('manSearch').addEventListener('input',e=>searchManual(e.target.value));
+function openManual(sec){ buildManual(); $('helpDlg').showModal(); if(sec){ const t=document.getElementById(sec); if(t) setTimeout(()=>t.scrollIntoView({block:'start'}),30); } }
+$('btnHelp').addEventListener('click',()=>openManual());
 function fillUiDlg(){
   const mk=(id,opts,key)=>{ const b=$(id); b.replaceChildren(); for(const [v,n] of opts) b.append(btn(n,()=>{ prefs[key]=v; savePrefs(); applyUI(); fillUiDlg(); },prefs[key]===v?'active':'')); };
   mk('uiSizeChoices',[['s','小'],['m','標準'],['l','大'],['xl','特大（投影）']],'ui');
