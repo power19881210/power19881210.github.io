@@ -345,12 +345,21 @@ body.dark .dlg{background:#0F172A;color:#E2E8F0}
 #penBox .btn{min-height:46px;min-width:52px;flex-direction:column;gap:0;font-size:13px;padding:2px 8px}
 #penBox .btn svg{width:34px;height:22px}
 #penBox .pencil{border:0;background:none;padding:0;cursor:pointer;width:26px;height:64px;transition:transform .12s}
-#penBox .pencil.on{transform:translateY(-8px)}
+#penBox .pencil{height:66px}
+#penBox .penKind{border:1px solid transparent;border-radius:10px;background:none;padding:2px 6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:inherit;min-width:56px}
+#penBox .penKind svg{width:26px;height:64px}
+#penBox .penKind.on{background:#E0F2FE;border-color:#7DD3FC;font-weight:800}
+body.dark #penBox .penKind.on{background:#1E3A5F;border-color:#38BDF8}
 #penBox .pbHead{display:flex;justify-content:space-between;align-items:center;font-weight:800}
 #penBoxIco svg{width:22px;height:22px;vertical-align:middle;margin-right:2px}
 body.dark #penBox .pbLbl{color:#94A3B8} body.dark #penBox{background:#0F172A}
 #penBox .stampB{font-size:22px}
 #spot{position:absolute;inset:0;pointer-events:none;display:none;z-index:4}
+#spotBar{left:50%;top:12px;transform:translateX(-50%);display:none;z-index:9;gap:6px;background:rgba(15,23,42,.85);border-color:#0F172A;color:#fff}
+#spotBar .btn{min-height:46px;font-size:16px;font-weight:700}
+#spotBar .x{background:#DC2626;border-color:#DC2626;color:#fff}
+#spotBar span{font-size:13px;color:#CBD5E1;padding:0 6px}
+body.t-spotOn #spotBar{display:flex}
 svg.t-spot{cursor:none}
 svg.t-spot+#emptyHint{display:none}
 /* 使用手冊 */
@@ -458,7 +467,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
     <button id="edgeR" class="edge" title="收合／展開屬性面板（]）" aria-label="收合或展開屬性面板"></button>
     <button id="edgeBoth" title="畫布放到最大：收合兩邊（\）" aria-label="畫布放到最大"></button>
     <div id="penBox" class="ovl" aria-label="彩筆盒" hidden></div>
-    <div id="pageBar" class="ovl" aria-label="頁面"></div><div id="pageTabs" role="tablist" aria-label="頁面分頁"></div>
+    <div id="pageBar" class="ovl" aria-label="頁面"></div><div id="pageTabs" role="tablist" aria-label="頁面分頁"></div><div id="spotBar" class="ovl" aria-label="聚光燈"></div>
     <div id="bigBar" class="ovl" aria-label="大按鈕"></div>
   </section>
   <aside id="rightPanel" aria-label="選取物件屬性"><div id="props"></div></aside>
@@ -512,6 +521,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
   <div class="row" id="themeChoices" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="optQuick"> 選取物件時，旁邊出現快速操作按鈕（複製、旋轉、鎖定、刪除）</label>
   <label class="chk"><input type="checkbox" id="optBig"> 畫布下方顯示大按鈕（觸控、學生上台好按；投影模式會自動開啟）</label>
+  <label class="chk"><input type="checkbox" id="optAutoFull"> 一開啟就全螢幕（預設是視窗最大化；勾選後網頁版會在第一次點畫面時切換成全螢幕）</label>
   <label class="chk"><input type="checkbox" id="optPageBar"> 顯示畫布上方的頁面分頁（一個檔案放多頁，像瀏覽器分頁一樣切換）</label>
   <label class="chk" style="margin-top:8px"><input type="checkbox" id="optSwap"> 左右對調（教具清單在右、屬性面板在左）</label>
   <label class="chk"><input type="checkbox" id="optFavOnly"> 教具清單只顯示「我的常用」（點教具名稱旁的 ☆ 加入）</label>
@@ -611,7 +621,9 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
     </ul></section>
   <section id="m-class"><h3>9. 上課好幫手</h3>
     <ul class="tips">
-      <li><b>彩筆盒</b>：畫筆、螢光筆、毛筆、粉筆、霓虹筆、雷射筆（約 1 秒後消失）、直線、箭頭、方框、圓圈、圖章；11 支彩色筆與 5 種粗細。畫直線、箭頭按住 <kbd>Shift</kbd> 對齊 15°。</li>
+      <li><b>聚光燈</b>：按「聚光燈」（或鍵盤 <kbd>L</kbd>）打開，畫面上方會出現「✕ 關閉聚光燈」「小一點」「大一點」；按 ✕、<kbd>Esc</kbd> 或再按一次 <kbd>L</kbd> 都可以關閉，滾輪可調大小。</li>
+      <li><b>視窗大小</b>：安裝版一打開就是最大化的視窗，和其他程式一樣，可以縮小、切換。要全螢幕按上方「全螢幕」。想一打開就全螢幕，可在「顯示」勾選「一開啟就全螢幕」。</li>
+      <li><b>彩筆盒</b>：每種筆有自己的造型（畫筆像鉛筆、螢光筆像麥克筆、毛筆、粉筆、霓虹筆、雷射筆），選了哪種筆，下方的顏色就排成那種筆。畫筆、螢光筆、毛筆、粉筆、霓虹筆、雷射筆（約 1 秒後消失）、直線、箭頭、方框、圓圈、圖章；11 支彩色筆與 5 種粗細。畫直線、箭頭按住 <kbd>Shift</kbd> 對齊 15°。</li>
       <li><b>聚光燈</b>：按 <kbd>L</kbd>，只亮游標附近一圈；滾輪調大小，<kbd>Esc</kbd> 結束。</li>
       <li><b>遮罩板</b>：先蓋住答案，點一下掀開，再點「蓋回」。</li>
       <li><b>計時器、抽號器</b>：倒數時間到會響三聲；抽號可設定不重複。</li>
@@ -1890,8 +1902,8 @@ const svg=$('stage'), world=$('world'), gridLayer=$('gridLayer'), objLayer=$('ob
 
 /* ---------- 狀態 ---------- */
 const scene={schemaVersion:1, title:'未命名場景', view:{zoom:1,panX:40,panY:40,grid:'square',snap:true,stripCarry:true}, objects:[], strokes:[], pages:null, page:0};
-let prefs={theme:'mac', themev:3, quick:true, recent:[], big:false, pageBar:true, pattern:false, gray:false, b10:'book', b10v:2, money:'photo', ui:'m', lw:'m', rw:'m', swap:false, favOnly:false, fav:[], hidden:[], tab:'all'};
-try{ const p=JSON.parse(localStorage.getItem('mtb.prefs')||'null'); if(p&&typeof p==='object'){ if(typeof p.tab==='string') prefs.tab=p.tab; prefs.pattern=!!p.pattern; prefs.gray=!!p.gray; prefs.b10=p.b10v===2&&['white','color','book'].includes(p.b10)?p.b10:'book'; prefs.money=p.money==='draw'?'draw':'photo';
+let prefs={theme:'mac', themev:3, quick:true, recent:[], big:false, pageBar:true, pattern:false, gray:false, b10:'book', b10v:2, money:'photo', ui:'m', lw:'m', rw:'m', swap:false, favOnly:false, fav:[], hidden:[], tab:'all', autoFull:false};
+try{ const p=JSON.parse(localStorage.getItem('mtb.prefs')||'null'); if(p&&typeof p==='object'){ if(typeof p.tab==='string') prefs.tab=p.tab; prefs.autoFull=p.autoFull===true; prefs.pattern=!!p.pattern; prefs.gray=!!p.gray; prefs.b10=p.b10v===2&&['white','color','book'].includes(p.b10)?p.b10:'book'; prefs.money=p.money==='draw'?'draw':'photo';
   const sz=['s','m','l','xl']; prefs.ui=sz.includes(p.ui)?p.ui:'m'; prefs.lw=['s','m','l'].includes(p.lw)?p.lw:'m'; prefs.rw=['s','m','l'].includes(p.rw)?p.rw:'m';
   prefs.swap=!!p.swap; if(p.pen&&typeof p.pen==='object') prefs.pen=p.pen; prefs.theme=p.themev===3&&['light','dark','aero','mac'].includes(p.theme)?p.theme:'mac'; prefs.quick=p.quick!==false; prefs.recent=Array.isArray(p.recent)?p.recent.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,6):[]; prefs.big=!!p.big; prefs.pageBar=p.pageBar!==false; prefs.favOnly=!!p.favOnly; const ids=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,20}$/i.test(x)).slice(0,60):[]; prefs.fav=ids(p.fav); prefs.hidden=ids(p.hidden); } }catch(e){}
 let moneyCustom={}; try{ const m=JSON.parse(localStorage.getItem('mtb.moneyimg')||'null'); if(m&&typeof m==='object') for(const k of Object.keys(m)) if(/^\d+[fb]$/.test(k)&&typeof m[k]==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(m[k])) moneyCustom[k]=m[k]; }catch(e){}
@@ -3125,7 +3137,7 @@ function setTool(t){
   tool=t; setTimeout(renderBigBar,0);
   document.querySelectorAll('#toolbar .tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
   svg.setAttribute('class','t-'+t);
-  $('penOpts').classList.toggle('show',t==='pen'); $('spot').style.display=t==='spot'?'block':'none'; if(t==='spot') moveSpot(null);
+  $('penOpts').classList.toggle('show',t==='pen'); $('spot').style.display=t==='spot'?'block':'none'; if(t==='spot') moveSpot(null); document.body.classList.toggle('t-spotOn',t==='spot'); buildSpotBar();
   if(t!=='select' && selected.size){ selected.clear(); renderPanel(); }
   requestRender();
 }
@@ -3133,8 +3145,14 @@ document.querySelectorAll('#toolbar .tool').forEach(b=>b.addEventListener('click
 let spotXY=null;
 function moveSpot(e){ const w=$('canvasWrap').getBoundingClientRect(); if(e) spotXY=[e.clientX-w.left,e.clientY-w.top]; if(!spotXY) spotXY=[w.width/2,w.height/2];
   $('spot').style.background=`radial-gradient(circle at ${spotXY[0]}px ${spotXY[1]}px, rgba(0,0,0,0) ${spotR}px, rgba(0,0,0,0.25) ${spotR+3}px, rgba(2,6,23,0.82) ${spotR+18}px)`; }
+function buildSpotBar(){ const b=$('spotBar'); if(!b) return; b.replaceChildren(); if(tool!=='spot') return;
+  const sz=d=>{ spotR=Math.max(50,Math.min(500,spotR*d)); moveSpot(null); };
+  b.append(el('button',{class:'btn x',text:'✕ 關閉聚光燈',title:'關閉聚光燈（Esc 或 L）',onclick:e=>{ e.stopPropagation(); setTool('select'); }}),
+    el('button',{class:'btn',text:'小一點',onclick:e=>{ e.stopPropagation(); sz(0.85); }}), el('button',{class:'btn',text:'大一點',onclick:e=>{ e.stopPropagation(); sz(1.18); }}),
+    el('span',{text:'也可按 Esc 關閉、滾輪調大小'}));
+  b.addEventListener('pointerdown',e=>e.stopPropagation()); }
 $('canvasWrap').addEventListener('pointermove',e=>{ if(tool==='spot') moveSpot(e); });
-$('canvasWrap').addEventListener('pointerdown',e=>{ if(tool==='spot') moveSpot(e); });
+$('canvasWrap').addEventListener('pointerdown',e=>{ if(tool==='spot'&&!(e.target.closest&&e.target.closest('#spotBar'))) moveSpot(e); });
 $('canvasWrap').addEventListener('wheel',e=>{ if(tool!=='spot') return; e.preventDefault(); e.stopPropagation(); spotR=Math.max(50,Math.min(500,spotR*(e.deltaY<0?1.1:0.9))); moveSpot(e); },{passive:false,capture:true});
 const PEN_KINDS=[['pen','畫筆'],['hl','螢光筆'],['brush','毛筆'],['chalk','粉筆'],['neon','霓虹筆'],['laser','雷射筆']];
 const SHAPE_KINDS=[['line','直線'],['arrow','箭頭'],['rect','方框'],['ellipse','圓圈'],['stamp','圖章']];
@@ -3147,16 +3165,26 @@ function kindIcon(k,col){ col=col||'#0F172A'; const S=(b)=>`<svg viewBox="0 0 34
     stamp:`<svg viewBox="0 0 34 22"><text x="17" y="18" text-anchor="middle" font-size="18" font-weight="900" fill="${col}">${stampChar}</text></svg>`}[k]; }
 function pencilSVG(c,on){ const dark=shade(c==='#FFFFFF'?'#CBD5E1':c,-0.3);
   return `<svg viewBox="0 0 26 64" width="26" height="64"><path d="M5 18 L13 2 L21 18 Z" fill="#F5D7A8" stroke="#B08850" stroke-width="1"/><path d="M10.4 7.5 L13 2 L15.6 7.5 Z" fill="${c}"/><rect x="5" y="18" width="16" height="40" fill="${c}" stroke="${dark}" stroke-width="1.2"/><rect x="5" y="58" width="16" height="5" rx="1.5" fill="#94A3B8"/>${on?'<rect x="9" y="22" width="3" height="30" fill="#fff" opacity=".55"/>':''}</svg>`; }
+// 各種筆的造型（參考螢幕畫筆小幫手的彩筆盒）：畫筆＝鉛筆、螢光筆＝麥克筆、毛筆、粉筆、霓虹筆、雷射筆
+function penArt(k,c,on){ const light=c==='#FFFFFF'||c==='#F59E0B', ed=shade(light?'#CBD5E1':c,-0.3), lift=on?0:6, W='width="26" height="64" viewBox="0 0 26 64"';
+  const sel=on?'<rect x="3" y="60" width="20" height="4" rx="2" fill="#0F766E"/>':'';
+  if(k==='hl') return `<svg ${W}><path d="M8 ${12+lift}V${4+lift}L19 ${1+lift}V${12+lift}Z" fill="${c}" stroke="${ed}" stroke-width=".8"/><rect x="6" y="${11+lift}" width="14" height="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width=".8"/><rect x="3" y="${15+lift}" width="20" height="${41-lift}" rx="5" fill="${c}" fill-opacity=".78" stroke="${ed}" stroke-width="1"/><rect x="6" y="${19+lift}" width="3" height="${22-lift}" rx="1.5" fill="#fff" opacity=".5"/><rect x="3" y="44" width="20" height="12" rx="4" fill="#000" fill-opacity=".18"/>${sel}</svg>`;
+  if(k==='brush') return `<svg ${W}><path d="M13 ${1+lift}C9 ${8+lift} 6 ${13+lift} 7 ${17+lift}C8 ${21+lift} 18 ${21+lift} 19 ${17+lift}C20 ${13+lift} 17 ${8+lift} 13 ${1+lift}Z" fill="${c}" stroke="${ed}" stroke-width="1"/><rect x="8" y="${20+lift}" width="10" height="4" fill="#9CA3AF"/><rect x="9.5" y="${24+lift}" width="7" height="${33-lift}" rx="1.5" fill="#C9A06A" stroke="#9A7344" stroke-width=".8"/>${sel}</svg>`;
+  if(k==='chalk') return `<svg ${W}><rect x="5" y="${5+lift}" width="16" height="${26}" rx="5" fill="${c}" stroke="${ed}" stroke-width="1"/><circle cx="9" cy="${11+lift}" r="1.3" fill="#fff" opacity=".7"/><circle cx="12" cy="${16+lift}" r="1.1" fill="#fff" opacity=".7"/><circle cx="15" cy="${21+lift}" r="1.2" fill="#fff" opacity=".7"/><circle cx="10" cy="${25+lift}" r="1" fill="#fff" opacity=".6"/><rect x="5" y="${30+lift}" width="16" height="${26-lift}" fill="#F1F5F0" stroke="#CBD5E1" stroke-width="1"/>${sel}</svg>`;
+  if(k==='neon') return `<svg ${W}><rect x="1" y="${2+lift}" width="24" height="${50-lift}" rx="12" fill="${c}" opacity=".18"/><rect x="5" y="${6+lift}" width="16" height="${42-lift}" rx="8" fill="${c}" opacity=".25"/><rect x="9" y="${9+lift}" width="8" height="${36-lift}" rx="4" fill="none" stroke="${c==='#FFFFFF'?'#E2E8F0':c}" stroke-width="3"/><rect x="11.5" y="${12+lift}" width="3" height="${30-lift}" rx="1.5" fill="#fff"/><rect x="7" y="47" width="12" height="8" rx="1.5" fill="#64748B"/>${sel}</svg>`;
+  if(k==='laser') return `<svg ${W}><circle cx="13" cy="${6+lift}" r="5" fill="${c}" stroke="${ed}" stroke-width="1"/><rect x="11.5" y="${10+lift}" width="3" height="5" fill="#475569"/><rect x="7" y="${15+lift}" width="12" height="${41-lift}" rx="4" fill="#9CA3AF" stroke="#6B7280" stroke-width="1"/><rect x="9" y="${15+lift}" width="3" height="${38-lift}" rx="1.5" fill="#fff" opacity=".45"/><rect x="9" y="${16+lift}" width="8" height="3" fill="#374151"/><rect x="10.5" y="${26+lift}" width="5" height="5" fill="${c}" stroke="#374151" stroke-width=".6"/>${sel}</svg>`;
+  return pencilSVG(c,on).replace(/(<svg[^>]*>)/,`$1<g transform="translate(0 ${lift})">`).replace('</svg>','</g>'+sel+'</svg>'); }
 function savePen(){ prefs.pen={k:penKind,c:penColor,w:penWidth,s:stampChar}; savePrefs(); }
 function updPenIco(){ const i=$('penBoxIco'); if(i) i.innerHTML=kindIcon(penKind==='laser'?'laser':penKind,penColor===('#FFFFFF')?'#94A3B8':penColor); }
 function buildPenBox(){ const box=$('penBox'); box.replaceChildren(); const pick=k=>{ penKind=k; savePen(); setTool('pen'); buildPenBox(); buildPenOpts(); };
   const kb=([k,n])=>{ const b=el('button',{class:'btn'+(penKind===k?' active':''),title:n,onclick:()=>pick(k)}); b.innerHTML=kindIcon(k,penKind===k?'#FFFFFF':'#0F172A'); b.append(el('span',{text:n})); return b; };
+  const art=([k,n])=>{ const b=el('button',{class:'penKind'+(penKind===k?' on':''),title:n,'aria-label':n,onclick:()=>pick(k)}); b.innerHTML=penArt(k,penColor,penKind===k); b.append(el('span',{text:n})); return b; };
   boxAdd(box,el('div',{class:'pbHead'},el('span',{text:'🖍 彩筆盒'}),btn('✕',()=>{ box.hidden=true; },'','關閉')),
-    el('div',{class:'pbRow'},el('span',{class:'pbLbl',text:'筆'}),...PEN_KINDS.map(kb)),
+    el('div',{class:'pbRow',style:'align-items:flex-end'},el('span',{class:'pbLbl',text:'筆'}),...PEN_KINDS.map(art)),
     el('div',{class:'pbRow'},el('span',{class:'pbLbl',text:'圖形'}),...SHAPE_KINDS.map(kb)),
     penKind==='stamp'?el('div',{class:'pbRow'},el('span',{class:'pbLbl',text:'圖章'}),...STAMPS.map(c=>btn(c,()=>{ stampChar=c; savePen(); buildPenBox(); updPenIco(); },'stampB'+(stampChar===c?' active':'')))):null,
     (()=>{ const r=el('div',{class:'pbRow',style:'align-items:flex-end'},el('span',{class:'pbLbl',text:'顏色'}));
-      for(const [c,n] of PENCILS){ const b=el('button',{class:'pencil'+(c===penColor?' on':''),title:n,'aria-label':n+'色',onclick:()=>{ penColor=c; savePen(); if(tool!=='pen') setTool('pen'); buildPenBox(); buildPenOpts(); }}); b.innerHTML=pencilSVG(c,c===penColor); r.append(b); }
+      for(const [c,n] of PENCILS){ const b=el('button',{class:'pencil'+(c===penColor?' on':''),title:n,'aria-label':n+'色',onclick:()=>{ penColor=c; savePen(); if(tool!=='pen') setTool('pen'); buildPenBox(); buildPenOpts(); }}); b.innerHTML=PEN_KINDS.some(x=>x[0]===penKind)?penArt(penKind,c,c===penColor):pencilSVG(c,c===penColor); r.append(b); }
       const cu=el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(penColor)?penColor:'#DC2626',title:'自訂顏色',style:'width:40px;height:40px;border:0;background:none',oninput:e=>{ penColor=e.target.value.toUpperCase(); savePen(); buildPenOpts(); updPenIco(); }});
       r.append(cu); return r; })(),
     el('div',{class:'pbRow'},el('span',{class:'pbLbl',text:'粗細'}),...[[2,'極細'],[4,'細'],[7,'中'],[11,'粗'],[18,'特粗']].map(([v,n])=>{ const b=btn('',()=>{ penWidth=v; savePen(); buildPenBox(); buildPenOpts(); },penWidth===v?'active':'',n);
@@ -3200,7 +3228,17 @@ $('edgeR').addEventListener('click',()=>setSides(document.body.classList.contain
 $('edgeBoth').addEventListener('click',()=>{ const both=document.body.classList.contains('leftClosed')&&document.body.classList.contains('rightClosed'); setSides(!both,!both); });
 updEdges();
 $('btnProj').addEventListener('click',()=>{ const on=document.body.classList.toggle('projection'); document.body.classList.remove('pLeft','pRight'); applyUI(); renderBigBar(); $('projText').textContent=on?'結束投影':'投影模式'; $('btnProj').classList.toggle('active',on); setTimeout(requestRender,50); });
-let andFull=false; $('btnFull').addEventListener('click',()=>{ if(window.AndroidBridge&&window.AndroidBridge.setFullscreen){ andFull=!andFull; window.AndroidBridge.setFullscreen(andFull); return; } if(document.fullscreenElement) document.exitFullscreen(); else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>toast('此瀏覽器不允許全螢幕，請改按 F11')); });
+let andFull=false;
+const winFull=()=>!document.fullscreenElement&&Math.abs(window.innerHeight-screen.height)<4&&Math.abs(window.innerWidth-screen.width)<4;   // 瀏覽器層級全螢幕（F11 或安裝版啟動時）
+$('btnFull').addEventListener('click',()=>{ if(window.AndroidBridge&&window.AndroidBridge.setFullscreen){ andFull=!andFull; window.AndroidBridge.setFullscreen(andFull); return; } if(winFull()){ toast('現在是整個視窗全螢幕，請按鍵盤 F11 離開'); return; } if(document.fullscreenElement) document.exitFullscreen(); else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>toast('此瀏覽器不允許全螢幕，請改按 F11')); });
+// 一開啟就全螢幕：Android 直接切換；電腦瀏覽器規定要使用者先點一下，所以在第一次點畫面時切換
+(function autoFull(){ if(!prefs.autoFull) return;
+  if(window.AndroidBridge&&window.AndroidBridge.setFullscreen){ andFull=true; try{ window.AndroidBridge.setFullscreen(true); }catch(e){} return; }
+  if(/[?&#]nofull/.test(location.href)||navigator.webdriver) return;
+  const go=e=>{ document.removeEventListener('pointerdown',go,true); if(!prefs.autoFull||document.fullscreenElement||winFull()) return; if(e.target&&e.target.closest&&e.target.closest('#btnFull,#viewDlg')) return;
+    const r=document.documentElement.requestFullscreen; if(r) document.documentElement.requestFullscreen().catch(()=>{}); };
+  document.addEventListener('pointerdown',go,true);
+})();
 function placeFilters(){
   const slot=$('filterSlot'), gl=$('gradeLabel'), sr=$('search');
   const br=$('btnRight'), bl=$('btnLeft'), bar=$('topbar');
@@ -4707,7 +4745,7 @@ function fillUiDlg(){
   mk('lwChoices',[['s','窄'],['m','標準'],['l','寬']],'lw'); mk('rwChoices',[['s','窄'],['m','標準'],['l','寬']],'rw');
   mk('themeChoices',[['mac','Mac 風格'],['aero','Aero 玻璃（Vista 淡雅）'],['light','淺色'],['dark','深色投影（暗室、白板反光時）']],'theme');
   $('optQuick').checked=prefs.quick;
-  $('optBig').checked=prefs.big; $('optPageBar').checked=prefs.pageBar;
+  $('optBig').checked=prefs.big; $('optPageBar').checked=prefs.pageBar; $('optAutoFull').checked=prefs.autoFull;
   $('optSwap').checked=prefs.swap; $('optFavOnly').checked=prefs.favOnly;
   const tp=$('toolPick'); tp.replaceChildren(); const hid=new Set(prefs.hidden);
   for(const t of TOOLS) tp.append(chk(t.name,!hid.has(t.id),v=>{ prefs.hidden=v?prefs.hidden.filter(x=>x!==t.id):prefs.hidden.concat(t.id); savePrefs(); buildPalette(); }));
@@ -4715,6 +4753,7 @@ function fillUiDlg(){
 $('optQuick').addEventListener('change',e=>{ prefs.quick=e.target.checked; savePrefs(); requestRender(); });
 $('optBig').addEventListener('change',e=>{ prefs.big=e.target.checked; savePrefs(); applyUI(); renderBigBar(); });
 $('optPageBar').addEventListener('change',e=>{ prefs.pageBar=e.target.checked; savePrefs(); renderPageBar(); });
+$('optAutoFull').addEventListener('change',e=>{ prefs.autoFull=e.target.checked; savePrefs(); toast(e.target.checked?'下次開啟會自動全螢幕':'下次開啟不會自動全螢幕'); });
 $('optSwap').addEventListener('change',e=>{ prefs.swap=e.target.checked; savePrefs(); applyUI(); });
 $('optFavOnly').addEventListener('change',e=>{ prefs.favOnly=e.target.checked; savePrefs(); buildPalette(); if(e.target.checked&&!prefs.fav.length) toast('先在教具名稱旁點 ☆ 加入常用'); });
 $('btnShowAll').addEventListener('click',()=>{ prefs.hidden=[]; prefs.favOnly=false; savePrefs(); buildPalette(); fillUiDlg(); });
