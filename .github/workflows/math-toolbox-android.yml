@@ -1,0 +1,41 @@
+name: 數學教具箱 Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['math-toolbox/android/**', 'math-toolbox/app.html', '.github/workflows/math-toolbox-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: 放入網頁版
+        run: mkdir -p math-toolbox/android/app/src/main/assets && cp math-toolbox/app.html math-toolbox/android/app/src/main/assets/index.html
+      - name: 準備簽章金鑰（從 Secrets；沒有設定時用暫時金鑰）
+        env:
+          KS_B64: ${{ secrets.MTB_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.MTB_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"; echo "MTB_KEY_PASSWORD=$KS_PW" >> "$GITHUB_ENV";
+          else PW=$(openssl rand -hex 16); keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/release.keystore" -storepass "$PW" -keypass "$PW" -alias mathtoolbox -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=MathToolbox, C=TW"; echo "::add-mask::$PW"; echo "MTB_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"; echo "::warning::沒有設定 MTB_KEYSTORE_B64，這次用暫時金鑰簽章"; fi
+          echo "MTB_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+      - name: 建置 APK
+        working-directory: math-toolbox/android
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: 放到網站
+        run: |
+          cp math-toolbox/android/app/build/outputs/apk/release/app-release.apk math-toolbox/MathToolbox.apk
+          git config user.name "power19881210"
+          git config user.email "yuhungcareu@gmail.com"
+          git add math-toolbox/MathToolbox.apk
+          git commit -m "數學教具箱 Android APK（自動建置）" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with: { name: MathToolbox-apk, path: math-toolbox/MathToolbox.apk }

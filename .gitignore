@@ -1,0 +1,5 @@
+*.keystore
+*.jks
+math-toolbox/android/app/build/
+math-toolbox/android/.gradle/
+math-toolbox/android/app/src/main/assets/index.html
