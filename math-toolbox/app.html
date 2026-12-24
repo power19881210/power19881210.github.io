@@ -645,6 +645,7 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
       <li><b>骰子</b>：1～3 顆，點點或數字骰（4～12 面），點骰子就擲，並統計每種點數出現幾次。</li>
       <li><b>投影模式</b>：按「教具」打開教具清單，再按清單上方的「✕ 收起教具清單」或點一下畫布就收起來；按「全部顯示」會收起兩邊並把畫布上的東西全部放進畫面。</li>
       <li><b>屬性欄太長</b>：點每一區的標題（有 ▾ 的那行）可以收起或打開，會記住你收起哪些；最上方一排小按鈕點了就直接跳到那一區，也有「全部收起／全部展開」。</li>
+      <li><b>數線</b>：「跳躍計算」選＋－×÷、輸入兩個數按「▶ 跳給我看」會一跳一跳演示並寫出算式；「出題練習」可讀箭頭或把數點到數線上；「藏起刻度數字」把數字變成「？」，點了才打開；「放大鏡」點一小格會多一條分成 10 小格的數線；「雙數線對照」可看分數對小數、等值分數、公尺對公分等單位。</li>
       <li><b>多選</b>：按下方「多選」後，用手指一個一個點物件就能一起選；再按一次結束。也可按住 Shift 或 Ctrl 點選。</li>
       <li><b>上下左右捲軸</b>：畫布右邊和下面有捲軸，拖曳就能移到想看的位置。</li>
       <li><b>調整物件大小</b>：選取物件後，在右邊「大小」按「小／小一點／原本／大一點／大／特大」。</li>
@@ -2014,12 +2015,16 @@ EXT.mask={ norot:true, top:true,
 
 /* ---- 數線 ---- */
 EXT.numline={ norot:false,
-  make:(x,y,o)=>base('numline',x,y,Object.assign({min:0,max:10,sub:1,step:1,unitPx:80,fmt:'int',points:[],jumps:[],showAll:true,color:'#2563EB'},o||{})),
-  size:p=>({w:(p.max-p.min)*p.unitPx+80, h:150}),
-  clean:p=>{ if(!int(p.min,-1000,1000)||!int(p.max,-1000,1000)||p.max<=p.min||p.max-p.min>100) return '數線範圍錯誤'; if(!int(p.sub,1,20)) return '數線細分錯誤';
-    const pts=Array.isArray(p.points)?p.points.filter(v=>Array.isArray(v)&&int(v[0],-100000,100000)).slice(0,60).map(v=>[v[0],typeof v[1]==='string'?v[1].slice(0,8):'']):[];
-    const js=Array.isArray(p.jumps)?p.jumps.filter(j=>Array.isArray(j)&&int(j[0],-100000,100000)&&int(j[1],-100000,100000)).slice(0,60).map(j=>[j[0],j[1]]):[];
-    return {min:p.min,max:p.max,sub:p.sub,step:NL_STEPS.includes(p.step)?p.step:1,unitPx:clampN(p.unitPx,30,300,80),fmt:['int','frac','dec','mixed'].includes(p.fmt)?p.fmt:'int',points:pts,jumps:js,showAll:p.showAll!==false,color:HEX.test(p.color||'')?p.color:'#2563EB'}; } };
+  make:(x,y,o)=>base('numline',x,y,Object.assign({min:0,max:10,sub:1,step:1,unitPx:80,fmt:'int',points:[],jumps:[],showAll:true,color:'#2563EB',mask:'none',rev:[],jn:-1,eq:'',dual:'none',sub2:2,unit:0,hl:null,magT:'',quiz:null},o||{})),
+  size:p=>{ const b=150+(p.dual&&p.dual!=='none'?120:0); return {w:(p.max-p.min)*p.unitPx+80, h:b+(p.quiz||p.eq?56:0)}; },
+  clean:p=>{ if(!int(p.min,-100000,100000)||!int(p.max,-100000,100000)||p.max<=p.min||p.max-p.min>100) return '數線範圍錯誤'; if(!int(p.sub,1,20)) return '數線細分錯誤';
+    const pts=Array.isArray(p.points)?p.points.filter(v=>Array.isArray(v)&&int(v[0],-1e7,1e7)).slice(0,60).map(v=>[v[0],typeof v[1]==='string'?v[1].slice(0,8):'']):[];
+    const js=Array.isArray(p.jumps)?p.jumps.filter(j=>Array.isArray(j)&&int(j[0],-1e7,1e7)&&int(j[1],-1e7,1e7)).slice(0,60).map(j=>[j[0],j[1]]):[];
+    return {min:p.min,max:p.max,sub:p.sub,step:NL_STEPS.includes(p.step)?p.step:1,unitPx:clampN(p.unitPx,30,300,80),fmt:['int','frac','dec','mixed'].includes(p.fmt)?p.fmt:'int',points:pts,jumps:js,showAll:p.showAll!==false,color:HEX.test(p.color||'')?p.color:'#2563EB',
+      mask:['some','all'].includes(p.mask)?p.mask:'none', rev:Array.isArray(p.rev)?p.rev.filter(v=>int(v,-1e7,1e7)).slice(0,300):[],
+      jn:int(p.jn,-1,200)?p.jn:-1, eq:typeof p.eq==='string'?p.eq.slice(0,90):'', dual:['dec','frac','unit'].includes(p.dual)?p.dual:'none', sub2:int(p.sub2,1,20)?p.sub2:2, unit:int(p.unit,0,6)?p.unit:0,
+      hl:int(p.hl,-1e7,1e7)?p.hl:null, magT:typeof p.magT==='string'?p.magT.slice(0,40):'',
+      quiz:(p.quiz&&typeof p.quiz==='object'&&['read','place'].includes(p.quiz.t)&&int(p.quiz.k,-1e7,1e7))?{t:p.quiz.t,k:p.quiz.k,ans:int(p.quiz.ans,-1e7,1e7)?p.quiz.ans:null,show:!!p.quiz.show,res:['ok','no'].includes(p.quiz.res)?p.quiz.res:'',inp:typeof p.quiz.inp==='string'?p.quiz.inp.slice(0,20):'',n:int(p.quiz.n,0,999)?p.quiz.n:0,ok:int(p.quiz.ok,0,999)?p.quiz.ok:0}:null}; } };
 // 數線上的值以「細分格數」整數儲存：值 = k / sub × step（step＝每一大格代表的數）
 const NL_STEPS=[0.001,0.01,0.1,1,2,5,10,20,25,50,100,1000,10000];
 function nlNum(v){ const r=Math.round(v*1e6)/1e6; return String(r); }
@@ -4325,41 +4330,137 @@ XR.mask={
 /* ---------- 數線 ---------- */
 const NL0=40, NLY=70, NL_STEP_BTNS=[0.001,0.01,0.1,1,2,5,10,100,1000];
 function nlX(p,k){ return NL0+(k/p.sub-p.min)*p.unitPx; }
+const NL_ALL=[0.001,0.01,0.1,1,2,5,10,20,25,50,100,1000,10000];
+const NL_UNITS=[['公尺','公分',100],['公分','毫米',10],['公里','公尺',1000],['公升','毫升',1000],['公斤','公克',1000],['小時','分',60],['分','秒',60]];
+let nlMagPick=null, nlTimer=null, nlOp='+';
+function nlHidden(p,k){ if(p.mask==='none'||!p.mask) return false; if(p.rev.includes(k)) return false; return p.mask==='all'||(k/p.sub-p.min)>=2; }
+function nlFmtQ(p,k){ return C.nlFmt(Object.assign({},p,{fmt:p.fmt==='int'?(p.sub>1&&(p.step||1)===1?'frac':'int'):p.fmt}),k); }
+function nlParse(t){ t=String(t||'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[／]/g,'/').replace(/[．。]/g,'.').replace(/[－−]/g,'-').replace(/\s+/g,' ');
+  let m=t.match(/^(-?)(\d+) (\d+)\/(\d+)$/); if(m) return (m[1]?-1:1)*(+m[2]+m[3]/m[4]);
+  m=t.match(/^(-?\d+)\/(\d+)$/); if(m) return m[1]/m[2]; if(/^-?\d*\.?\d+$/.test(t)) return +t; return NaN; }
+function nlQuiz(o,t){ const p=o.props, lo=p.min*p.sub, hi=p.max*p.sub, old=p.quiz, prev=old?old.k:null; let k, tries=0;
+  do{ k=lo+Math.floor(Math.random()*(hi-lo+1)); tries++; } while(tries<40&&(k===prev||(p.sub>1&&k%p.sub===0&&Math.random()<0.75)||(t==='read'&&k===lo)));
+  p.quiz={t,k,ans:null,show:false,res:'',inp:'',n:old&&old.t===t?old.n+1:1,ok:old&&old.t===t?old.ok:0}; p.jumps=[]; p.eq=''; p.jn=-1; }
+function nlMagnify(o,k){ const p=o.props, cv=(p.step||1)/p.sub, ns=NL_ALL.find(v=>Math.abs(v-cv/10)<1e-9*Math.max(1,v));
+  if(!ns){ toast('這種分法不能放大：請先把每一大格分成 10 等分（或不細分）'); return false; }
+  const a=C.nlVal(p,k), b=C.nlVal(p,k+1), mn=Math.round(a/ns), L=LS(o), sc=o.scale||1;
+  const c=C.EXT.numline.make(rd(o.x+Math.max(0,(nlX(p,k)-NL0)*sc-320)), rd(o.y+(L.h+60)*sc), {min:mn,max:mn+10,sub:1,step:ns,unitPx:64,fmt:ns<1?'dec':'int',color:p.color,magT:`把 ${C.nlNum(a)}～${C.nlNum(b)} 放大成 10 小格`});
+  p.hl=k; scene.objects.push(c); selected=new Set([c.id]); setTimeout(()=>fitToObjs([o,c]),30); toast(`放大 ${C.nlNum(a)}～${C.nlNum(b)}：每一小格是 ${C.nlNum(ns)}`); return true; }
+function nlJump(o,op,a,b){ const p=o.props, st=p.step||1, toK=v=>{ const k=v/st*p.sub; return Math.abs(k-Math.round(k))<1e-6?Math.round(k):NaN; }, N=C.nlNum;
+  if(!isFinite(a)||!isFinite(b)||!(b>0)){ toast('請輸入數字，第二個數要大於 0'); return; }
+  const A=toK(a), Bk=toK(b); let js=[], eq='';
+  if(op==='+'||op==='-'){ if(isNaN(A)||isNaN(Bk)){ toast('這兩個數要對得到數線的刻度'); return; } js=[[A,op==='+'?A+Bk:A-Bk]]; eq=`${N(a)} ${op==='+'?'＋':'－'} ${N(b)} ＝ ${N(op==='+'?a+b:a-b)}`; }
+  else if(op==='×'){ if(isNaN(A)||!Number.isInteger(b)||b>40){ toast('乘法：每次跳的數要對得到刻度，跳的次數是 40 以內的整數'); return; } let s0=0; for(let i=0;i<b;i++){ js.push([s0,s0+A]); s0+=A; } eq=`${N(a)} × ${N(b)} ＝ ${N(a*b)}（每次跳 ${N(a)}，跳 ${N(b)} 次）`; }
+  else { if(isNaN(A)||isNaN(Bk)||A<=0){ toast('除法：兩個數都要對得到刻度，被除數要大於 0'); return; } const q=Math.floor(A/Bk+1e-9), r=A-q*Bk; if(q>40){ toast('跳超過 40 次，請改小一點的數'); return; }
+    let s0=A; for(let i=0;i<q;i++){ js.push([s0,s0-Bk]); s0-=Bk; } const rv=N(C.nlVal(p,r)); eq=`${N(a)} ÷ ${N(b)} ＝ ${q}${r?` … ${rv}`:''}（每次往回跳 ${N(b)}，跳了 ${q} 次${r?`，還剩 ${rv}`:''}）`; }
+  const ks=js.flat(); let lo=Math.min(...ks), hi=Math.max(...ks), nmin=Math.min(p.min,Math.floor(lo/p.sub)), nmax=Math.max(p.max,Math.ceil(hi/p.sub));
+  if(nmax-nmin>100){ toast('數線會太長，請把每一大格改大一點'); return; }
+  if(nmin!==p.min||nmax!==p.max){ p.min=nmin; p.max=nmax; toast('已把數線加長到放得下'); }
+  p.jumps=js; p.eq=eq; p.jn=0; p.quiz=null; p.points=[]; return true; }
+function nlPlay(id){ clearInterval(nlTimer); const get=()=>scene.objects.find(x=>x.id===id); const o=get(); if(!o||!o.props.jumps.length) return; o.props.jn=0; requestRender();
+  nlTimer=setInterval(()=>{ const ob=get(); if(!ob||ob.props.jn<0||ob.props.jn>=ob.props.jumps.length){ clearInterval(nlTimer); nlTimer=null; if(ob){ ob.props.jn=-1; commit(); renderPanel(); requestRender(); } return; } ob.props.jn++; requestRender(); },800); }
 XR.numline={
-  draw(o,g,labP){ const p=o.props, x1=nlX(p,p.max*p.sub)+24, col=p.color;
+  draw(o,g,labP){ const p=o.props, x1=nlX(p,p.max*p.sub)+24, col=p.color, st=p.step||1, q=p.quiz, dual=p.dual&&p.dual!=='none', NLY2=NLY+120;
+    if(p.hl!=null&&p.hl>=p.min*p.sub&&p.hl<p.max*p.sub){ const xa=nlX(p,p.hl), xb=nlX(p,p.hl+1); se('rect',{x:xa,y:NLY-24,width:xb-xa,height:48,fill:'#FDE68A','fill-opacity':0.75,stroke:'#F59E0B','stroke-width':2,'pointer-events':'none'},g); }
+    if(p.magT) stext(g,NL0-10,NLY-50,'🔍 '+p.magT,{'font-size':17,'font-weight':800,fill:'#B45309','pointer-events':'none'});
     const z=tapZone(g,'line'); se('rect',{x:NL0-20,y:NLY-40,width:x1-NL0+20,height:80,fill:'transparent'},z);
     se('line',{x1:NL0-18,y1:NLY,x2:x1,y2:NLY,stroke:'#0F172A','stroke-width':3,'pointer-events':'none'},g);
     se('path',{d:`M${x1+12} ${NLY}L${x1-2} ${NLY-8}L${x1-2} ${NLY+8}Z`,fill:'#0F172A','pointer-events':'none'},g);
-    const subPx=p.unitPx/p.sub*scene.view.zoom, tl=se('g',{'pointer-events':'none'},g);
-    for(let k=p.min*p.sub;k<=p.max*p.sub;k++){ const x=nlX(p,k), maj=k%p.sub===0, half=!maj&&p.sub%2===0&&k%(p.sub/2)===0;
+    const subPx=p.unitPx/p.sub*scene.view.zoom, tl=se('g',{'pointer-events':'none'},g), hidK=[];
+    for(let k=p.min*p.sub;k<=p.max*p.sub;k++){ const x=nlX(p,k), maj=k%p.sub===0, half=!maj&&p.sub%2===0&&k%(p.sub/2)===0, qh=q&&q.t==='read'&&!q.show&&q.res!=='ok'&&k===q.k;
       se('line',{x1:x,y1:NLY-(maj?14:half?10:7),x2:x,y2:NLY+(maj?14:half?10:7),stroke:'#0F172A','stroke-width':maj?2.4:1.4},tl);
-      if(maj) stext(tl,x,NLY+40,(p.step||1)!==1?C.nlNum(C.nlVal(p,k)):C.nlFmt(Object.assign({},p,{fmt:'int'}),k),{'text-anchor':'middle','font-size':22,'font-weight':800,fill:'#0F172A'});
-      else if(p.showAll&&p.fmt!=='int'&&subPx>=30) stext(tl,x,NLY+36,C.nlFmt(p,k),{'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#475569'}); }
-    for(const [a,b] of p.jumps){ const xa=nlX(p,a), xb=nlX(p,b), h=Math.min(70,Math.abs(xb-xa)*0.45+14), my=NLY-8-h, mx=(xa+xb)/2;
+      if(maj){ if(nlHidden(p,k)||qh) hidK.push(k); else stext(tl,x,NLY+40,st!==1?C.nlNum(C.nlVal(p,k)):C.nlFmt(Object.assign({},p,{fmt:'int'}),k),{'text-anchor':'middle','font-size':22,'font-weight':800,fill:'#0F172A'}); }
+      else if(p.showAll&&p.fmt!=='int'&&subPx>=30&&p.mask==='none'&&!qh) stext(tl,x,NLY+36,C.nlFmt(p,k),{'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#475569'}); }
+    for(const k of hidK){ const x=nlX(p,k), zz=tapZone(g,'L'+k); se('rect',{x:x-20,y:NLY+20,width:40,height:30,rx:7,fill:'#FEF3C7',stroke:'#F59E0B','stroke-width':2},zz); stext(zz,x,NLY+42,'？',{'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#B45309'}); }
+    // 雙數線
+    if(dual){ se('line',{x1:NL0-18,y1:NLY2,x2:x1,y2:NLY2,stroke:'#0F172A','stroke-width':3,'pointer-events':'none'},g);
+      se('path',{d:`M${x1+12} ${NLY2}L${x1-2} ${NLY2-8}L${x1-2} ${NLY2+8}Z`,fill:'#0F172A','pointer-events':'none'},g);
+      const t2=se('g',{'pointer-events':'none'},g), U=NL_UNITS[p.unit]||NL_UNITS[0];
+      if(p.dual==='frac'&&st===1){ const s2=p.sub2, px2=p.unitPx/s2*scene.view.zoom;
+        for(let k2=p.min*s2;k2<=p.max*s2;k2++){ const x=NL0+(k2/s2-p.min)*p.unitPx, maj=k2%s2===0, same=(k2*p.sub)%s2===0;
+          se('line',{x1:x,y1:NLY2-(maj?14:8),x2:x,y2:NLY2+(maj?14:8),stroke:'#0F172A','stroke-width':maj?2.4:1.4},t2);
+          if(same) se('line',{x1:x,y1:NLY+(maj?52:46),x2:x,y2:NLY2-16,stroke:maj?'#CBD5E1':'#16A34A','stroke-width':maj?1.5:2.2,'stroke-dasharray':'5 5'},t2);
+          if(maj) stext(t2,x,NLY2+40,String(k2/s2),{'text-anchor':'middle','font-size':22,'font-weight':800,fill:'#0F172A'});
+          else if(px2>=26) stext(t2,x,NLY2+36,`${k2}/${s2}`,{'text-anchor':'middle','font-size':15,'font-weight':800,fill:same?'#15803D':'#7C3AED'}); }
+        stext(t2,x1+28,NLY2+6,`${s2} 等分`,{'font-size':15,'font-weight':800,fill:'#7C3AED'}); }
+      else { const isU=p.dual==='unit';
+        for(let k=p.min*p.sub;k<=p.max*p.sub;k++){ const x=nlX(p,k), maj=k%p.sub===0, v=C.nlVal(p,k), vv=isU?v*U[2]:v;
+          se('line',{x1:x,y1:NLY2-(maj?14:7),x2:x,y2:NLY2+(maj?14:7),stroke:'#0F172A','stroke-width':maj?2.4:1.4},t2);
+          if(maj) se('line',{x1:x,y1:NLY+52,x2:x,y2:NLY2-16,stroke:'#CBD5E1','stroke-width':1.5,'stroke-dasharray':'5 5'},t2);
+          const exact=Math.abs(vv*1000-Math.round(vv*1000))<1e-6, lab=exact?C.nlNum(vv):null;
+          if(lab!==null&&(maj||(subPx>=40&&p.showAll))) stext(t2,x,NLY2+(maj?40:36),lab,{'text-anchor':'middle','font-size':maj?20:14,'font-weight':800,fill:maj?'#0F766E':'#14B8A6'}); }
+        stext(t2,x1+28,NLY2+6,isU?U[1]:'小數',{'font-size':16,'font-weight':800,fill:'#0F766E'});
+        if(isU) stext(t2,x1+28,NLY+6,U[0],{'font-size':16,'font-weight':800,fill:'#0F172A'}); } }
+    // 跳躍
+    const vis=p.jn<0?p.jumps:p.jumps.slice(0,p.jn);
+    for(const [a,b] of vis){ const xa=nlX(p,a), xb=nlX(p,b), h=Math.min(70,Math.abs(xb-xa)*0.45+14), my=NLY-8-h, mx=(xa+xb)/2;
       se('path',{d:`M${xa} ${NLY-8}Q${mx} ${my-h*0.3} ${xb} ${NLY-8}`,fill:'none',stroke:'#EA580C','stroke-width':3,'pointer-events':'none'},g);
       const s=Math.sign(xb-xa)||1; se('path',{d:`M${xb} ${NLY-6}l${-s*12} -6l${s*2} -9Z`,fill:'#EA580C','pointer-events':'none'},g);
       const d=b-a, t=(d>0?'+':'−')+C.nlFmt(p,Math.abs(d)); stext(g,mx,my-h*0.15+2,t,{'text-anchor':'middle','font-size':17,'font-weight':800,fill:'#C2410C','pointer-events':'none'}); }
+    if(p.jumps.length&&p.jn>=0){ const pos=vis.length?vis[vis.length-1][1]:p.jumps[0][0]; se('circle',{cx:nlX(p,pos),cy:NLY,r:13,fill:'#FFFFFF','fill-opacity':0.4,stroke:'#EA580C','stroke-width':4,'pointer-events':'none'},g); }
     for(const [k,lb] of p.points){ const x=nlX(p,k); se('circle',{cx:x,cy:NLY,r:9,fill:col,stroke:'#FFFFFF','stroke-width':2.5,'pointer-events':'none'},g);
-      const t=lb||C.nlFmt(Object.assign({},p,{fmt:p.fmt==='int'?'frac':p.fmt}),k); stext(g,x,NLY-22,t,{'text-anchor':'middle','font-size':18,'font-weight':800,fill:col,'pointer-events':'none'}); } },
-  tap(o,key,o0){ if(key!=='line'||!o0||!o0.start) return false; const p=o.props, l=toLocal(o,o0.start); let k=Math.round(((l.x-NL0)/p.unitPx+p.min)*p.sub);
-    k=Math.max(p.min*p.sub,Math.min(p.max*p.sub,k)); const i=p.points.findIndex(q=>q[0]===k); if(i>=0) p.points.splice(i,1); else p.points.push([k,'']); },
-  panel(o,box){ const p=o.props, st=p.step||1, V=v=>C.nlNum(v*st);
+      const t=lb||nlFmtQ(p,k); stext(g,x,NLY-22,t,{'text-anchor':'middle','font-size':18,'font-weight':800,fill:col,'pointer-events':'none'}); }
+    // 出題
+    const iy=(dual?270:150)+32;
+    if(q){ const tx=nlX(p,q.k), ansT=nlFmtQ(p,q.k);
+      if(q.t==='read'){ se('path',{d:`M${tx} ${NLY-14}l-11 -16h7v-26h8v26h7Z`,fill:'#DC2626','pointer-events':'none'},g); if(q.show||q.res==='ok') stext(g,tx,NLY-64,ansT,{'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#15803D','pointer-events':'none'}); }
+      else { if(q.ans!=null){ const ax=nlX(p,q.ans), ok=q.ans===q.k; se('circle',{cx:ax,cy:NLY,r:11,fill:ok?'#16A34A':'#DC2626',stroke:'#FFFFFF','stroke-width':3,'pointer-events':'none'},g); }
+        if(q.show&&q.ans!==q.k){ se('path',{d:`M${tx} ${NLY-14}l-11 -16h7v-26h8v26h7Z`,fill:'#16A34A','pointer-events':'none'},g); stext(g,tx,NLY-64,ansT,{'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#15803D','pointer-events':'none'}); } }
+      const head=q.t==='read'?'紅色箭頭指的是多少？':`把 ${ansT} 放到數線上（在數線上點一下）`, res=q.res==='ok'?'　✓ 答對了！':q.res==='no'?(q.t==='read'?`　✗ 不是 ${q.inp}，再想想`:'　✗ 位置不對，再試一次'):'';
+      stext(g,NL0-18,iy,`第 ${q.n} 題：${head}${res}${q.show&&q.res!=='ok'?`　答案：${ansT}`:''}`,{'font-size':22,'font-weight':800,fill:q.res==='ok'?'#15803D':q.res==='no'?'#DC2626':'#1E3A8A','pointer-events':'none'}); }
+    else if(p.eq){ const done=p.jn<0||p.jn>=p.jumps.length; stext(g,NL0-18,iy,done?p.eq:`跳了 ${vis.length} 次……`,{'font-size':22,'font-weight':800,fill:'#C2410C','pointer-events':'none'}); } },
+  tap(o,key,o0){ const p=o.props;
+    if(key.startsWith('L')){ const k=+key.slice(1); if(!p.rev.includes(k)) p.rev.push(k); return; }
+    if(key!=='line'||!o0||!o0.start) return false; const l=toLocal(o,o0.start), fk=((l.x-NL0)/p.unitPx+p.min)*p.sub;
+    if(nlMagPick===o.id){ nlMagPick=null; return nlMagnify(o,Math.max(p.min*p.sub,Math.min(p.max*p.sub-1,Math.floor(fk))))?undefined:false; }
+    const k=Math.max(p.min*p.sub,Math.min(p.max*p.sub,Math.round(fk)));
+    if(p.quiz&&p.quiz.t==='place'){ const q=p.quiz; if(q.res==='ok') return false; q.ans=k; q.res=k===q.k?'ok':'no'; if(q.res==='ok'){ q.ok++; toast('答對了！'); } return; }
+    const i=p.points.findIndex(q=>q[0]===k); if(i>=0) p.points.splice(i,1); else p.points.push([k,'']); },
+  panel(o,box){ const p=o.props, st=p.step||1, V=v=>C.nlNum(v*st), q=p.quiz;
     const fmtRow=el('div',{class:'row'},...[['int','整數'],['frac','分數'],['mixed','帶分數'],['dec','小數']].map(([v,t])=>btn(t,upd(()=>p.fmt=v),p.fmt===v?'active':'',st!==1&&(v==='frac'||v==='mixed')?'每一大格不是 1 時，刻度用整數或小數表示':'')));
     const inA=el('input',{type:'number',value:V(p.min),style:'width:80px',step:'any'}), inN=el('input',{type:'number',value:C.nlNum(st/p.sub),style:'width:80px',step:'any'}), inC=el('input',{type:'number',value:'3',min:'1',max:'20',style:'width:60px'});
     const rowV=(label,val,min,max,set)=>el('div',{class:'row',style:'margin:4px 0'}, el('span',{style:'min-width:56px',text:label}),
       btn('−',()=>set(Math.max(min,val-1)),'','減少'), el('span',{style:'min-width:64px;text-align:center;font-size:20px;font-weight:700',text:V(val)}), btn('＋',()=>set(Math.min(max,val+1)),'','增加'));
-    const setStep=v=>upd(()=>{ const lo=p.min*st, hi=p.max*st; p.step=v; p.min=Math.max(-1000,Math.round(lo/v)); p.max=Math.min(1000,Math.max(p.min+1,Math.round(hi/v))); if(p.max-p.min>100) p.max=p.min+10; p.points=[]; p.jumps=[]; if(v<1) p.fmt='dec'; else if(v!==1&&p.fmt!=='dec') p.fmt='int'; });
+    const setStep=v=>upd(()=>{ const lo=p.min*st, hi=p.max*st; p.step=v; p.min=Math.max(-1000,Math.round(lo/v)); p.max=Math.min(1000,Math.max(p.min+1,Math.round(hi/v))); if(p.max-p.min>100) p.max=p.min+10; p.points=[]; p.jumps=[]; p.eq=''; p.quiz=null; p.hl=null; p.rev=[]; if(v<1) p.fmt='dec'; else if(v!==1&&p.fmt!=='dec') p.fmt='int'; });
+    // 出題
+    const qIn=el('input',{type:'text',value:q&&q.t==='read'?q.inp:'',placeholder:'例：3/4、1 1/2、0.7',style:'width:150px;font-size:18px'});
+    const check=upd(()=>{ const v=nlParse(qIn.value), tv=C.nlVal(p,q.k); q.inp=qIn.value.trim().slice(0,20); if(isNaN(v)){ toast('看不懂這個答案，可寫 3/4、1 1/2 或 0.75'); return; } const ok=Math.abs(v-tv)<1e-9; if(ok&&q.res!=='ok') q.ok++; q.res=ok?'ok':'no'; toast(ok?'答對了！':'再想想看'); });
+    qIn.addEventListener('keydown',e=>{ if(e.key==='Enter') check(); });
+    const quizG=grp('出題練習',
+      el('div',{class:'row'},btn('箭頭指的是多少？',upd(()=>nlQuiz(o,'read')),q&&q.t==='read'?'active':''),btn('把數放到數線上',upd(()=>nlQuiz(o,'place')),q&&q.t==='place'?'active':'')),
+      q?el('div',{class:'big',style:'margin-top:6px',text:`第 ${q.n} 題　答對 ${q.ok} 題`}):el('p',{class:'note',text:'會在這條數線上隨機出題：讀出箭頭的位置，或把一個數點到正確的位置。可配合「藏起刻度數字」提高難度。'}),
+      q&&q.t==='read'?el('div',{class:'row',style:'margin-top:6px'},'答案',qIn,btn('對答案',check,'primary')):null,
+      q?el('div',{class:'row',style:'margin-top:6px'},btn('看答案',upd(()=>q.show=true)),btn('下一題',upd(()=>nlQuiz(o,q.t)),'primary'),btn('結束練習',upd(()=>p.quiz=null))):null);
+    // 跳躍計算
+    const jA=el('input',{type:'number',value:nlOp==='×'?C.nlNum(st):V(p.min),style:'width:80px',step:'any'}), jB=el('input',{type:'number',value:nlOp==='×'?'3':C.nlNum(st),style:'width:80px',step:'any'});
+    const hint={'+':'從第一個數往右跳','-':'從第一個數往左跳','×':'從 0 開始，每次跳第一個數，跳第二個數那麼多次','÷':'從第一個數往回跳，每次跳第二個數，數一數跳了幾次'}[nlOp];
+    const jumpG=grp('跳躍計算（動畫）',
+      el('div',{class:'row'},...[['+','＋ 加'],['-','－ 減'],['×','× 乘'],['÷','÷ 除']].map(([v,t])=>btn(t,()=>{ nlOp=v; renderPanel(); },nlOp===v?'active':''))),
+      el('div',{class:'row',style:'margin-top:6px'},jA,el('span',{style:'font-size:22px;font-weight:800',text:{'+':'＋','-':'－','×':'×','÷':'÷'}[nlOp]}),jB,btn('▶ 跳給我看',()=>{ if(nlJump(o,nlOp,+jA.value,+jB.value)){ commit(); renderPanel(); nlPlay(o.id); } },'primary')),
+      el('p',{class:'note',text:hint+'。'}),
+      p.jumps.length?el('div',{class:'row',style:'margin-top:6px'},btn('再跳一次',()=>nlPlay(o.id)),btn('下一跳',upd(()=>{ clearInterval(nlTimer); if(p.jn<0) p.jn=0; else p.jn++; if(p.jn>=p.jumps.length) p.jn=-1; })),btn('全部顯示',upd(()=>{ clearInterval(nlTimer); p.jn=-1; })),btn('清除',upd(()=>{ clearInterval(nlTimer); p.jumps=[]; p.eq=''; p.jn=-1; }))):null);
+    const U=NL_UNITS;
     boxAdd(box,el('h2',{text:'數線'}),
       grp('每一大格代表', el('div',{class:'row quick'},...NL_STEP_BTNS.map(v=>btn(C.nlNum(v),setStep(v),st===v?'active':''))),
         el('p',{class:'note',text:'整數數線可用每格 10、100、1000 數大數；小數數線選 0.1、0.01、0.001，再把每一大格細分成 10 等分就能看到下一位小數。'})),
-      grp('範圍', rowV('起點',p.min,-1000,p.max-1,upd(v=>{ p.min=v; p.points=p.points.filter(q=>q[0]>=v*p.sub); p.jumps=p.jumps.filter(j=>Math.min(j[0],j[1])>=v*p.sub); if(p.max-p.min>100) p.max=p.min+100; })), rowV('終點',p.max,p.min+1,Math.min(1000,p.min+100),upd(v=>{ p.max=v; p.points=p.points.filter(q=>q[0]<=v*p.sub); p.jumps=p.jumps.filter(j=>Math.max(j[0],j[1])<=v*p.sub); })),
+      grp('範圍', rowV('起點',p.min,-1000,p.max-1,upd(v=>{ p.min=v; p.points=p.points.filter(q=>q[0]>=v*p.sub); p.jumps=p.jumps.filter(j=>Math.min(j[0],j[1])>=v*p.sub); if(p.max-p.min>100) p.max=p.min+100; p.quiz=null; })), rowV('終點',p.max,p.min+1,Math.min(1000,p.min+100),upd(v=>{ p.max=v; p.points=p.points.filter(q=>q[0]<=v*p.sub); p.jumps=p.jumps.filter(j=>Math.max(j[0],j[1])<=v*p.sub); p.quiz=null; })),
         el('div',{class:'row'},btn('長度 −',upd(()=>p.unitPx=Math.max(30,p.unitPx-20))),btn('長度 ＋',upd(()=>p.unitPx=Math.min(300,p.unitPx+20))))),
-      grp(st===1?'每 1 分成幾等分':`每一大格（${C.nlNum(st)}）分成幾等分`, el('div',{class:'row'},...[1,2,3,4,5,6,8,10].map(d=>btn(String(d),upd(()=>{ const r=d/p.sub; p.points=p.points.filter(q=>Number.isInteger(q[0]*r)).map(q=>[q[0]*r,q[1]]); p.jumps=p.jumps.filter(j=>Number.isInteger(j[0]*r)&&Number.isInteger(j[1]*r)).map(j=>[j[0]*r,j[1]*r]); p.sub=d; if(d===10&&p.fmt==='int') p.fmt='dec'; if(d>1&&d!==10&&p.fmt==='int') p.fmt='frac'; }),p.sub===d?'active':'')))),
+      grp(st===1?'每 1 分成幾等分':`每一大格（${C.nlNum(st)}）分成幾等分`, el('div',{class:'row'},...[1,2,3,4,5,6,8,10].map(d=>btn(String(d),upd(()=>{ const r=d/p.sub; p.points=p.points.filter(q=>Number.isInteger(q[0]*r)).map(q=>[q[0]*r,q[1]]); p.jumps=p.jumps.filter(j=>Number.isInteger(j[0]*r)&&Number.isInteger(j[1]*r)).map(j=>[j[0]*r,j[1]*r]); p.sub=d; p.quiz=null; p.hl=null; p.rev=p.rev.filter(k=>Number.isInteger(k*r)).map(k=>k*r); if(d===10&&p.fmt==='int') p.fmt='dec'; if(d>1&&d!==10&&p.fmt==='int') p.fmt='frac'; }),p.sub===d?'active':'')))),
       grp('刻度數字', fmtRow, chk('每一小格都標數字（放大時顯示）',p.showAll,upd(v=>p.showAll=v))),
+      grp('藏起刻度數字', el('div',{class:'row'},...[['none','不藏'],['some','只留前兩個'],['all','全部藏起來']].map(([v,t])=>btn(t,upd(()=>{ p.mask=v; p.rev=[]; }),p.mask===v?'active':''))),
+        p.mask!=='none'?el('div',{class:'row',style:'margin-top:6px'},btn('全部打開',upd(()=>{ const a=[]; for(let k=p.min*p.sub;k<=p.max*p.sub;k+=p.sub) a.push(k); p.rev=a; })),btn('再全部藏起來',upd(()=>p.rev=[]))):null,
+        el('p',{class:'note',text:'藏起來的數字會變成「？」，讓學生先想，再點「？」打開。'})),
+      quizG, jumpG,
+      grp('放大鏡（看下一位小數）', el('div',{class:'row'},btn('🔍 點一小格放大',()=>{ nlMagPick=o.id; toast('在數線上點要放大的那一小格'); },'primary'),p.hl!=null?btn('取消黃色標示',upd(()=>p.hl=null)):null),
+        el('p',{class:'note',text:'按下後在數線上點一格，下面會多一條把這一格分成 10 小格的數線（例：0.3～0.4 放大後看到 0.31、0.32…）。數線要不細分或分成 10 等分才能放大。'})),
+      grp('雙數線對照', el('div',{class:'row'},...[['none','不要'],['dec','分數對小數'],['frac','等值分數／比大小'],['unit','單位對照']].map(([v,t])=>btn(t,upd(()=>{ p.dual=v; if(v==='frac'&&st!==1) toast('等值分數要用「每一大格代表 1」的數線'); }),p.dual===v?'active':''))),
+        p.dual==='frac'?el('div',{class:'row',style:'margin-top:6px'},'下面一條每 1 分成',...[2,3,4,5,6,8,10,12].map(d=>btn(String(d),upd(()=>p.sub2=d),p.sub2===d?'active':''))):null,
+        p.dual==='unit'?el('div',{class:'row',style:'margin-top:6px'},...U.map((u,i)=>btn(`${u[0]}／${u[1]}`,upd(()=>p.unit=i),p.unit===i?'active':''))):null,
+        el('p',{class:'note',text:p.dual==='frac'?'上下兩條對齊；綠色虛線表示兩個分數一樣大（等值分數），也可以看哪個分數比較大。':p.dual==='unit'?'上面是大單位，下面是小單位，同一個位置表示一樣長（或一樣重、一樣多）。':'下面再畫一條數線，對照同一個位置的分數和小數、或不同的單位。'})),
       grp('標點', el('p',{class:'note',text:'在數線上點一下就會標一個點，再點一次拿掉。'}), btn('清除所有點',upd(()=>p.points=[]))),
-      grp('跳躍箭頭（加法、減法、倍數）', el('div',{class:'row'},'從',inA,'每次',inN,'跳',inC,'次'),
+      grp('自己畫跳躍箭頭', el('div',{class:'row'},'從',inA,'每次',inN,'跳',inC,'次'),
         el('div',{class:'row',style:'margin-top:6px'},btn('畫跳躍',upd(()=>{ const a=Math.round(+inA.value/st*p.sub), n=Math.round(+inN.value/st*p.sub), c=Math.max(1,Math.min(20,+inC.value|0));
-          if(!isFinite(a)||!isFinite(n)||!n){ toast('請輸入數線上的數（要對齊刻度）'); return; } let s=a; for(let i=0;i<c;i++){ const e=s+n; if(e<p.min*p.sub||e>p.max*p.sub) break; p.jumps.push([s,e]); s=e; } }),'primary'), btn('清除跳躍',upd(()=>p.jumps=[])))),
+          if(!isFinite(a)||!isFinite(n)||!n){ toast('請輸入數線上的數（要對齊刻度）'); return; } p.eq=''; p.jn=-1; p.quiz=null; let s=a; for(let i=0;i<c;i++){ const e=s+n; if(e<p.min*p.sub||e>p.max*p.sub) break; p.jumps.push([s,e]); s=e; } }),'primary'), btn('清除跳躍',upd(()=>{ p.jumps=[]; p.eq=''; p.jn=-1; })))),
       grp('顏色', swatches(SHAPE_COLORS.map(c=>[shade(c[0],-0.25),c[1]]),p.color,upd(c=>p.color=c))),
       commonOps()); } };
 
@@ -4514,7 +4615,13 @@ function nlCard(){ const m=(o)=>()=>C.EXT.numline.make(0,0,o);
       tile(m({min:0,max:10,sub:1,step:1000,unitPx:70}),'0～10000（每格 1000）',{h:30,maxW:150}), tile(m({min:0,max:10,sub:5,step:10,unitPx:80}),'0～100（每 2 一小格）',{h:30,maxW:150})),
     el('p',{text:'小數數線：'}),
     tiles(tile(m({min:0,max:10,sub:1,step:0.1,unitPx:70,fmt:'dec'}),'0～1（每格 0.1）',{h:30,maxW:150}), tile(m({min:0,max:10,sub:1,step:0.01,unitPx:70,fmt:'dec'}),'0～0.1（每格 0.01）',{h:30,maxW:150}),
-      tile(m({min:0,max:3,sub:10,step:0.1,unitPx:300,fmt:'dec'}),'0～0.3 看到 0.01',{h:30,maxW:150}), tile(m({min:20,max:30,sub:1,step:0.1,unitPx:70,fmt:'dec'}),'2～3（每格 0.1）',{h:30,maxW:150}))]; }
+      tile(m({min:0,max:3,sub:10,step:0.1,unitPx:300,fmt:'dec'}),'0～0.3 看到 0.01',{h:30,maxW:150}), tile(m({min:20,max:30,sub:1,step:0.1,unitPx:70,fmt:'dec'}),'2～3（每格 0.1）',{h:30,maxW:150})),
+    el('p',{text:'雙數線對照：'}),
+    tiles(tile(m({min:0,max:1,sub:4,unitPx:520,fmt:'frac',dual:'dec'}),'分數對小數（四分之幾）',{h:30,maxW:150}), tile(m({min:0,max:1,sub:10,unitPx:600,fmt:'frac',dual:'dec'}),'十分之幾對 0.1',{h:30,maxW:150}),
+      tile(m({min:0,max:1,sub:2,unitPx:560,fmt:'frac',dual:'frac',sub2:4}),'等值分數（1/2＝2/4）',{h:30,maxW:150}), tile(m({min:0,max:3,sub:10,unitPx:240,fmt:'dec',dual:'unit',unit:0}),'公尺對公分',{h:30,maxW:150})),
+    el('p',{text:'出題練習：'}),
+    tiles(tile(m({min:0,max:2,sub:4,unitPx:260,fmt:'frac',quiz:{t:'read',k:3,ans:null,show:false,res:'',inp:'',n:1,ok:0}}),'讀出箭頭的分數',{h:30,maxW:150}), tile(m({min:0,max:1,sub:10,unitPx:600,fmt:'dec',quiz:{t:'place',k:7,ans:null,show:false,res:'',inp:'',n:1,ok:0}}),'把小數放到數線上',{h:30,maxW:150}),
+      tile(m({min:0,max:10,sub:1,step:100,unitPx:70,mask:'some'}),'藏起刻度猜一猜',{h:30,maxW:150}))]; }
 function g100Card(){ return [tiles(tile(()=>C.EXT.grid100.make(0,0),'百格板',{h:60,maxW:60}))]; }
 function cardsCard(){ const row=(list,gap)=>{ let x=0; return list.map(o=>{ o.x=x; x+=C.EXT.card.size(o.props).w+(gap||14); return o; }); };
   return [el('p',{text:'整組加入：'}), tiles(tile(()=>row([0,1,2,3,4,5,6,7,8,9].map(v=>C.EXT.card.make(0,0,'num',v,0))),'數字卡 0～9',{h:30,maxW:150}),
@@ -4524,7 +4631,7 @@ function cardsCard(){ const row=(list,gap)=>{ let x=0; return list.map(o=>{ o.x=
 function areaCard(){ return [tiles(...[['rect','長方形'],['para','平行四邊形'],['tri','三角形'],['trap','梯形']].map(([k,t])=>tile(()=>C.EXT.areafig.make(0,0,k),t,{h:36,maxW:70})))]; }
 TOOLS.push(
   {cat:'數與計算', id:'cards', name:'數字卡／點數卡／乘法卡', g:[1,4], kw:'數字卡 點數卡 十格框 乘法 九九乘法 翻牌 卡片 洗牌', desc:'點一下卡片翻面；可整組加入、全部翻面、洗牌。', build:cardsCard},
-  {cat:'分數小數', also:['數與計算'], id:'numline', name:'數線', g:[1,6], kw:'數線 整數數線 小數數線 大數 分數 小數 帶分數 負數 跳躍 加法 減法 倍數 刻度 0.1 0.01', desc:'整數、大數（每格 10、100、1000）、分數與小數（0.1、0.01）數線；點一下標點，畫跳躍箭頭表示加減與倍數。', build:nlCard},
+  {cat:'分數小數', also:['數與計算'], id:'numline', name:'數線', g:[1,6], kw:'數線 整數數線 小數數線 大數 分數 小數 帶分數 負數 跳躍 加法 減法 乘法 除法 倍數 刻度 0.1 0.01 出題 放大 雙數線 等值分數 比大小 公尺 公分', desc:'整數、大數、分數與小數數線；跳躍計算動畫（加減乘除）、出題練習、藏起刻度、放大鏡看下一位小數、雙數線對照（分數對小數、等值分數、公尺對公分）。', build:nlCard},
   {cat:'分數小數', id:'grid100', name:'百格板（小數、百分率）', g:[4,6], kw:'百格板 小數 百分位 百分率 百分比 0.01', desc:'點格子塗色，下方顯示小數、分數或百分率。', build:g100Card},
   {cat:'平面幾何', id:'areafig', name:'面積：底與高', g:[4,6], kw:'面積 底 高 長方形 三角形 平行四邊形 梯形 公式 平方公分', desc:'拖曳圓點改底和高，自動標示底、高與面積公式。', build:areaCard},
   {cat:'測量工具', id:'protractor', name:'量角器與三角板', g:[4,6], kw:'量角器 角度 量角 畫角 三角板 30 45 60 90 度', desc:'量角器有內外兩圈刻度與可拖曳的紅色指針；三角板附公分刻度，可自由旋轉。', build:protCard},
