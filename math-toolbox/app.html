@@ -648,6 +648,8 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
       <li><b>數線</b>：「跳躍計算」選＋－×÷、輸入兩個數按「▶ 跳給我看」會一跳一跳演示並寫出算式；「出題練習」可讀箭頭或把數點到數線上；「藏起刻度數字」把數字變成「？」，點了才打開；「放大鏡」點一小格會多一條分成 10 小格的數線；「雙數線對照」可看分數對小數、等值分數、公尺對公分等單位。</li>
       <li><b>距離與小數</b>：「公里公尺數線」拖小人看 1.35 公里＝1350 公尺，下方位值表說明每一位；「路線圖」可改地點和距離，點距離標籤換公里／公尺，算全程、相差、來回；「跑道」看幾圈是幾公里；「換算練習」隨機出題。</li>
       <li><b>分數小數換算</b>：「換算機」輸入 3/4 或 0.75 一步一步看擴分、約分；「三種圖同步」百格板、分數條、數線一起變；「配對卡遊戲」翻兩張找一樣大的分數和小數；「換算出題」可對答案、看步驟。</li>
+      <li><b>有餘數的除法</b>：選情境（坐車、坐船、放書是進一；裝蛋、裝麵包、剪緞帶是捨去），輸入總數和每份，圖會分組並標出剩下的；同樣的數字切換情境，比較「多開一台」和「剩下不能賣」。</li>
+      <li><b>電線桿與間隔</b>：設定全長和間隔，選頭尾都立、一端、頭尾都不立或圍成一圈，紅色數字是第幾支、藍色是第幾個間隔；選「來回走幾趟」並按「走走看」，算出一共走多遠。</li>
       <li><b>高年級新教具</b>：因數與倍數（因數樹、短除法、百數表）、概數、速率（兩台車比賽、速率三角形）、比例尺與縮放圖、比與正比、百分率與折扣、天平與未知數、柱體體積與表面積、圓周長（滾一圈）、四則運算順序（一步一步），以及分組計分板。每個都在右邊屬性欄選模式、改數字。</li>
       <li><b>多選</b>：按下方「多選」後，用手指一個一個點物件就能一起選；再按一次結束。也可按住 Shift 或 Ctrl 點選。</li>
       <li><b>上下左右捲軸</b>：畫布右邊和下面有捲軸，拖曳就能移到想看的位置。</li>
@@ -2164,6 +2166,34 @@ EXT.oporder={ norot:true,
   make:(x,y,o)=>base('oporder',x,y,Object.assign({ex:'36 ÷ (4 + 5) × 2 - 3',step:99},o||{})),
   size:p=>{ const S=opSteps(p.ex); return {w:Math.max(760,(opStr(opTok(p.ex)||[]).length*26)+140), h:200+((S.steps||[]).length)*96}; },
   clean:p=>({ex:typeof p.ex==='string'?p.ex.slice(0,60):'36 ÷ (4 + 5) × 2 - 3', step:int(p.step,0,99)?p.step:99}) };
+/* ===== 電線桿與間隔 ===== */
+function poleCalc(p){ const k=Math.round(p.L/p.gap), n=p.ends==='both'?k+1:p.ends==='none'?k-1:k, walk=p.ends==='both'||p.ends==='circle'?p.L:p.ends==='one'?p.L-p.gap:p.L-2*p.gap; return {k,n,walk:Math.max(0,walk),tot:Math.max(0,walk)*p.trips}; }
+EXT.poles={ norot:true,
+  make:(x,y,o)=>base('poles',x,y,Object.assign({L:100,gap:10,ends:'both',trips:2,icon:'pole',step:99},o||{})),
+  size:p=>({w:1000,h:p.ends==='circle'?600:520}),
+  clean:p=>{ const gap=int(p.gap,1,100)?p.gap:10; let L=int(p.L,1,5000)?p.L:100; if(L%gap) L=gap*Math.max(1,Math.round(L/gap)); if(L/gap>200) L=gap*200; if(L/gap<2) L=gap*2;
+    return {L,gap,ends:['both','one','none','circle'].includes(p.ends)?p.ends:'both', trips:int(p.trips,1,6)?p.trips:2, icon:['pole','tree','flag','lamp','cone'].includes(p.icon)?p.icon:'pole', step:int(p.step,0,99)?p.step:99}; } };
+/* ===== 有餘數的除法應用（進一、捨去） ===== */
+const DR_SC={
+  car:{it:'人',u:'人',per:'每台車坐',g:'台',gn:'台車',up:1,ic:'person',q:'至少需要幾台車？',why:'也要坐車'},
+  bus:{it:'位學生去校外教學',u:'人',per:'每輛遊覽車坐',g:'輛',gn:'輛遊覽車',up:1,ic:'person',q:'至少要租幾輛遊覽車？',why:'也要坐車'},
+  boat:{it:'人',u:'人',per:'每艘船坐',g:'艘',gn:'艘船',up:1,ic:'person',q:'至少需要幾艘船？',why:'也要坐船'},
+  elev:{it:'人要上樓',u:'人',per:'電梯每次載',g:'次',gn:'次',up:1,ic:'person',q:'電梯至少要載幾次？',why:'也要搭電梯'},
+  tent:{it:'人露營',u:'人',per:'每頂帳篷睡',g:'頂',gn:'頂帳篷',up:1,ic:'person',q:'至少要搭幾頂帳篷？',why:'也要睡帳篷'},
+  seat:{it:'人看表演',u:'人',per:'每排坐',g:'排',gn:'排椅子',up:1,ic:'person',q:'至少要排幾排椅子？',why:'也要有座位'},
+  shelf:{it:'本書',u:'本',per:'每層放',g:'層',gn:'層書櫃',up:1,ic:'book',q:'至少要用幾層書櫃？',why:'也要放進書櫃'},
+  carton:{it:'本書要搬',u:'本',per:'每箱裝',g:'箱',gn:'箱',up:1,ic:'book',q:'至少要用幾個箱子？',why:'也要裝箱搬走'},
+  box:{it:'顆蛋',u:'顆',per:'每盒裝',g:'盒',gn:'盒',up:0,ic:'egg',q:'最多可以裝滿幾盒來賣？',why:'不夠一盒'},
+  bag:{it:'個麵包',u:'個',per:'每袋裝',g:'袋',gn:'袋',up:0,ic:'egg',q:'最多可以裝滿幾袋？',why:'不夠一袋'},
+  flower:{it:'朵花',u:'朵',per:'每束綁',g:'束',gn:'束花',up:0,ic:'flower',q:'最多可以綁成幾束？',why:'不夠一束'},
+  money:{it:'元',u:'元',per:'每枝筆',g:'枝',gn:'枝筆',up:0,ic:'coin',q:'最多可以買幾枝筆？',why:'錢不夠再買一枝'},
+  rope:{it:'公分的緞帶',u:'公分',per:'每段',g:'段',gn:'段',up:0,ic:'bar',q:'最多可以剪成幾段？',why:'不夠一段'},
+  cloth:{it:'公尺的布',u:'公尺',per:'每件衣服用',g:'件',gn:'件衣服',up:0,ic:'bar',q:'最多可以做幾件衣服？',why:'不夠做一件'}};
+function drCalc(p){ const q=Math.floor(p.N/p.k), r=p.N%p.k, up=!!DR_SC[p.sc].up; return {q,r,up,ans:up?(r?q+1:q):q}; }
+EXT.divrem={ norot:true,
+  make:(x,y,o)=>base('divrem',x,y,Object.assign({sc:'car',N:38,k:6,step:99,hide:false},o||{})),
+  size:p=>{ const R=drCalc(p), g=R.q+(R.r?1:0), cols=Math.min(p.k,6), cw=cols*24+30, per=Math.max(1,Math.floor(920/(cw+14))), rows=DR_SC[p.sc].ic==='bar'?1:Math.ceil(g/per), ch=Math.ceil(p.k/cols)*24+62; return {w:980,h:Math.max(420,110+rows*(ch+14)+190)}; },
+  clean:p=>{ const k=int(p.k,2,20)?p.k:6; let N=int(p.N,1,200)?p.N:38; if(N/k>40) N=k*40; return {sc:DR_SC[p.sc]?p.sc:'car', N, k, step:int(p.step,0,99)?p.step:99, hide:!!p.hide}; } };
 EXT.mask={ norot:true, top:true,
   make:(x,y)=>base('mask',x,y,{w:280,h:120, color:'#FDE68A', label:'想一想', open:false}),
   size:p=>({w:p.w,h:p.h}),
@@ -2338,7 +2368,7 @@ for(const k of ['tenframe','scale']){ TYPES.push(k); if(EXT[k].norot) NOROT.push
   const os=EXT.card.size; EXT.card.size=p=>p.kind==='sym'?{w:90,h:100}:p.kind==='frac'||p.kind==='dec'?{w:100,h:120}:os(p); }
 const SYMS=['＋','－','×','÷','＝','＞','＜','（','）'];
 
-G.MTCore = {primeFactors, factorPairs, shortDiv, roundNum, ROUND_PLACES, SCALE_LIST, RESIZE_SHAPES, prismCalc, SCORE_COLORS, opTok, opSteps, opStr, opNum, dStr, distRoute, distQuizText, FD_POOL, fdDec, fdParse, fdSteps, fdDeck, NOSCALE, niceMax, tapeSegs, vcSolve, STAIR_FAM, stairChain, SYM_SHAPES, SYM_CIRCLES, symAxes, SYM_DRAW, symDrawCells, symMirror, symCheck, SYM_PARTS, symQuiz, cmLayout, cmWrap, CQ, cmpdSolve, cqText, cqSingle, cqSplit, tod, US_FAM, decShift, elapsedSec, crossDay, LEN_UNITS, lenText, lenFull, unitCount, voxelLayers, NL_STEPS, nlVal, nlNum, joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
+G.MTCore = {DR_SC, drCalc, poleCalc, primeFactors, factorPairs, shortDiv, roundNum, ROUND_PLACES, SCALE_LIST, RESIZE_SHAPES, prismCalc, SCORE_COLORS, opTok, opSteps, opStr, opNum, dStr, distRoute, distQuizText, FD_POOL, fdDec, fdParse, fdSteps, fdDeck, NOSCALE, niceMax, tapeSegs, vcSolve, STAIR_FAM, stairChain, SYM_SHAPES, SYM_CIRCLES, symAxes, SYM_DRAW, symDrawCells, symMirror, symCheck, SYM_PARTS, symQuiz, cmLayout, cmWrap, CQ, cmpdSolve, cqText, cqSingle, cqSplit, tod, US_FAM, decShift, elapsedSec, crossDay, LEN_UNITS, lenText, lenFull, unitCount, voxelLayers, NL_STEPS, nlVal, nlNum, joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
   makeCubes, makeFBar, makeFPiece, makeFCircle, makeText, localSize, bounds, rotate90, segInfo, trySnapMerge, splitAt, chunk,
   validateScene, serializeScene, TRAY_W, TRAY_H, TRAY_HEAD, makeTray, trayItems, trayNew, BREAK_TO, BREAK_MIX, breakPlan, planText, breakDefault, rotateBy, NOROT, newell, v3, SOLIDS, makeSolid, solidFaces, solidCenter, solidCounts, solidEdges, solidMeasure, solidModel,
   PX, fmtNum, isSq, lenText, fmtDeg, isHalfExact, makeRod, B10U, B10D, makeB10, b10Total, breakB10, composeB10,
@@ -5002,6 +5032,101 @@ function prismCard(){ const M=o=>()=>C.EXT.prism.make(0,0,o); return [tiles(tile
 function circumCard(){ return [tiles(tile(()=>C.EXT.circum.make(0,0,{d:3}),'圓滾一圈',{h:40,maxW:110}),tile(()=>C.EXT.circum.make(0,0,{d:2}),'直徑 2 公分',{h:40,maxW:110}))]; }
 function scoreCard(){ return [tiles(tile(()=>C.EXT.score.make(0,0,{}),'4 組計分板',{h:46,maxW:100}),tile(()=>C.EXT.score.make(0,0,{teams:['紅隊','藍隊'],pts:[0,0]}),'2 隊對抗',{h:46,maxW:100}),tile(()=>C.EXT.score.make(0,0,{teams:['第一組','第二組','第三組','第四組','第五組','第六組'],pts:[0,0,0,0,0,0]}),'6 組',{h:46,maxW:100}))]; }
 function oporderCard(){ const M=o=>()=>C.EXT.oporder.make(0,0,o); return [tiles(tile(M({ex:'2+3×4',step:0}),'先乘除後加減',{h:40,maxW:110}),tile(M({ex:'(2+3)×4',step:0}),'先算括號',{h:40,maxW:110}),tile(M({ex:'36÷(4+5)×2-3',step:0}),'綜合練習',{h:40,maxW:110}))]; }
+/* ===== 電線桿與間隔 ===== */
+let poleRun={};
+function polePlay(o){ const id=o.id, t0=performance.now(), dur=Math.min(9000,1800*o.props.trips); const f=now=>{ const k=Math.min(1,(now-t0)/dur); poleRun[id]=k; requestRender(); if(k<1) requestAnimationFrame(f); else setTimeout(()=>{ delete poleRun[id]; requestRender(); },1200); }; requestAnimationFrame(f); }
+function poleIcon(g,x,y,kind,num){ if(kind==='tree'){ se('rect',{x:x-4,y:y-26,width:8,height:26,fill:'#92400E','pointer-events':'none'},g); se('circle',{cx:x,cy:y-40,r:17,fill:'#22C55E',stroke:'#15803D','stroke-width':2,'pointer-events':'none'},g); }
+  else if(kind==='flag'){ se('line',{x1:x,y1:y,x2:x,y2:y-60,stroke:'#475569','stroke-width':3,'pointer-events':'none'},g); se('path',{d:`M${x} ${y-60}l26 9l-26 9Z`,fill:'#EF4444','pointer-events':'none'},g); }
+  else if(kind==='lamp'){ se('line',{x1:x,y1:y,x2:x,y2:y-66,stroke:'#475569','stroke-width':5,'pointer-events':'none'},g); se('path',{d:`M${x} ${y-66}q14 0 16 10`,fill:'none',stroke:'#475569','stroke-width':4,'pointer-events':'none'},g); se('circle',{cx:x+16,cy:y-54,r:7,fill:'#FDE047',stroke:'#CA8A04','stroke-width':2,'pointer-events':'none'},g); }
+  else if(kind==='cone'){ se('path',{d:`M${x-14} ${y}L${x} ${y-36}L${x+14} ${y}Z`,fill:'#F97316',stroke:'#C2410C','stroke-width':2,'pointer-events':'none'},g); se('line',{x1:x-8,y1:y-14,x2:x+8,y2:y-14,stroke:'#FFFFFF','stroke-width':4,'pointer-events':'none'},g); }
+  else { se('line',{x1:x,y1:y,x2:x,y2:y-70,stroke:'#78350F','stroke-width':6,'stroke-linecap':'round','pointer-events':'none'},g); se('line',{x1:x-16,y1:y-60,x2:x+16,y2:y-60,stroke:'#78350F','stroke-width':4,'pointer-events':'none'},g); }
+  if(num!=null) TX(g,x,y+26,String(num),15,'#B91C1C',{'text-anchor':'middle'}); }
+XR.poles={
+  draw(o,g){ const p=o.props, Z=C.EXT.poles.size(p), R=C.poleCalc(p), nm={pole:'電線桿',tree:'樹',flag:'旗子',lamp:'路燈',cone:'角錐'}[p.icon], q={pole:'支',tree:'棵',flag:'面',lamp:'盞',cone:'個'}[p.icon]; bgBox(g,Z);
+    const head={both:`長 ${p.L} 公尺的路，每 ${p.gap} 公尺立一${q}${nm}，頭尾都要立`,one:`長 ${p.L} 公尺的路，每 ${p.gap} 公尺立一${q}${nm}，只有一端要立`,none:`長 ${p.L} 公尺的路，每 ${p.gap} 公尺立一${q}${nm}，頭尾都不立`,circle:`周長 ${p.L} 公尺的圓形水池，每 ${p.gap} 公尺立一${q}${nm}`}[p.ends];
+    TX(g,24,40,head,21,'#334155');
+    if(p.ends==='circle'){ const cx=300, cy=290, r=170; se('circle',{cx,cy,r:r-24,fill:'#BFDBFE','pointer-events':'none'},g); se('circle',{cx,cy,r,fill:'none',stroke:'#94A3B8','stroke-width':10,'pointer-events':'none'},g);
+      const show=Math.min(R.k,40); for(let i=0;i<show;i++){ const a=-Math.PI/2+i/R.k*2*Math.PI, x=cx+r*Math.cos(a), y=cy+r*Math.sin(a), am=-Math.PI/2+(i+0.5)/R.k*2*Math.PI; se('circle',{cx:x,cy:y,r:8,fill:'#78350F','pointer-events':'none'},g);
+        if(R.k<=24){ TX(g,cx+(r+26)*Math.cos(a),cy+(r+26)*Math.sin(a)+5,String(i+1),14,'#B91C1C',{'text-anchor':'middle'}); TX(g,cx+(r-40)*Math.cos(am),cy+(r-40)*Math.sin(am)+5,String(i+1),12,'#2563EB',{'text-anchor':'middle'}); } }
+      if(R.k>40) TX(g,cx,cy+6,'（太多了，只畫一部分）',15,'#475569',{'text-anchor':'middle'});
+      const L=[`間隔數 ＝ ${p.L} ÷ ${p.gap} ＝ ${R.k}（個）`,`圍成一圈，頭尾接在一起，`,`${nm}數 ＝ 間隔數 ＝ ${R.k} ${q}`];
+      L.slice(0,Math.min(3,p.step+(p.step>=2?1:0))).forEach((t,i)=>TX(g,520,140+i*46,t,22,i?'#15803D':'#1E3A8A')); TX(g,520,300,'紅色數字：第幾'+q+'；藍色數字：第幾個間隔',16,'#64748B'); return; }
+    const X0=70, W=860, Y=200, many=R.k>20, xs=[]; let cells;
+    if(!many){ cells=[...Array(R.k+1).keys()].map(i=>[i,X0+i/R.k*W]); }
+    else { const left=[0,1,2,3,4,5], right=[R.k-2,R.k-1,R.k]; cells=[...left.map((i,j)=>[i,X0+j*W/10]),...right.map((i,j)=>[i,X0+(7+j)*W/10+W/10*0.9])]; }
+    se('rect',{x:X0-30,y:Y,width:W+60,height:16,rx:4,fill:'#CBD5E1','pointer-events':'none'},g);
+    if(many){ TX(g,X0+6.4*W/10,Y-12,'……',30,'#64748B',{'text-anchor':'middle'}); }
+    const has=i=>p.ends==='both'||(p.ends==='one'?i<R.k:i>0&&i<R.k); let num=0;
+    for(const [i,x] of cells){ se('line',{x1:x,y1:Y+16,x2:x,y2:Y+30,stroke:'#334155','stroke-width':2,'pointer-events':'none'},g); if(has(i)){ num=p.ends==='none'?i:i+1; poleIcon(g,x,Y,p.icon,num); } }
+    for(let j=0;j<cells.length-1;j++){ const [i1,xa]=cells[j], [i2,xb]=cells[j+1]; if(i2-i1!==1) continue; TX(g,(xa+xb)/2,Y+50,String(i1+1),13,'#2563EB',{'text-anchor':'middle'}); if(R.k<=12) TX(g,(xa+xb)/2,Y+70,`${p.gap} 公尺`,12,'#64748B',{'text-anchor':'middle'}); }
+    se('path',{d:`M${X0} ${Y+86}V${Y+96}H${X0+W}V${Y+86}`,fill:'none',stroke:'#0F172A','stroke-width':2,'pointer-events':'none'},g); TX(g,X0+W/2,Y+118,`全長 ${p.L} 公尺`,16,'#0F172A',{'text-anchor':'middle'});
+    const fi=p.ends==='none'?1:0, la=p.ends==='one'?R.k-1:p.ends==='none'?R.k-1:R.k, xOf=i=>{ const c=cells.find(q2=>q2[0]===i); if(c) return c[1]; return X0+i/R.k*W; }, xf=xOf(fi), xl=xOf(la);
+    for(let t=0;t<p.trips;t++){ const yy=Y-86-t*14, a=t%2?xl:xf, b=t%2?xf:xl; se('line',{x1:a,y1:yy,x2:b,y2:yy,stroke:'#F97316','stroke-width':3,'pointer-events':'none'},g); se('path',{d:`M${b} ${yy}l${a<b?-10:10} -6v12Z`,fill:'#F97316','pointer-events':'none'},g); }
+    TX(g,xf-8,Y-86-p.trips*14-8,`走 ${p.trips} 趟`,15,'#C2410C');
+    const run=poleRun[o.id]; if(run!=null){ const tt=run*p.trips, t=Math.min(p.trips-1,Math.floor(tt)), f=tt-t, a=t%2?xl:xf, b=t%2?xf:xl, x=a+(b-a)*(run>=1?1:f); se('circle',{cx:x,cy:Y-86-t*14,r:9,fill:'#2563EB',stroke:'#FFFFFF','stroke-width':2,'pointer-events':'none'},g); }
+    const rule={both:`頭尾都立：${nm}數 ＝ 間隔數 ＋ 1 ＝ ${R.k} ＋ 1 ＝ ${R.n} ${q}`,one:`一端立：${nm}數 ＝ 間隔數 ＝ ${R.n} ${q}`,none:`頭尾都不立：${nm}數 ＝ 間隔數 － 1 ＝ ${R.k} － 1 ＝ ${R.n} ${q}`}[p.ends];
+    const walkTxt=p.ends==='both'?`從第 1 ${q}走到最後一${q}：${p.L} 公尺`:p.ends==='one'?`從第 1 ${q}走到最後一${q}：${R.k-1} 個間隔 ＝ ${R.walk} 公尺`:`從第 1 ${q}走到最後一${q}：${R.k-2} 個間隔 ＝ ${R.walk} 公尺`;
+    const L=[`間隔數 ＝ ${p.L} ÷ ${p.gap} ＝ ${R.k}（個）`,rule,walkTxt,`來回走 ${p.trips} 趟：${R.walk} × ${p.trips} ＝ ${R.tot} 公尺${p.trips%2===0?`（就是來回 ${p.trips/2} 次）`:''}`];
+    const n=Math.min(L.length,p.step); L.slice(0,n).forEach((t,i)=>TX(g,24,370+i*38,t,21,i===1?'#15803D':i===3?'#C2410C':'#1E3A8A')); if(n<L.length) TX(g,24,370+n*38,'按「下一步」看下一行',15,'#94A3B8'); },
+  tap(o,key){ return false; },
+  panel(o,box){ const p=o.props, setLG=(L,gap)=>upd(()=>{ if(!(gap>=1&&gap<=100)||!(L>=1&&L<=5000)){ toast('長度 1～5000、間隔 1～100 公尺'); return; } if(L%gap){ toast(`全長要是 ${gap} 的倍數`); return; } if(L/gap<2||L/gap>200){ toast('間隔數要在 2～200 個之間'); return; } p.L=L; p.gap=gap; p.step=0; });
+    const inL=numIn(p.L,()=>{},90), inG=numIn(p.gap,()=>{},70);
+    const pre=(L,gap,ends,icon,trips)=>upd(()=>{ p.L=L; p.gap=gap; p.ends=ends; p.icon=icon; p.trips=trips; p.step=0; });
+    boxAdd(box,el('h2',{text:'電線桿與間隔'}),
+      grp('類題',btn('🎲 隨機出一題',upd(()=>{ const ends=['both','one','none','circle','both','none'][Math.floor(Math.random()*6)], gap=[2,4,5,6,8,10,12,15,20,25][Math.floor(Math.random()*10)], k=4+Math.floor(Math.random()*(gap<=5?16:12)); p.ends=ends; p.gap=gap; p.L=gap*k; p.icon=['pole','tree','flag','lamp','cone'][Math.floor(Math.random()*5)]; p.trips=[1,2,2,3,4][Math.floor(Math.random()*5)]; p.step=0; }),'primary'),
+        el('div',{class:'row',style:'margin-top:6px'},btn('路燈：120 公尺每 10 公尺',pre(120,10,'both','lamp',1)),btn('步道種樹：60 公尺每 5 公尺，頭尾不種',pre(60,5,'none','tree',1)),btn('圓形花圃 48 公尺每 4 公尺插旗',pre(48,4,'circle','flag',1)),
+          btn('圍牆 90 公尺每 9 公尺，只立一端',pre(90,9,'one','pole',1)),btn('跑道 200 公尺每 20 公尺插旗，來回跑（2 趟）',pre(200,20,'both','flag',2)),btn('操場 400 公尺每 50 公尺放角錐，來回 2 次（4 趟）',pre(400,50,'both','cone',4)),btn('一邊 36 公尺每 3 公尺種樹，走 3 趟',pre(36,3,'both','tree',3))),
+        el('p',{class:'note',text:'隨機出題時答案先藏起來，按「下一步」一行一行顯示。'})),
+      grp('長度和間隔',el('div',{class:'row'},'全長',inL,'公尺，每',inG,'公尺',btn('設定',()=>setLG(+inL.value,+inG.value)())),
+        el('div',{class:'row',style:'margin-top:6px'},...[[100,10],[60,5],[200,20],[120,4],[500,25],[1000,50]].map(([L,gp])=>btn(`${L}÷${gp}`,setLG(L,gp))))),
+      grp('怎麼立',el('div',{class:'row'},...[['both','頭尾都立'],['one','只有一端'],['none','頭尾都不立'],['circle','圍成一圈']].map(([v,t])=>btn(t,upd(()=>{ p.ends=v; p.step=0; }),p.ends===v?'active':'')))),
+      p.ends!=='circle'?grp('來回走幾趟',el('div',{class:'row'},...[1,2,3,4,6].map(v=>btn(v+' 趟',upd(()=>p.trips=v),p.trips===v?'active':''))),el('div',{class:'row',style:'margin-top:6px'},btn('▶ 走走看',()=>polePlay(o),'primary')),el('p',{class:'note',text:'1 趟是從第一支走到最後一支；去再回來就是 2 趟（來回 1 次）。'})):null,
+      grp('一步一步',stepRow3(p,p.ends==='circle'?2:4)),
+      grp('圖示',el('div',{class:'row'},...[['pole','電線桿'],['tree','樹'],['flag','旗子'],['lamp','路燈'],['cone','角錐']].map(([v,t])=>btn(t,upd(()=>p.icon=v),p.icon===v?'active':'')))),
+      commonOps()); } };
+function polesCard(){ const M=o=>()=>C.EXT.poles.make(0,0,o); return [tiles(tile(M({}),'頭尾都立',{h:40,maxW:110}),tile(M({ends:'none',L:60,gap:5}),'頭尾都不立',{h:40,maxW:110}),tile(M({ends:'one',icon:'tree'}),'一端種樹',{h:40,maxW:110}),tile(M({ends:'circle',L:120,gap:10,icon:'tree'}),'圍成一圈',{h:40,maxW:110}),tile(M({L:200,gap:20,trips:4,step:99}),'來回走兩趟',{h:40,maxW:110}))]; }
+/* ===== 有餘數的除法應用 ===== */
+function drRandom(p){ const keys=Object.keys(C.DR_SC); let sc; do{ sc=keys[Math.floor(Math.random()*keys.length)]; } while(sc===p.sc&&keys.length>1);
+  const bar=C.DR_SC[sc].ic==='bar'; let k,N; for(let t=0;t<50;t++){ k=bar?[12,15,20,25,30,35][Math.floor(Math.random()*6)]:3+Math.floor(Math.random()*(sc==='money'?13:8)); N=k*(2+Math.floor(Math.random()*(bar?6:7)))+1+Math.floor(Math.random()*(k-1)); if(N<=200&&N/k<=40) break; }
+  if(sc==='cloth'){ k=[2,3,4][Math.floor(Math.random()*3)]; N=k*(3+Math.floor(Math.random()*8))+1+Math.floor(Math.random()*(k-1)); }
+  p.sc=sc; p.N=N; p.k=k; p.step=0; }
+XR.divrem={
+  draw(o,g){ const p=o.props, Z=C.EXT.divrem.size(p), S=C.DR_SC[p.sc], R=C.drCalc(p); bgBox(g,Z);
+    TX(g,24,40,p.sc==='money'?`有 ${p.N} 元，${S.per} ${p.k} 元，${S.q}`:`有 ${p.N} ${S.it}，${S.per} ${p.k} ${S.u}，${S.q}`,22,'#334155');
+    const Y0=80; let yy;
+    if(S.ic==='bar'){ const W=900, X0=40, u=W/p.N; for(let i=0;i<R.q;i++){ const x=X0+i*p.k*u; se('rect',{x,y:Y0+40,width:p.k*u-2,height:26,rx:4,fill:p.sc==='cloth'?'#A78BFA':'#F472B6','pointer-events':'none'},g); TX(g,x+p.k*u/2,Y0+30,String(i+1),14,'#6D28D9',{'text-anchor':'middle'}); }
+      if(R.r){ const x=X0+R.q*p.k*u; se('rect',{x,y:Y0+40,width:R.r*u,height:26,rx:4,fill:'#E5E7EB',stroke:'#9CA3AF','stroke-dasharray':'5 4','pointer-events':'none'},g); se('path',{d:`M${x} ${Y0+40}l${R.r*u} 26M${x+R.r*u} ${Y0+40}l${-R.r*u} 26`,stroke:'#DC2626','stroke-width':2,'pointer-events':'none'},g); TX(g,x+R.r*u/2,Y0+90,`剩 ${R.r} ${S.u}，${S.why}`,14,'#DC2626',{'text-anchor':'middle'}); }
+      yy=Y0+140; }
+    else { const cols=Math.min(p.k,6), cw=cols*24+30, rws=Math.ceil(p.k/cols), ch=rws*24+62, per=Math.max(1,Math.floor(920/(cw+14))), groups=R.q+(R.r?1:0);
+      for(let gi=0;gi<groups;gi++){ const x=30+(gi%per)*(cw+14), y=Y0+Math.floor(gi/per)*(ch+14), full=gi<R.q, cnt=full?p.k:R.r, extra=!full;
+        const fill=extra?(R.up?'#FEF3C7':'#F3F4F6'):(R.up?'#DBEAFE':'#FFEDD5'), st=extra?(R.up?'#D97706':'#9CA3AF'):(R.up?'#2563EB':'#EA580C');
+        se('rect',{x,y,width:cw,height:ch-22,rx:R.up?14:6,fill,stroke:st,'stroke-width':3,'stroke-dasharray':extra?'7 5':'','pointer-events':'none'},g);
+        if(p.sc==='car'||p.sc==='bus') for(const dx of [16,cw-16]) se('circle',{cx:x+dx,cy:y+ch-22,r:8,fill:'#0F172A','pointer-events':'none'},g);
+        for(let i=0;i<cnt;i++){ const ix=x+15+(i%cols)*24+12, iy=y+14+Math.floor(i/cols)*24+10, gray=extra&&!R.up;
+          if(S.ic==='person'){ const c=gray?'#9CA3AF':'#F97316'; se('circle',{cx:ix,cy:iy-4,r:5,fill:c,'pointer-events':'none'},g); se('path',{d:`M${ix-7} ${iy+9}q0 -9 7 -9q7 0 7 9Z`,fill:c,'pointer-events':'none'},g); }
+          else if(S.ic==='book') se('rect',{x:ix-6,y:iy-10,width:12,height:20,rx:2,fill:gray?'#9CA3AF':['#2563EB','#16A34A','#DC2626','#9333EA'][i%4],'pointer-events':'none'},g);
+          else if(S.ic==='flower'){ const c=gray?'#9CA3AF':'#EC4899'; for(let a=0;a<5;a++) se('circle',{cx:ix+6*Math.cos(a*1.257),cy:iy+6*Math.sin(a*1.257),r:4,fill:c,'pointer-events':'none'},g); se('circle',{cx:ix,cy:iy,r:3,fill:'#FDE047','pointer-events':'none'},g); }
+          else if(S.ic==='coin'){ se('circle',{cx:ix,cy:iy,r:9,fill:gray?'#D1D5DB':'#FBBF24',stroke:'#B45309','stroke-width':1.5,'pointer-events':'none'},g); TX(g,ix,iy+4,'1',10,'#78350F',{'text-anchor':'middle'}); }
+          else se('ellipse',{cx:ix,cy:iy,rx:8,ry:10,fill:gray?'#9CA3AF':'#FDE68A',stroke:'#B45309','stroke-width':1,'pointer-events':'none'},g); }
+        TX(g,x+cw/2,y+ch-2,extra?(R.up?`還要多 1 ${S.g}`:'剩下的'):`第 ${gi+1} ${S.g}`,13,extra?(R.up?'#B45309':'#6B7280'):'#334155',{'text-anchor':'middle'});
+        if(extra&&!R.up) se('path',{d:`M${x+4} ${y+4}L${x+cw-4} ${y+ch-26}M${x+cw-4} ${y+4}L${x+4} ${y+ch-26}`,stroke:'#DC2626','stroke-width':2.5,'pointer-events':'none'},g); }
+      yy=Y0+Math.ceil(groups/per)*(ch+14)+30; }
+    const L=[`${p.N} ÷ ${p.k} ＝ ${R.q} … ${R.r}`, R.r?(R.up?`還剩 ${R.r} ${S.u}，${S.why}，所以要再多 1 ${S.g}：${R.q} ＋ 1 ＝ ${R.ans}（進一法）`:`剩下 ${R.r} ${S.u}，${S.why}，要捨去：只有 ${R.q} ${S.g}（去尾法）`):'剛好分完，沒有剩下',`答：${R.up?'至少要':'最多'} ${R.ans} ${S.gn}`];
+    if(p.hide) TX(g,24,yy,`${p.N} ÷ ${p.k} ＝ ？ 想一想：剩下的怎麼辦？`,24,'#64748B');
+    else { const n=Math.min(L.length,p.step); L.slice(0,n).forEach((t,i)=>TX(g,24,yy+i*44,t,i===2?26:22,i===2?'#15803D':i===1?(R.up?'#B45309':'#DC2626'):'#1E3A8A')); if(n<L.length) TX(g,24,yy+n*44,'按「下一步」看下一行',15,'#94A3B8'); } },
+  tap(){ return false; },
+  panel(o,box){ const p=o.props, S=C.DR_SC[p.sc], inN=numIn(p.N,()=>{},70), inK=numIn(p.k,()=>{},60);
+    const set=(N,k)=>upd(()=>{ if(!(N>=1&&N<=200&&k>=2&&k<=20&&Number.isInteger(N)&&Number.isInteger(k))){ toast('總數 1～200、每份 2～20'); return; } if(N/k>40){ toast('分出來超過 40 份，請改大一點的每份數'); return; } p.N=N; p.k=k; p.step=0; });
+    const sb=list=>el('div',{class:'row',style:'margin-top:4px'},...list.map(v=>btn(C.DR_SC[v].gn.replace(/^[個]/,''),upd(()=>{ p.sc=v; p.step=0; }),p.sc===v?'active':'')));
+    boxAdd(box,el('h2',{text:'有餘數的除法（進一、捨去）'}),
+      grp('類題：隨機出一題',btn('🎲 隨機出一題',upd(()=>drRandom(p)),'primary'),el('p',{class:'note',text:'會換一個情境和數字，答案先藏起來，按「下一步」一行一行顯示。'})),
+      grp('進一（剩下的也要算）',sb(['car','bus','boat','elev','tent','seat','shelf','carton'])),
+      grp('捨去（剩下的不夠）',sb(['box','bag','flower','money','rope','cloth'])),
+      grp('數字',el('div',{class:'row'},'共',inN,S.u,'，'+S.per,inK,S.u,btn('設定',()=>set(+inN.value,+inK.value)())),
+        el('div',{class:'row',style:'margin-top:6px'},...[[38,6],[50,8],[45,4],[100,12],[27,5],[60,7]].map(([N,k])=>btn(`${N}÷${k}`,set(N,k))))),
+      grp('一步一步',chk('先藏起算式和答案',p.hide,upd(v=>p.hide=v)),stepRow3(p,3)),
+      commonOps()); } };
+function divremCard(){ const M=o=>()=>C.EXT.divrem.make(0,0,o); return [tiles(tile(M({}),'坐車：多開一台（進一）',{h:46,maxW:110}),tile(M({sc:'box',N:38,k:6}),'裝蛋：剩下不能賣（捨去）',{h:46,maxW:110}),tile(M({sc:'rope',N:100,k:15}),'剪緞帶（捨去）',{h:46,maxW:110}),tile(M({sc:'shelf',N:50,k:8}),'放書櫃（進一）',{h:46,maxW:110}),tile(M({sc:'elev',N:45,k:8}),'搭電梯（進一）',{h:46,maxW:110}),tile(M({sc:'money',N:100,k:15}),'買筆錢不夠（捨去）',{h:46,maxW:110}),tile(M({sc:'flower',N:40,k:6}),'綁花束（捨去）',{h:46,maxW:110}))]; }
 function chartCard(){ const M=o=>()=>C.EXT.chart.make(0,0,o);
   return [tiles(tile(M({kind:'bar'}),'長條圖',{h:46,maxW:100}), tile(M({kind:'line',title:'每月雨量',unit:'毫米',labels:['1月','2月','3月','4月','5月','6月'],values:[20,35,60,110,240,320],step:10}),'折線圖',{h:46,maxW:100}),
     tile(M({kind:'pie',title:'零用錢的用途',unit:'元',labels:['存起來','文具','零食','捐款'],values:[300,150,100,50],step:10}),'圓形圖',{h:46,maxW:100}), tile(M({kind:'bar',title:'自己畫長條圖',values:[0,0,0,0,0],showVal:false}),'讓學生畫長條',{h:46,maxW:100}))]; }
@@ -5593,6 +5718,8 @@ TOOLS.push(
   {cat:'平面幾何', id:'circum', name:'圓周長（滾一圈）', g:[5,6], kw:'圓周長 圓周率 3.14 直徑 半徑 滾動 一圈', desc:'讓圓沿著尺滾一圈，看圓周長大約是直徑的 3.14 倍。', build:circumCard},
   {cat:'教學輔助', id:'score', name:'分組計分板', g:[1,6], kw:'計分 計分板 分組 比賽 加分 小組 競賽 遊戲', desc:'2～8 組的大字計分板，點按鈕加減分，自動標出領先的組。', build:scoreCard},
   {cat:'數與計算', id:'oporder', name:'四則運算順序', g:[4,6], kw:'四則運算 先乘除後加減 括號 運算順序 遞等式 併式 脫式 計算', desc:'輸入算式，一步一步畫線標出先算哪一個，寫出遞等式。', build:oporderCard},
+  {cat:'數與計算', also:['測量工具'], id:'poles', name:'電線桿與間隔（植樹問題）', g:[3,6], kw:'電線桿 間隔 植樹 種樹 路燈 旗子 頭尾 兩端 一端 圍一圈 間隔數 來回 兩趟 走幾趟', desc:'頭尾都立、一端、頭尾都不立、圍成一圈的間隔問題，算出支數；加上來回走幾趟一共走多遠。', build:polesCard},
+  {cat:'數與計算', id:'divrem', name:'有餘數的除法（進一、捨去）', g:[3,5], kw:'餘數 除法 進一 進一法 捨去 去尾 去尾法 多一台 坐車 裝盒 剩下 不能賣 剪繩 應用題 至少 最多', desc:'坐車要多開一台（進一）、裝盒剩下不能賣（捨去）等有餘數的應用題，用圖分組看清楚剩下的怎麼辦。', build:divremCard},
   {cat:'教學輔助', id:'dice', name:'骰子', g:[1,6], kw:'骰子 擲骰子 機率 點數 遊戲', desc:'1～3 顆骰子，點點或數字骰，也能統計每種點數出現幾次。', build:diceCard},
   {cat:'平面幾何', id:'linesym', name:'線對稱', g:[4,6], kw:'線對稱 對稱軸 對稱點 對稱邊 對稱角 對摺 鏡子 方格 畫出另一半 正多邊形', desc:'方格紙畫出另一半（可自動對稱）並檢查；判斷圖形是不是線對稱、有幾條對稱軸，可對摺看看；對稱點、邊、角與推理題隨機出題。', build:lineSymCard},
   {cat:'測量工具', also:['數與計算'], id:'cmpd', name:'時間與單位計算框', g:[2,6], kw:'複名數 單名數 換算 換算階梯 階梯 台階 公頃 公畝 平方公尺 年 月 星期 公升 毫升 公斤 公克 公尺 公分 公里 時 分 秒 日 時間 加減乘除 直式 進位 借位 經過時間 跨日 隔天 時刻 單位換算尺', desc:'公升、公斤、公尺、時分秒的直式加減乘除，一步一步顯示進位與借位；算經過多久（可跨日）；單位換算尺做複名數與單名數換算。', build:cmpdCard},
