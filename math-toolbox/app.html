@@ -646,6 +646,8 @@ body.swapPanels #leftPanel{border-right:0;border-left:1px solid #E2E8F0} body.sw
       <li><b>投影模式</b>：按「教具」打開教具清單，再按清單上方的「✕ 收起教具清單」或點一下畫布就收起來；按「全部顯示」會收起兩邊並把畫布上的東西全部放進畫面。</li>
       <li><b>屬性欄太長</b>：點每一區的標題（有 ▾ 的那行）可以收起或打開，會記住你收起哪些；最上方一排小按鈕點了就直接跳到那一區，也有「全部收起／全部展開」。</li>
       <li><b>數線</b>：「跳躍計算」選＋－×÷、輸入兩個數按「▶ 跳給我看」會一跳一跳演示並寫出算式；「出題練習」可讀箭頭或把數點到數線上；「藏起刻度數字」把數字變成「？」，點了才打開；「放大鏡」點一小格會多一條分成 10 小格的數線；「雙數線對照」可看分數對小數、等值分數、公尺對公分等單位。</li>
+      <li><b>距離與小數</b>：「公里公尺數線」拖小人看 1.35 公里＝1350 公尺，下方位值表說明每一位；「路線圖」可改地點和距離，點距離標籤換公里／公尺，算全程、相差、來回；「跑道」看幾圈是幾公里；「換算練習」隨機出題。</li>
+      <li><b>分數小數換算</b>：「換算機」輸入 3/4 或 0.75 一步一步看擴分、約分；「三種圖同步」百格板、分數條、數線一起變；「配對卡遊戲」翻兩張找一樣大的分數和小數；「換算出題」可對答案、看步驟。</li>
       <li><b>多選</b>：按下方「多選」後，用手指一個一個點物件就能一起選；再按一次結束。也可按住 Shift 或 Ctrl 點選。</li>
       <li><b>上下左右捲軸</b>：畫布右邊和下面有捲軸，拖曳就能移到想看的位置。</li>
       <li><b>調整物件大小</b>：選取物件後，在右邊「大小」按「小／小一點／原本／大一點／大／特大」。</li>
@@ -2008,6 +2010,66 @@ EXT.dice={ norot:true,
   make:(x,y,o)=>base('dice',x,y,Object.assign({n:1,kind:'dot',faces:6,vals:[3,5,2],hist:[],showSum:true},o||{})),
   size:p=>({w:Math.max(300,p.n*150+60), h:p.hist.length?320:230}),
   clean:p=>({n:int(p.n,1,3)?p.n:1, kind:['dot','num'].includes(p.kind)?p.kind:'dot', faces:[4,6,8,10,12].includes(p.faces)?p.faces:6, vals:Array.isArray(p.vals)?p.vals.slice(0,3).map(v=>int(v,1,12)?v:1).concat([1,1,1]).slice(0,3):[1,1,1], hist:Array.isArray(p.hist)?p.hist.slice(0,40).map(v=>int(v,0,99999)?v:0):[], showSum:p.showSum!==false}) };
+/* ---- 距離與小數 ---- */
+function dStr(m){ return Math.round(m)/1000+''; }
+EXT.dist={ norot:true,
+  make:(x,y,o)=>base('dist',x,y,Object.assign({mode:'line',km:3,m:1350,snap:10,places:['家','學校','圖書館'],segs:[1200,850],segU:['km','m'],calc:'all',step:99,lap:200,laps:4,qt:'k2m',qv:2050,qin:'',qres:'',qshow:false,qn:1,qok:0},o||{})),
+  size:p=>p.mode==='route'?{w:Math.max(800,p.places.length*250+60),h:460}:p.mode==='track'?{w:800,h:470}:p.mode==='quiz'?{w:800,h:420}:{w:Math.max(940,p.km*240+140),h:520},
+  clean:p=>{ let pl=Array.isArray(p.places)?p.places.slice(0,5).map(s=>String(s==null?'':s).slice(0,8)):['家','學校']; if(pl.length<2) pl=['家','學校'];
+    const segs=pl.slice(1).map((_,i)=>Array.isArray(p.segs)&&int(p.segs[i],1,99999)?p.segs[i]:500), segU=pl.slice(1).map((_,i)=>Array.isArray(p.segU)&&p.segU[i]==='km'?'km':'m'), km=int(p.km,1,5)?p.km:3;
+    return {mode:['line','route','track','quiz'].includes(p.mode)?p.mode:'line', km, m:int(p.m,0,km*1000)?p.m:0, snap:[1,10,100].includes(p.snap)?p.snap:10, places:pl, segs, segU, calc:['all','diff','round'].includes(p.calc)?p.calc:'all', step:int(p.step,0,99)?p.step:99,
+      lap:[100,200,250,300,400].includes(p.lap)?p.lap:200, laps:typeof p.laps==='number'&&p.laps>=0.5&&p.laps<=20&&Math.round(p.laps*2)===p.laps*2?p.laps:4,
+      qt:['k2m','m2k','mix'].includes(p.qt)?p.qt:'k2m', qv:int(p.qv,1,99999)?p.qv:2050, qin:typeof p.qin==='string'?p.qin.slice(0,20):'', qres:['ok','no'].includes(p.qres)?p.qres:'', qshow:!!p.qshow, qn:int(p.qn,1,999)?p.qn:1, qok:int(p.qok,0,999)?p.qok:0}; } };
+function distRoute(p){ const N=p.segs.length, txt=i=>p.segU[i]==='km'?`${dStr(p.segs[i])} 公里`:`${p.segs[i]} 公尺`, L=[];
+  const conv=p.segs.map((v,i)=>p.segU[i]==='km'?`${dStr(v)} 公里 ＝ ${v} 公尺`:null).filter(Boolean);
+  const pick=p.calc==='diff'?[0,Math.min(1,N-1)]:p.segs.map((_,i)=>i);
+  if(conv.length&&p.segU.some(u=>u==='m')) L.push('先換成同一個單位：'+conv.join('，'));
+  else if(conv.length) L.push('先換成公尺：'+conv.join('，'));
+  const tot=p.segs.reduce((a,b)=>a+b,0);
+  if(p.calc==='all'){ L.push(`${p.places[0]}到${p.places[N]}：${p.segs.join(' ＋ ')} ＝ ${tot}（公尺）`); L.push(`${tot} 公尺 ＝ ${Math.floor(tot/1000)} 公里 ${tot%1000} 公尺 ＝ ${dStr(tot)} 公里`); }
+  else if(p.calc==='diff'){ const a=p.segs[0], b=p.segs[Math.min(1,N-1)], big=Math.max(a,b), sm=Math.min(a,b); L.push(`比一比：${big} － ${sm} ＝ ${big-sm}（公尺）`); const nm=i=>`${p.places[i]}到${p.places[i+1]}`; L.push(a===b?'兩段一樣遠':`${a>b?nm(0):nm(1)}比較遠，多 ${big-sm} 公尺 ＝ ${dStr(big-sm)} 公里`); }
+  else { L.push(`去程：${p.segs.join(' ＋ ')} ＝ ${tot}（公尺）`); L.push(`來回：${tot} × 2 ＝ ${tot*2}（公尺）＝ ${dStr(tot*2)} 公里`); }
+  return L; }
+function distQuizText(p){ const v=p.qv; if(p.qt==='k2m') return {q:`${dStr(v)} 公里 ＝ ？ 公尺`, a:v, steps:[`1 公里 ＝ 1000 公尺`,`${dStr(v)} × 1000 ＝ ${v}`,`小數點往右移 3 位：${dStr(v)} 公里 ＝ ${v} 公尺`]};
+  if(p.qt==='m2k') return {q:`${v} 公尺 ＝ ？ 公里`, a:v/1000, steps:[`1000 公尺 ＝ 1 公里，1 公尺 ＝ 0.001 公里`,`${v} ÷ 1000 ＝ ${dStr(v)}`,`小數點往左移 3 位：${v} 公尺 ＝ ${dStr(v)} 公里`]};
+  const k=Math.floor(v/1000), m=v%1000; return {q:`${k} 公里 ${m} 公尺 ＝ ？ 公里`, a:v/1000, steps:[`${m} 公尺 ＝ ${dStr(m)} 公里`,`${k} ＋ ${dStr(m)} ＝ ${dStr(v)}`,`${k} 公里 ${m} 公尺 ＝ ${dStr(v)} 公里`]}; }
+/* ---- 分數小數換算 ---- */
+const FD_POOL=[[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[9,10],[1,20],[3,20],[1,8],[3,8],[3,2],[5,4],[6,5],[1,25],[7,20]];
+function fdDec(n,d){ return String(Math.round(n/d*1e6)/1e6); }
+function fdParse(s){ s=String(s||'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[／]/g,'/').replace(/[．。]/g,'.').replace(/\s+/g,' ');
+  let m=s.match(/^(\d+) (\d+)\/(\d+)$/); if(m&&+m[4-1]>0) return {k:'mixed',w:+m[1],n:+m[2],d:+m[3]};
+  m=s.match(/^(\d+)\/(\d+)$/); if(m&&+m[2]>0) return {k:'frac',n:+m[1],d:+m[2]};
+  m=s.match(/^(\d*)\.(\d{1,4})$/); if(m) return {k:'dec',w:+(m[1]||0),f:m[2]};
+  m=s.match(/^(\d+)$/); if(m) return {k:'dec',w:+m[1],f:''}; return null; }
+function fdFracSteps(n,d){ const L=[], g=gcd(n,d), a=n/g, b=d/g;
+  if(g>1) L.push(`${n}/${d} ＝ (${n}÷${g})/(${d}÷${g}) ＝ ${a}/${b}（先約分）`);
+  let k=0; for(let t=1;t<=4;t++) if(Math.pow(10,t)%b===0){ k=t; break; }
+  if(b===1){ L.push(`${a}/1 ＝ ${a}`); return {L,v:a,exact:true}; }
+  if(k){ const P=Math.pow(10,k), mu=P/b; if(mu>1) L.push(`${a}/${b} ＝ (${a}×${mu})/(${b}×${mu}) ＝ ${a*mu}/${P}（擴分成分母 ${P}）`);
+    L.push(`${a*mu}/${P} ＝ ${fdDec(a,b)}（分母 ${P} 是 ${k} 位小數）`); return {L,v:a/b,exact:true}; }
+  const r3=Math.round(a/b*1000)/1000; L.push(`分母 ${b} 不能擴分成 10、100、1000，用除法：${a} ÷ ${b} ＝ ${String(Math.floor(a/b*1000)/1000)}…`); L.push(`除不盡，約是 ${String(Math.round(a/b*100)/100)}（四捨五入到百分位）`); return {L,v:a/b,exact:false}; }
+function fdSteps(s){ const P=fdParse(s); if(!P) return {err:'請輸入像 3/4、1 1/2 或 0.75 的數', L:[]};
+  if(P.k==='frac'){ if(P.n>=P.d&&P.n%P.d!==0){ const w=Math.floor(P.n/P.d), r=P.n%P.d, S=fdFracSteps(r,P.d); return {L:[`${P.n}/${P.d} ＝ ${w} ${r}/${P.d} ＝ ${w} ＋ ${r}/${P.d}`,...S.L,`${w} ＋ ${fdDec(r,P.d)} ＝ ${fdDec(P.n,P.d)}`],v:P.n/P.d,dir:'f2d',exact:S.exact}; }
+    const S=fdFracSteps(P.n,P.d); return {L:S.L,v:S.v,dir:'f2d',exact:S.exact}; }
+  if(P.k==='mixed'){ const S=fdFracSteps(P.n,P.d); return {L:[`${P.w} ${P.n}/${P.d} ＝ ${P.w} ＋ ${P.n}/${P.d}`,...S.L,`${P.w} ＋ ${fdDec(P.n,P.d)} ＝ ${fdDec(P.w*P.d+P.n,P.d)}`],v:P.w+P.n/P.d,dir:'f2d',exact:S.exact}; }
+  const k=P.f.length, D=Math.pow(10,k), N=k?+P.f:0, L=[], dec=(P.w?P.w:'0')+(k?'.'+P.f:'');
+  if(!k||N===0){ return {L:[`${dec} 是整數 ${P.w}`],v:P.w,dir:'d2f',exact:true}; }
+  const g=gcd(N,D), a=N/g, b=D/g, place=['','十分之','百分之','千分之','萬分之'][k];
+  if(P.w) L.push(`${dec} ＝ ${P.w} ＋ 0.${P.f}`);
+  L.push(`0.${P.f} 是 ${N} 個 ${1/D}，寫成 ${N}/${D}`);
+  if(g>1) L.push(`${N}/${D} ＝ (${N}÷${g})/(${D}÷${g}) ＝ ${a}/${b}（約分）`);
+  if(P.w) L.push(`${dec} ＝ ${P.w} ${a}/${b} ＝ ${P.w*b+a}/${b}`); else L.push(`${dec} ＝ ${a}/${b}`);
+  return {L,v:P.w+N/D,dir:'d2f',exact:true,frac:[P.w*b+a,b]}; }
+function fdDeck(n){ const pool=FD_POOL.slice(0,14).map((x,i)=>i); for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const c=[]; for(const i of pool.slice(0,n)){ c.push([i,0],[i,1]); } for(let i=c.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [c[i],c[j]]=[c[j],c[i]]; } return c; }
+EXT.fdconv={ norot:true,
+  make:(x,y,o)=>{ const p=Object.assign({mode:'conv',inp:'3/4',step:99,num:3,den:4,pairs:6,cards:[],flip:[],done:[],tries:0,open:false,qt:'f2d',qi:2,qin:'',qres:'',qshow:false,qn:1,qok:0},o||{}); if(p.mode==='match'&&!p.cards.length) p.cards=fdDeck(p.pairs); return base('fdconv',x,y,p); },
+  size:p=>p.mode==='sync'?{w:900,h:520}:p.mode==='match'?{w:4*150+40,h:Math.ceil(p.pairs*2/4)*112+110}:p.mode==='quiz'?{w:860,h:600}:{w:900,h:Math.max(320,150+(fdSteps(p.inp).L.length)*74+40)},
+  clean:p=>{ const pairs=[4,6,8].includes(p.pairs)?p.pairs:6, cards=Array.isArray(p.cards)&&p.cards.length===pairs*2&&p.cards.every(c=>Array.isArray(c)&&int(c[0],0,FD_POOL.length-1)&&(c[1]===0||c[1]===1))?p.cards.map(c=>[c[0],c[1]]):fdDeck(pairs);
+    const ix=a=>Array.isArray(a)?a.filter(v=>int(v,0,pairs*2-1)).slice(0,pairs*2):[];
+    return {mode:['conv','sync','match','quiz'].includes(p.mode)?p.mode:'conv', inp:typeof p.inp==='string'?p.inp.slice(0,20):'3/4', step:int(p.step,0,99)?p.step:99, num:int(p.num,0,100)?p.num:3, den:[2,4,5,10,20,25,50,100].includes(p.den)?p.den:4,
+      pairs, cards, flip:ix(p.flip).slice(0,2), done:ix(p.done), tries:int(p.tries,0,9999)?p.tries:0, open:!!p.open,
+      qt:['f2d','d2f','mix'].includes(p.qt)?p.qt:'f2d', qd:p.qd==='d2f'?'d2f':'f2d', qi:int(p.qi,0,FD_POOL.length-1)?p.qi:2, qin:typeof p.qin==='string'?p.qin.slice(0,20):'', qres:['ok','no','half'].includes(p.qres)?p.qres:'', qshow:!!p.qshow, qn:int(p.qn,1,999)?p.qn:1, qok:int(p.qok,0,999)?p.qok:0}; } };
 EXT.mask={ norot:true, top:true,
   make:(x,y)=>base('mask',x,y,{w:280,h:120, color:'#FDE68A', label:'想一想', open:false}),
   size:p=>({w:p.w,h:p.h}),
@@ -2182,7 +2244,7 @@ for(const k of ['tenframe','scale']){ TYPES.push(k); if(EXT[k].norot) NOROT.push
   const os=EXT.card.size; EXT.card.size=p=>p.kind==='sym'?{w:90,h:100}:p.kind==='frac'||p.kind==='dec'?{w:100,h:120}:os(p); }
 const SYMS=['＋','－','×','÷','＝','＞','＜','（','）'];
 
-G.MTCore = {NOSCALE, niceMax, tapeSegs, vcSolve, STAIR_FAM, stairChain, SYM_SHAPES, SYM_CIRCLES, symAxes, SYM_DRAW, symDrawCells, symMirror, symCheck, SYM_PARTS, symQuiz, cmLayout, cmWrap, CQ, cmpdSolve, cqText, cqSingle, cqSplit, tod, US_FAM, decShift, elapsedSec, crossDay, LEN_UNITS, lenText, lenFull, unitCount, voxelLayers, NL_STEPS, nlVal, nlNum, joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
+G.MTCore = {dStr, distRoute, distQuizText, FD_POOL, fdDec, fdParse, fdSteps, fdDeck, NOSCALE, niceMax, tapeSegs, vcSolve, STAIR_FAM, stairChain, SYM_SHAPES, SYM_CIRCLES, symAxes, SYM_DRAW, symDrawCells, symMirror, symCheck, SYM_PARTS, symQuiz, cmLayout, cmWrap, CQ, cmpdSolve, cqText, cqSingle, cqSplit, tod, US_FAM, decShift, elapsedSec, crossDay, LEN_UNITS, lenText, lenFull, unitCount, voxelLayers, NL_STEPS, nlVal, nlNum, joinEnds, autoJoin, TANGRAM, TAN_U, PATTERN, tangramSet, patternBlock, polyArea, monthInfo, dateKey, parseKey, daysBetween, isLeap, angName, TRI_DECK, triClass, kgText, SYMS, EXT, protCenter, setsquarePts, cubeNets, hexominoes, isCubeNet, foldNet, cubeNetProject, cubeNetExtent, netQuizNew, netBase, normCells, connected, NETU, nlFmt, areaPts, areaOf, areaFormula, areaMinX, pickNext, S, BAR_H, SNAP_DIST, SPLIT_GAP, MAX_DEN, newId, clone, gcd, simplify, equivalent, toMixed, barItems, pieceItems,
   makeCubes, makeFBar, makeFPiece, makeFCircle, makeText, localSize, bounds, rotate90, segInfo, trySnapMerge, splitAt, chunk,
   validateScene, serializeScene, TRAY_W, TRAY_H, TRAY_HEAD, makeTray, trayItems, trayNew, BREAK_TO, BREAK_MIX, breakPlan, planText, breakDefault, rotateBy, NOROT, newell, v3, SOLIDS, makeSolid, solidFaces, solidCenter, solidCounts, solidEdges, solidMeasure, solidModel,
   PX, fmtNum, isSq, lenText, fmtDeg, isHalfExact, makeRod, B10U, B10D, makeB10, b10Total, breakB10, composeB10,
@@ -4299,6 +4361,194 @@ XR.dice={
         el('div',{class:'row',style:'margin-top:4px'}, btn('點點骰子',upd(()=>{ p.kind='dot'; p.faces=6; p.hist=[]; }),p.kind==='dot'?'active':''), btn('數字骰子',upd(()=>p.kind='num'),p.kind==='num'?'active':'')),
         el('div',{class:'row',style:'margin-top:4px'}, el('span',{text:'面數 '}), ...[4,6,8,10,12].map(k=>btn(String(k),upd(()=>{ p.faces=k; if(k!==6) p.kind='num'; p.hist=[]; }),p.faces===k?'active':''))),
         chk('多顆時顯示合起來是多少',p.showSum,upd(v=>p.showSum=v)), btn('統計歸零',upd(()=>p.hist=[]))), commonOps()); } };
+/* ---------- 分數排版小工具 ---------- */
+function mlW(t,fs){ let w=0; for(const ch of String(t)) w+=/[\x00-\x7F]/.test(ch)?(ch===' '?0.3:/[()×÷]/.test(ch)?0.62:0.6):1; return w*fs; }
+function fdG(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ const t=a%b; a=b; b=t; } return a; }
+function mathWidth(str,fs){ const re=/\(([^()]+)\)\/\(([^()]+)\)|(\d+)\/(\d+)/g; let i=0,m,w=0; while((m=re.exec(str))){ w+=mlW(str.slice(i,m.index),fs); const a=m[1]||m[3], b=m[2]||m[4], f2=fs*0.78; w+=Math.max(mlW(a,f2),mlW(b,f2))+14; i=re.lastIndex; } return w+mlW(str.slice(i),fs); }
+function mathLine(g,x,y,str,fs,fill,weight){ const re=/\(([^()]+)\)\/\(([^()]+)\)|(\d+)\/(\d+)/g; let i=0, m, cx=x; const W=weight||800;
+  const txt=t=>{ if(!t) return; stext(g,cx,y,t,{'font-size':fs,'font-weight':W,fill,'pointer-events':'none'}); cx+=mlW(t,fs); };
+  while((m=re.exec(str))){ txt(str.slice(i,m.index)); const a=m[1]||m[3], b=m[2]||m[4], f2=fs*0.78, w=Math.max(mlW(a,f2),mlW(b,f2))+10, my=y-fs*0.34;
+    stext(g,cx+w/2,my-6,a,{'text-anchor':'middle','font-size':f2,'font-weight':W,fill,'pointer-events':'none'});
+    se('line',{x1:cx+2,y1:my,x2:cx+w-2,y2:my,stroke:fill,'stroke-width':Math.max(2,fs/14),'pointer-events':'none'},g);
+    stext(g,cx+w/2,my+f2*0.92,b,{'text-anchor':'middle','font-size':f2,'font-weight':W,fill,'pointer-events':'none'}); cx+=w+4; i=re.lastIndex; }
+  txt(str.slice(i)); return cx; }
+/* ---------- 距離與小數 ---------- */
+const DS_X0=70, DS_U=240, DS_Y1=140, DS_Y2=240;
+let distRun={};
+function distNewQ(p){ const r=n=>Math.floor(Math.random()*n); let v;
+  if(p.qt==='mix'){ v=(1+r(9))*1000+[1+r(999),10*(1+r(99)),100*(1+r(9)),5+10*r(9)][r(4)]; }
+  else { const k=p.qt==='k2m'?1+r(9):r(10), d=1+r(3), f=1+r(Math.pow(10,d)-1); v=k*1000+f*Math.pow(10,3-d); if(v<1) v=500; }
+  if(v===p.qv) v+=10; p.qv=Math.min(99999,v); p.qin=''; p.qres=''; p.qshow=false; }
+function trackPt(s,S,R,cx,cy){ const P=2*S+2*Math.PI*R; s=((s%P)+P)%P;
+  if(s<S) return [cx-S/2+s,cy-R]; s-=S; if(s<Math.PI*R){ const a=-Math.PI/2+s/R; return [cx+S/2+R*Math.cos(a),cy+R*Math.sin(a)]; } s-=Math.PI*R;
+  if(s<S) return [cx+S/2-s,cy+R]; s-=S; const a=Math.PI/2+s/R; return [cx-S/2+R*Math.cos(a),cy+R*Math.sin(a)]; }
+function distPlay(o){ const id=o.id, laps=o.props.laps, dur=Math.min(14000,Math.max(2500,laps*1600)), t0=performance.now();
+  const f=now=>{ const k=Math.min(1,(now-t0)/dur); distRun[id]=k*laps; requestRender(); if(k<1) requestAnimationFrame(f); else { setTimeout(()=>{ delete distRun[id]; requestRender(); },1500); toast(`跑完 ${laps} 圈：${o.props.lap*laps} 公尺`); } }; requestAnimationFrame(f); }
+XR.dist={
+  draw(o,g){ const p=o.props, Z=C.EXT.dist.size(p);
+    se('rect',{x:0,y:0,width:Z.w,height:Z.h,rx:16,fill:'#FFFFFF',stroke:'#94A3B8','stroke-width':2},g);
+    if(p.mode==='line'){ const xe=DS_X0+p.km*DS_U, xw=DS_X0+p.m/1000*DS_U;
+      stext(g,24,44,'公里和公尺：拖曳小人走走看',{'font-size':22,'font-weight':800,fill:'#0F172A','pointer-events':'none'});
+      const zl=tapZone(g,'ln'); se('rect',{x:DS_X0-10,y:DS_Y1-30,width:xe-DS_X0+20,height:DS_Y2-DS_Y1+60,fill:'transparent'},zl);
+      for(const [Y,u] of [[DS_Y1,'公里'],[DS_Y2,'公尺']]){ se('line',{x1:DS_X0,y1:Y,x2:xe+20,y2:Y,stroke:'#0F172A','stroke-width':3,'pointer-events':'none'},g); se('path',{d:`M${xe+32} ${Y}l-14 -8v16Z`,fill:'#0F172A','pointer-events':'none'},g); stext(g,xe+40,Y+7,u,{'font-size':18,'font-weight':800,fill:Y===DS_Y1?'#1D4ED8':'#0F766E','pointer-events':'none'}); }
+      for(let i=0;i<=p.km*10;i++){ const x=DS_X0+i*DS_U/10, maj=i%10===0, half=i%5===0;
+        se('line',{x1:x,y1:DS_Y1-(maj?14:half?10:6),x2:x,y2:DS_Y1+(maj?14:half?10:6),stroke:'#0F172A','stroke-width':maj?2.4:1.3,'pointer-events':'none'},g);
+        se('line',{x1:x,y1:DS_Y2-(maj?14:half?10:6),x2:x,y2:DS_Y2+(maj?14:half?10:6),stroke:'#0F172A','stroke-width':maj?2.4:1.3,'pointer-events':'none'},g);
+        if(half){ stext(g,x,DS_Y1+38,maj?String(i/10):String(i/10),{'text-anchor':'middle','font-size':maj?20:15,'font-weight':800,fill:'#1D4ED8','pointer-events':'none'}); stext(g,x,DS_Y2+38,String(i*100),{'text-anchor':'middle','font-size':maj?20:15,'font-weight':800,fill:'#0F766E','pointer-events':'none'}); }
+        if(maj) se('line',{x1:x,y1:DS_Y1+46,x2:x,y2:DS_Y2-16,stroke:'#CBD5E1','stroke-width':1.5,'stroke-dasharray':'5 5','pointer-events':'none'},g); }
+      se('line',{x1:xw,y1:DS_Y1-56,x2:xw,y2:DS_Y2+16,stroke:'#DC2626','stroke-width':3,'stroke-dasharray':'7 5','pointer-events':'none'},g);
+      const hy=DS_Y1-64; se('circle',{cx:xw,cy:hy-18,r:9,fill:'#F97316','pointer-events':'none'},g); se('path',{d:`M${xw} ${hy-8}v18M${xw-11} ${hy}h22M${xw} ${hy+10}l-8 14M${xw} ${hy+10}l8 14`,stroke:'#F97316','stroke-width':4,'stroke-linecap':'round',fill:'none','pointer-events':'none'},g);
+      hnd(g,xw,DS_Y1,'w',o,'ew-resize','#DC2626');
+      const k=Math.floor(p.m/1000), r=p.m%1000;
+      stext(g,24,DS_Y2+92,`走了 ${C.dStr(p.m)} 公里 ＝ ${p.m} 公尺`,{'font-size':30,'font-weight':900,fill:'#B91C1C','pointer-events':'none'});
+      const ty=DS_Y2+122, cw=165, H=['公里','百公尺','十公尺','公尺'], H2=['1 公里','0.1 公里','0.01 公里','0.001 公里'], D=[k,Math.floor(r/100),Math.floor(r/10)%10,r%10];
+      for(let i=0;i<4;i++){ const x=24+i*cw; se('rect',{x,y:ty,width:cw,height:44,fill:i?'#ECFEFF':'#DBEAFE',stroke:'#64748B','stroke-width':1.5,'pointer-events':'none'},g); se('rect',{x,y:ty+44,width:cw,height:56,fill:'#FFFFFF',stroke:'#64748B','stroke-width':1.5,'pointer-events':'none'},g);
+        stext(g,x+cw/2,ty+20,H[i],{'text-anchor':'middle','font-size':17,'font-weight':800,fill:'#0F172A','pointer-events':'none'}); stext(g,x+cw/2,ty+38,H2[i],{'text-anchor':'middle','font-size':13,fill:'#475569','pointer-events':'none'});
+        stext(g,x+cw/2,ty+88,String(D[i]),{'text-anchor':'middle','font-size':34,'font-weight':900,fill:'#0F172A','pointer-events':'none'}); }
+      se('circle',{cx:24+cw,cy:ty+90,r:6,fill:'#DC2626','pointer-events':'none'},g);
+      stext(g,24+4*cw+18,ty+40,`${p.m} 公尺`,{'font-size':20,'font-weight':800,fill:'#0F766E','pointer-events':'none'}); stext(g,24+4*cw+18,ty+66,`＝ ${k} 公里 ${r} 公尺`,{'font-size':20,'font-weight':800,fill:'#0F172A','pointer-events':'none'}); stext(g,24+4*cw+18,ty+92,`＝ ${C.dStr(p.m)} 公里`,{'font-size':20,'font-weight':800,fill:'#1D4ED8','pointer-events':'none'});
+      return; }
+    if(p.mode==='route'){ const n=p.places.length, W=Z.w, P=p.places.map((_,i)=>[70+i*(W-140)/(n-1),i%2?190:120]), cols=['#2563EB','#16A34A','#9333EA','#EA580C','#DB2777'];
+      stext(g,24,40,{all:`從${p.places[0]}到${p.places[n-1]}，一共有多遠？`,diff:`${p.places[0]}到${p.places[1]}和${p.places[1]}到${p.places[Math.min(2,n-1)]}，哪一段比較遠？差多少？`,round:`從${p.places[0]}到${p.places[n-1]}，來回一趟有多遠？`}[p.calc],{'font-size':22,'font-weight':800,fill:'#0F172A','pointer-events':'none'});
+      for(let i=0;i<n-1;i++){ const [x1,y1]=P[i], [x2,y2]=P[i+1], d=`M${x1} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}`;
+        se('path',{d,fill:'none',stroke:'#94A3B8','stroke-width':16,'stroke-linecap':'round','pointer-events':'none'},g); se('path',{d,fill:'none',stroke:'#FFFFFF','stroke-width':2.5,'stroke-dasharray':'10 9','pointer-events':'none'},g);
+        const mx=(x1+x2)/2, my=(y1+y2)/2-38, t=p.segU[i]==='km'?`${C.dStr(p.segs[i])} 公里`:`${p.segs[i]} 公尺`, w=mlW(t,20)+28, z=tapZone(g,'s'+i);
+        se('rect',{x:mx-w/2,y:my-22,width:w,height:36,rx:18,fill:p.segU[i]==='km'?'#DBEAFE':'#DCFCE7',stroke:p.segU[i]==='km'?'#2563EB':'#16A34A','stroke-width':2},z); stext(z,mx,my+3,t,{'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#0F172A'}); }
+      P.forEach(([x,y],i)=>{ se('circle',{cx:x,cy:y,r:20,fill:cols[i%5],stroke:'#FFFFFF','stroke-width':4,'pointer-events':'none'},g); stext(g,x,y+50,p.places[i],{'text-anchor':'middle','font-size':22,'font-weight':900,fill:'#0F172A','pointer-events':'none'}); });
+      const L=C.distRoute(p), show=Math.min(L.length,p.step);
+      L.slice(0,show).forEach((t,i)=>stext(g,24,300+i*46,(i===L.length-1?'答：':'')+t,{'font-size':22,'font-weight':800,fill:i===L.length-1?'#15803D':'#1E3A8A','pointer-events':'none'}));
+      if(show<L.length) stext(g,24,300+show*46,'（按「下一步」看下一行）',{'font-size':16,fill:'#94A3B8','pointer-events':'none'});
+      return; }
+    if(p.mode==='track'){ const cx=400, cy=200, S=320, R=120, path=r=>`M${cx-S/2} ${cy-r}h${S}a${r} ${r} 0 0 1 0 ${2*r}h${-S}a${r} ${r} 0 0 1 0 ${-2*r}Z`;
+      const z=tapZone(g,'run'); se('path',{d:path(R),fill:'none',stroke:'#E07A5F','stroke-width':52},z); se('path',{d:path(R-26),fill:'#86EFAC',stroke:'#FFFFFF','stroke-width':2},z);
+      for(const r of [R-26,R,R+26]) se('path',{d:path(r),fill:'none',stroke:'#FFFFFF','stroke-width':2,'pointer-events':'none'},g);
+      se('line',{x1:cx-S/2,y1:cy-R-26,x2:cx-S/2,y2:cy-R+26,stroke:'#FFFFFF','stroke-width':5,'pointer-events':'none'},g); stext(g,cx-S/2,cy-R-34,'起點',{'text-anchor':'middle','font-size':16,'font-weight':800,fill:'#9A3412','pointer-events':'none'});
+      const run=distRun[o.id], P=2*S+2*Math.PI*R, prog=run==null?0:run, [rx,ry]=trackPt((prog%1)*P*(prog>0&&prog%1===0?0:1),S,R,cx,cy);
+      se('circle',{cx:rx,cy:ry,r:13,fill:'#2563EB',stroke:'#FFFFFF','stroke-width':3,'pointer-events':'none'},g);
+      stext(g,cx,cy-8,`跑道一圈 ${p.lap} 公尺`,{'text-anchor':'middle','font-size':24,'font-weight':900,fill:'#14532D','pointer-events':'none'});
+      stext(g,cx,cy+26,run==null?'點跑道開始跑':`第 ${Math.min(p.laps,Math.floor(prog)+(prog<p.laps?1:0))} 圈，跑了 ${Math.round(prog*p.lap)} 公尺`,{'text-anchor':'middle','font-size':19,'font-weight':800,fill:'#166534','pointer-events':'none'});
+      const tot=p.lap*p.laps, q=1000/p.lap;
+      stext(g,24,390,`跑 ${p.laps} 圈：${p.lap} × ${p.laps} ＝ ${tot} 公尺 ＝ ${C.dStr(tot)} 公里`,{'font-size':24,'font-weight':900,fill:'#B91C1C','pointer-events':'none'});
+      stext(g,24,432,`跑 1 公里要幾圈？ 1000 ÷ ${p.lap} ＝ ${Number.isInteger(q)?q+' 圈':Math.floor(q)+' 圈 … 還要再跑 '+(1000-Math.floor(q)*p.lap)+' 公尺'}`,{'font-size':20,'font-weight':800,fill:'#1E3A8A','pointer-events':'none'});
+      return; }
+    const Q=C.distQuizText(p);
+    stext(g,24,46,`距離換算練習　第 ${p.qn} 題　答對 ${p.qok} 題`,{'font-size':20,'font-weight':800,fill:'#475569','pointer-events':'none'});
+    stext(g,Z.w/2,140,Q.q,{'text-anchor':'middle','font-size':46,'font-weight':900,fill:'#0F172A','pointer-events':'none'});
+    stext(g,Z.w/2,214,p.qin?`你的答案：${p.qin}`:'在右邊輸入答案',{'text-anchor':'middle','font-size':26,'font-weight':800,fill:p.qin?'#1E3A8A':'#94A3B8','pointer-events':'none'});
+    if(p.qres) stext(g,Z.w/2,262,p.qres==='ok'?'✓ 答對了！':'✗ 再想想看',{'text-anchor':'middle','font-size':28,'font-weight':900,fill:p.qres==='ok'?'#15803D':'#DC2626','pointer-events':'none'});
+    if(p.qshow||p.qres==='ok') Q.steps.forEach((t,i)=>stext(g,40,310+i*36,`${i+1}. ${t}`,{'font-size':21,'font-weight':800,fill:'#0F766E','pointer-events':'none'})); },
+  tap(o,key,o0){ const p=o.props;
+    if(key.startsWith('s')&&p.mode==='route'){ const i=+key.slice(1); p.segU[i]=p.segU[i]==='km'?'m':'km'; return; }
+    if(key==='run'){ distPlay(o); return false; }
+    if(key==='ln'&&o0&&o0.start){ const l=toLocal(o,o0.start); p.m=Math.max(0,Math.min(p.km*1000,Math.round((l.x-DS_X0)/DS_U*1000/p.snap)*p.snap)); return; }
+    return false; },
+  move(o,key,pt){ if(key!=='w') return; const p=o.props, l=toLocal(o,pt); p.m=Math.max(0,Math.min(p.km*1000,Math.round((l.x-DS_X0)/DS_U*1000/p.snap)*p.snap)); renderPanel(); },
+  panel(o,box){ const p=o.props, modes=[['line','公里公尺數線'],['route','路線圖'],['track','跑道'],['quiz','換算練習']];
+    const parts=[grp('模式',el('div',{class:'row'},...modes.map(([v,t])=>btn(t,upd(()=>{ p.mode=v; p.step=99; }),p.mode===v?'active':''))))];
+    if(p.mode==='line'){ const mv=d=>upd(()=>p.m=Math.max(0,Math.min(p.km*1000,p.m+d)));
+      parts.push(grp('走了多遠',el('div',{class:'big',text:`${C.dStr(p.m)} 公里 ＝ ${p.m} 公尺`}),
+        el('div',{class:'row'},btn('－'+p.snap+' 公尺',mv(-p.snap)),btn('＋'+p.snap+' 公尺',mv(p.snap)),btn('－100',mv(-100)),btn('＋100',mv(100))),
+        el('div',{class:'row',style:'margin-top:6px'},...[350,800,1050,1350,2005,2500].filter(v=>v<=p.km*1000).map(v=>btn(`${C.dStr(v)} 公里`,upd(()=>p.m=v))))),
+        grp('拖曳時每次跳',el('div',{class:'row'},...[1,10,100].map(v=>btn(v+' 公尺',upd(()=>p.snap=v),p.snap===v?'active':'')))),
+        grp('數線長度',el('div',{class:'row'},...[1,2,3,4,5].map(v=>btn(v+' 公里',upd(()=>{ p.km=v; p.m=Math.min(p.m,v*1000); }),p.km===v?'active':'')))),
+        el('p',{class:'note',text:'下方的位值表：1 公里＝1000 公尺，0.1 公里＝100 公尺，0.01 公里＝10 公尺，0.001 公里＝1 公尺。紅點是小數點的位置。'})); }
+    else if(p.mode==='route'){ const rows=p.places.map((nm,i)=>{ const inP=el('input',{type:'text',value:nm,maxlength:'8',style:'width:96px',onchange:e=>{ p.places[i]=e.target.value.slice(0,8)||'地點'; commit(); renderPanel(); requestRender(); }});
+        if(i===p.places.length-1) return el('div',{class:'row',style:'margin:3px 0'},inP);
+        const isK=p.segU[i]==='km', inV=el('input',{type:'number',value:isK?C.dStr(p.segs[i]):String(p.segs[i]),step:'any',min:'0',style:'width:90px',onchange:e=>{ const v=+e.target.value, mm=Math.round(isK?v*1000:v); if(mm>=1&&mm<=99999){ p.segs[i]=mm; commit(); requestRender(); renderPanel(); } else toast('距離要在 1 公尺到 99.999 公里之間'); }});
+        return el('div',{class:'row',style:'margin:3px 0'},inP,'→',inV,btn(isK?'公里':'公尺',upd(()=>p.segU[i]=isK?'m':'km'),'active','點一下換單位')); });
+      parts.push(grp('地點和距離',...rows,el('div',{class:'row',style:'margin-top:6px'},p.places.length<5?btn('＋ 加一個地點',upd(()=>{ p.places.push('地點'+(p.places.length+1)); p.segs.push(600); p.segU.push('m'); })):null,p.places.length>2?btn('－ 少一個地點',upd(()=>{ p.places.pop(); p.segs.pop(); p.segU.pop(); })):null),
+        el('p',{class:'note',text:'點畫布上的距離標籤也可以在公里和公尺之間切換。'})),
+        grp('要算什麼',el('div',{class:'row'},...[['all','全程'],['diff','相差'],['round','來回']].map(([v,t])=>btn(t,upd(()=>{ p.calc=v; p.step=1; }),p.calc===v?'active':''))),
+          el('div',{class:'row',style:'margin-top:6px'},btn('下一步',upd(()=>p.step=Math.min(99,p.step+1)),'primary'),btn('全部顯示',upd(()=>p.step=99)),btn('重來',upd(()=>p.step=0))))); }
+    else if(p.mode==='track'){ parts.push(grp('跑道一圈',el('div',{class:'row'},...[100,200,250,300,400].map(v=>btn(v+' 公尺',upd(()=>p.lap=v),p.lap===v?'active':'')))),
+        grp('跑幾圈',el('div',{class:'row'},btn('－ 半圈',upd(()=>p.laps=Math.max(0.5,p.laps-0.5))),el('span',{style:'min-width:70px;text-align:center;font-size:22px;font-weight:800',text:p.laps+' 圈'}),btn('＋ 半圈',upd(()=>p.laps=Math.min(20,p.laps+0.5))),btn('＋1 圈',upd(()=>p.laps=Math.min(20,p.laps+1)))),
+          el('div',{class:'row',style:'margin-top:6px'},btn('▶ 開始跑',()=>distPlay(o),'primary')),el('p',{class:'note',text:'也可以直接點跑道開始跑。'}))); }
+    else { const inp=el('input',{type:'text',value:p.qin,placeholder:p.qt==='k2m'?'幾公尺':'幾公里',style:'width:130px;font-size:18px'});
+      const check=upd(()=>{ const v=nlParse(inp.value), a=C.distQuizText(p).a; p.qin=inp.value.trim().slice(0,20); if(isNaN(v)){ toast('請輸入數字'); return; } const ok=Math.abs(v-a)<1e-9; if(ok&&p.qres!=='ok') p.qok++; p.qres=ok?'ok':'no'; });
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter') check(); });
+      parts.push(grp('題型',el('div',{class:'row'},...[['k2m','公里→公尺'],['m2k','公尺→公里'],['mix','幾公里幾公尺→公里']].map(([v,t])=>btn(t,upd(()=>{ p.qt=v; distNewQ(p); }),p.qt===v?'active':'')))),
+        grp('作答',el('div',{class:'row'},'答案',inp,btn('對答案',check,'primary')),el('div',{class:'row',style:'margin-top:6px'},btn('看步驟',upd(()=>p.qshow=true)),btn('下一題',upd(()=>{ distNewQ(p); p.qn++; }),'primary')))); }
+    boxAdd(box,el('h2',{text:'距離與小數'}),...parts,commonOps()); } };
+function distCard(){ const M=o=>()=>C.EXT.dist.make(0,0,o);
+  return [tiles(tile(M({mode:'line'}),'公里公尺數線（位值表）',{h:46,maxW:110}), tile(M({mode:'route'}),'路線圖算距離',{h:46,maxW:110}), tile(M({mode:'track'}),'跑道（一圈幾公尺）',{h:46,maxW:110}), tile(M({mode:'quiz'}),'距離換算練習',{h:46,maxW:110}))]; }
+/* ---------- 分數小數換算 ---------- */
+function fdLabel(i,kind){ const [a,b]=C.FD_POOL[i]; return kind?C.fdDec(a,b):(a>b&&a%b?`${Math.floor(a/b)} ${a%b}/${b}`:`${a}/${b}`); }
+let fdLock=false;
+function fdNewQ(p){ let i; do{ i=Math.floor(Math.random()*C.FD_POOL.length); } while(i===p.qi&&C.FD_POOL.length>1); p.qi=i; p.qd=p.qt==='mix'?(Math.random()<0.5?'f2d':'d2f'):p.qt; p.qin=''; p.qres=''; p.qshow=false; }
+function fdQ(p){ const [a,b]=C.FD_POOL[p.qi]; return p.qd==='d2f'?{q:`${C.fdDec(a,b)} ＝ ？`,hint:'寫成最簡分數（可寫帶分數）',src:C.fdDec(a,b),v:a/b}:{q:`${a}/${b} ＝ ？`,hint:'寫成小數',src:`${a}/${b}`,v:a/b}; }
+XR.fdconv={
+  draw(o,g){ const p=o.props, Z=C.EXT.fdconv.size(p);
+    se('rect',{x:0,y:0,width:Z.w,height:Z.h,rx:16,fill:'#FFFFFF',stroke:'#94A3B8','stroke-width':2},g);
+    if(p.mode==='conv'){ const S=C.fdSteps(p.inp);
+      stext(g,24,40,'分數小數換算機',{'font-size':18,'font-weight':800,fill:'#64748B','pointer-events':'none'});
+      mathLine(g,30,104,`${p.inp||'？'} ＝ ？`,40,'#0F172A',900);
+      if(S.err){ stext(g,30,170,S.err,{'font-size':22,'font-weight':800,fill:'#DC2626','pointer-events':'none'}); return; }
+      const n=Math.min(S.L.length,p.step); S.L.slice(0,n).forEach((t,i)=>mathLine(g,40,190+i*74,t,28,i===S.L.length-1?'#15803D':'#1E3A8A',800));
+      if(n<S.L.length) stext(g,40,190+n*74,'（按「下一步」看下一行）',{'font-size':16,fill:'#94A3B8','pointer-events':'none'});
+      return; }
+    if(p.mode==='sync'){ const N=p.num, D=p.den, gg=fdG(N,D)||1, h=Math.round(N*100/D), dec=C.fdDec(N,D);
+      mathLine(g,30,74,`${N}/${D}${gg>1&&N?` ＝ ${N/gg}/${D/gg}`:''} ＝ ${dec}${h<=100?` ＝ ${h}/100`:''}`,36,'#0F172A',900);
+      const cs=30, gx=36, gy=120; for(let i=0;i<100;i++){ const z=tapZone(g,'c'+i); se('rect',{x:gx+(i%10)*cs,y:gy+Math.floor(i/10)*cs,width:cs,height:cs,fill:i<h?'#F97316':'#FFFFFF',stroke:'#94A3B8','stroke-width':1},z); }
+      se('rect',{x:gx,y:gy,width:cs*10,height:cs*10,fill:'none',stroke:'#334155','stroke-width':2.5,'pointer-events':'none'},g);
+      stext(g,gx,gy+cs*10+34,`百格板塗 ${h} 格 ＝ ${dec}`,{'font-size':20,'font-weight':800,fill:'#C2410C','pointer-events':'none'});
+      const bx=400, bw=460, by=130, bh=70; se('rect',{x:bx,y:by,width:bw,height:bh,fill:'#FFFFFF',stroke:'#334155','stroke-width':2.5,'pointer-events':'none'},g);
+      se('rect',{x:bx,y:by,width:bw*Math.min(1,N/D),height:bh,fill:'#60A5FA','pointer-events':'none'},g);
+      if(D<=25) for(let i=0;i<D;i++){ const z=tapZone(g,'b'+i); se('rect',{x:bx+i*bw/D,y:by,width:bw/D,height:bh,fill:'transparent',stroke:'#334155','stroke-width':1.5},z); }
+      else for(let i=1;i<10;i++) se('line',{x1:bx+i*bw/10,y1:by,x2:bx+i*bw/10,y2:by+bh,stroke:'#334155','stroke-width':1,'stroke-opacity':0.4,'pointer-events':'none'},g);
+      stext(g,bx,by-14,'分數條',{'font-size':17,'font-weight':800,fill:'#475569','pointer-events':'none'}); mathLine(g,bx,by+bh+42,`分成 ${D} 份，塗 ${N} 份 ＝ ${N}/${D}`,22,'#1D4ED8',800);
+      const ly=360, z=tapZone(g,'nl'); se('rect',{x:bx-10,y:ly-30,width:bw+20,height:60,fill:'transparent'},z);
+      se('line',{x1:bx,y1:ly,x2:bx+bw+16,y2:ly,stroke:'#0F172A','stroke-width':3,'pointer-events':'none'},g); se('path',{d:`M${bx+bw+28} ${ly}l-13 -7v14Z`,fill:'#0F172A','pointer-events':'none'},g);
+      const T=D<=25?D:10; for(let i=0;i<=T;i++){ const x=bx+i*bw/T, maj=i===0||i===T; se('line',{x1:x,y1:ly-(maj?14:8),x2:x,y2:ly+(maj?14:8),stroke:'#0F172A','stroke-width':maj?2.4:1.4,'pointer-events':'none'},g); }
+      stext(g,bx,ly+40,'0',{'text-anchor':'middle','font-size':20,'font-weight':800,fill:'#0F172A','pointer-events':'none'}); stext(g,bx+bw,ly+40,'1',{'text-anchor':'middle','font-size':20,'font-weight':800,fill:'#0F172A','pointer-events':'none'});
+      const px=bx+bw*Math.min(1,N/D); se('circle',{cx:px,cy:ly,r:10,fill:'#16A34A',stroke:'#FFFFFF','stroke-width':3,'pointer-events':'none'},g); stext(g,px,ly-24,dec,{'text-anchor':'middle','font-size':20,'font-weight':900,fill:'#15803D','pointer-events':'none'});
+      stext(g,bx,ly-50,'數線',{'font-size':17,'font-weight':800,fill:'#475569','pointer-events':'none'});
+      stext(g,bx,470,'點百格板、分數條或數線都可以改，三個會一起變。',{'font-size':16,fill:'#64748B','pointer-events':'none'}); return; }
+    if(p.mode==='match'){ const n=p.cards.length, all=p.done.length===n;
+      stext(g,20,42,all?`全部配對完成！翻了 ${p.tries} 次`:`找出一樣大的分數和小數　翻了 ${p.tries} 次　找到 ${p.done.length/2}／${p.pairs} 對`,{'font-size':21,'font-weight':800,fill:all?'#15803D':'#0F172A','pointer-events':'none'});
+      p.cards.forEach(([pi,k],i)=>{ const x=20+(i%4)*150, y=66+Math.floor(i/4)*112, up=p.open||p.done.includes(i)||p.flip.includes(i), dn=p.done.includes(i), z=tapZone(g,'k'+i);
+        se('rect',{x:x+2,y:y+3,width:130,height:92,rx:12,fill:'rgba(0,0,0,0.15)'},z);
+        se('rect',{x,y,width:130,height:92,rx:12,fill:up?(dn?'#DCFCE7':'#FFFFFF'):'#3B82F6',stroke:dn?'#16A34A':up?'#F59E0B':'#1D4ED8','stroke-width':3},z);
+        if(up){ const t=fdLabel(pi,k), fs=k?34:34; if(k) stext(z,x+65,y+58,t,{'text-anchor':'middle','font-size':fs,'font-weight':900,fill:'#0F172A'}); else { const w=mathWidth(t,fs); mathLine(z,x+65-w/2,y+60,t,fs,'#0F172A',900); } }
+        else stext(z,x+65,y+60,'？',{'text-anchor':'middle','font-size':40,'font-weight':900,fill:'#FFFFFF'}); }); return; }
+    const Q=fdQ(p), Pq=C.fdParse(p.qin);
+    stext(g,24,44,`分數小數換算練習　第 ${p.qn} 題　答對 ${p.qok} 題`,{'font-size':20,'font-weight':800,fill:'#475569','pointer-events':'none'});
+    mathLine(g,60,140,Q.q,52,'#0F172A',900); stext(g,60,186,Q.hint,{'font-size':18,fill:'#64748B','pointer-events':'none'});
+    if(p.qin) mathLine(g,60,250,`你的答案：${p.qin}`,28,'#1E3A8A',800); else stext(g,60,250,'在右邊輸入答案',{'font-size':24,fill:'#94A3B8','pointer-events':'none'});
+    if(p.qres) stext(g,60,300,p.qres==='ok'?'✓ 答對了！':p.qres==='half'?'△ 一樣大，但還可以約分喔':'✗ 再想想看',{'font-size':28,'font-weight':900,fill:p.qres==='ok'?'#15803D':p.qres==='half'?'#D97706':'#DC2626','pointer-events':'none'});
+    if(p.qshow||p.qres==='ok') C.fdSteps(Q.src).L.forEach((t,i)=>mathLine(g,60,360+i*60,t,24,'#0F766E',800)); },
+  tap(o,key,o0){ const p=o.props;
+    if(p.mode==='sync'){ if(key.startsWith('c')){ p.den=100; p.num=+key.slice(1)+1; return; } if(key.startsWith('b')){ const i=+key.slice(1); p.num=(p.num===i+1)?i:i+1; return; }
+      if(key==='nl'&&o0&&o0.start){ const l=toLocal(o,o0.start), f=Math.max(0,Math.min(1,(l.x-400)/460)); p.num=Math.round(f*p.den); return; } return false; }
+    if(p.mode==='match'&&key.startsWith('k')){ const i=+key.slice(1); if(fdLock||p.open||p.done.includes(i)||p.flip.includes(i)) return false; p.flip.push(i);
+      if(p.flip.length===2){ const [a,b]=p.flip; p.tries++; if(p.cards[a][0]===p.cards[b][0]){ p.done.push(a,b); p.flip=[]; if(p.done.length===p.cards.length) toast(`全部配對完成！翻了 ${p.tries} 次`); }
+        else { fdLock=true; const id=o.id; setTimeout(()=>{ fdLock=false; const ob=scene.objects.find(x=>x.id===id); if(ob){ ob.props.flip=[]; commit(); requestRender(); } },1100); } } return; }
+    return false; },
+  panel(o,box){ const p=o.props, modes=[['conv','換算機'],['sync','三種圖同步'],['match','配對卡遊戲'],['quiz','換算出題']];
+    const parts=[grp('模式',el('div',{class:'row'},...modes.map(([v,t])=>btn(t,upd(()=>{ p.mode=v; if(v==='match'&&!p.cards.length){ p.cards=C.fdDeck(p.pairs); p.done=[]; p.flip=[]; p.tries=0; } }),p.mode===v?'active':''))))];
+    if(p.mode==='conv'){ const inp=el('input',{type:'text',value:p.inp,placeholder:'例：3/4、1 3/4、0.75',style:'width:160px;font-size:18px'}); const go=upd(()=>{ p.inp=inp.value.trim().slice(0,20); p.step=1; });
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+      parts.push(grp('輸入分數或小數',el('div',{class:'row'},inp,btn('換算',go,'primary')),el('div',{class:'row',style:'margin-top:6px'},...['1/2','3/4','2/5','6/8','7/4','1 3/4','1/3','0.75','0.4','2.4','0.125','0.05'].map(t=>btn(t,upd(()=>{ p.inp=t; p.step=1; })))),
+          el('p',{class:'note',text:'分數換小數：先約分，再擴分成分母 10、100、1000；不能擴分就用除法。小數換分數：看是十分之幾、百分之幾，再約分。帶分數寫成「1 3/4」（中間空一格）。'})),
+        grp('一步一步',el('div',{class:'row'},btn('下一步',upd(()=>p.step=Math.min(99,p.step+1)),'primary'),btn('全部顯示',upd(()=>p.step=99)),btn('重來',upd(()=>p.step=0))))); }
+    else if(p.mode==='sync'){ const gg=fdG(p.num,p.den)||1;
+      parts.push(grp('分母（分成幾份）',el('div',{class:'row'},...[2,4,5,10,20,25,50,100].map(d=>btn(String(d),upd(()=>{ p.num=Math.round(p.num/p.den*d); p.den=d; }),p.den===d?'active':'')))),
+        grp('分子（塗幾份）',el('div',{class:'row'},btn('－',upd(()=>p.num=Math.max(0,p.num-1))),el('span',{style:'min-width:90px;text-align:center;font-size:22px;font-weight:800',text:`${p.num}/${p.den}`}),btn('＋',upd(()=>p.num=Math.min(p.den,p.num+1)))),
+          gg>1&&p.num?el('div',{class:'row',style:'margin-top:6px'},btn(`約分成 ${p.num/gg}/${p.den/gg}`,upd(()=>{ const d2=p.den/gg; if([2,4,5,10,20,25,50,100].includes(d2)){ p.num/=gg; p.den=d2; } else toast(`${p.num/gg}/${d2}：分母 ${d2} 的分數條太細，維持原本的分法`); }))):null),
+        grp('常用的數',el('div',{class:'row'},...[[1,2],[1,4],[3,4],[1,5],[2,5],[3,10],[7,10],[1,20],[13,25],[37,100]].map(([a,b])=>btn(`${a}/${b}`,upd(()=>{ p.num=a; p.den=b; })))))); }
+    else if(p.mode==='match'){ parts.push(grp('配對卡',el('div',{class:'row'},...[4,6,8].map(n=>btn(n+' 對',upd(()=>{ p.pairs=n; p.cards=C.fdDeck(n); p.done=[]; p.flip=[]; p.tries=0; }),p.pairs===n?'active':''))),
+        el('div',{class:'row',style:'margin-top:6px'},btn('重新洗牌',upd(()=>{ p.cards=C.fdDeck(p.pairs); p.done=[]; p.flip=[]; p.tries=0; p.open=false; }),'primary'),btn(p.open?'全部蓋回去':'全部翻開',upd(()=>p.open=!p.open))),
+        el('p',{class:'note',text:'一次翻兩張，分數和小數一樣大就配成一對（綠色）；不一樣會自己蓋回去。可以分組比賽，看誰翻的次數少。'}))); }
+    else { const inp=el('input',{type:'text',value:p.qin,placeholder:p.qd==='d2f'?'例：3/4':'例：0.75',style:'width:130px;font-size:18px'}), Q=fdQ(p);
+      const check=upd(()=>{ p.qin=inp.value.trim().slice(0,20); const P=C.fdParse(p.qin); if(!P){ toast('看不懂這個答案'); return; }
+        const v=P.k==='dec'?P.w+(P.f?+('0.'+P.f):0):P.k==='frac'?P.n/P.d:P.w+P.n/P.d, same=Math.abs(v-Q.v)<1e-9;
+        let r=same?'ok':'no'; if(same&&p.qd==='d2f'){ if(P.k==='dec') r='no'; else if(fdG(P.n,P.d)>1) r='half'; } if(r==='ok'&&p.qres!=='ok') p.qok++; p.qres=r; });
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter') check(); });
+      parts.push(grp('題型',el('div',{class:'row'},...[['f2d','分數→小數'],['d2f','小數→分數'],['mix','混合']].map(([v,t])=>btn(t,upd(()=>{ p.qt=v; fdNewQ(p); }),p.qt===v?'active':'')))),
+        grp('作答',el('div',{class:'row'},'答案',inp,btn('對答案',check,'primary')),el('div',{class:'row',style:'margin-top:6px'},btn('看步驟',upd(()=>p.qshow=true)),btn('下一題',upd(()=>{ fdNewQ(p); p.qn++; }),'primary')),
+          el('p',{class:'note',text:'帶分數寫「1 1/4」（中間空一格）。小數→分數要寫最簡分數。'}))); }
+    boxAdd(box,el('h2',{text:'分數小數換算'}),...parts,commonOps()); } };
+function fdCard(){ const M=o=>()=>C.EXT.fdconv.make(0,0,o);
+  return [tiles(tile(M({mode:'conv',inp:'3/4'}),'換算機（一步一步）',{h:46,maxW:110}), tile(M({mode:'sync',num:3,den:4}),'百格板＋分數條＋數線',{h:46,maxW:110}), tile(M({mode:'match',pairs:6}),'配對卡遊戲',{h:46,maxW:110}), tile(M({mode:'quiz'}),'換算出題',{h:46,maxW:110}))]; }
 function chartCard(){ const M=o=>()=>C.EXT.chart.make(0,0,o);
   return [tiles(tile(M({kind:'bar'}),'長條圖',{h:46,maxW:100}), tile(M({kind:'line',title:'每月雨量',unit:'毫米',labels:['1月','2月','3月','4月','5月','6月'],values:[20,35,60,110,240,320],step:10}),'折線圖',{h:46,maxW:100}),
     tile(M({kind:'pie',title:'零用錢的用途',unit:'元',labels:['存起來','文具','零食','捐款'],values:[300,150,100,50],step:10}),'圓形圖',{h:46,maxW:100}), tile(M({kind:'bar',title:'自己畫長條圖',values:[0,0,0,0,0],showVal:false}),'讓學生畫長條',{h:46,maxW:100}))]; }
@@ -4877,6 +5127,8 @@ TOOLS.push(
   {cat:'教學輔助', also:['數與計算'], id:'chart', name:'統計圖（長條、折線、圓形）', g:[3,6], kw:'統計圖 長條圖 折線圖 圓形圖 百分率 資料 統計 表格', desc:'輸入項目與數量畫出長條圖、折線圖、圓形圖；長條和折線的點可以直接拖曳，讓學生自己畫。', build:chartCard},
   {cat:'平面幾何', id:'circarea', name:'圓面積推導', g:[5,6], kw:'圓面積 圓周長 半徑 扇形 排成長方形 3.14 圓周率', desc:'把圓切成 8～64 等份，動畫排成接近長方形，推出圓面積＝半徑×半徑×3.14。', build:circCard},
   {cat:'數與計算', also:['分數小數'], id:'tape', name:'線段圖', g:[2,6], kw:'線段圖 倍數 分數 比 和差 應用題 解題', desc:'畫出倍數、分數、比、和差問題的線段圖，可以標出不知道的部分（?）與總數。', build:tapeCard},
+  {cat:'測量工具', also:['分數小數'], id:'dist', name:'距離與小數（公里、公尺）', g:[4,6], kw:'距離 公里 公尺 小數 換算 路線圖 全程 相差 來回 跑道 一圈 位值 公里公尺 走路', desc:'公里公尺對照數線（拖曳小人＋位值表）、路線圖算全程／相差／來回、跑道一圈幾公尺、距離換算練習。', build:distCard},
+  {cat:'分數小數', id:'fdconv', name:'分數小數換算', g:[4,6], kw:'分數 小數 換算 擴分 約分 最簡分數 百格板 分數條 數線 配對 翻牌 遊戲 十分之 百分之', desc:'換算機一步一步算（擴分、約分、除法）、百格板＋分數條＋數線三種圖同步、分數小數配對卡、換算出題。', build:fdCard},
   {cat:'教學輔助', id:'dice', name:'骰子', g:[1,6], kw:'骰子 擲骰子 機率 點數 遊戲', desc:'1～3 顆骰子，點點或數字骰，也能統計每種點數出現幾次。', build:diceCard},
   {cat:'平面幾何', id:'linesym', name:'線對稱', g:[4,6], kw:'線對稱 對稱軸 對稱點 對稱邊 對稱角 對摺 鏡子 方格 畫出另一半 正多邊形', desc:'方格紙畫出另一半（可自動對稱）並檢查；判斷圖形是不是線對稱、有幾條對稱軸，可對摺看看；對稱點、邊、角與推理題隨機出題。', build:lineSymCard},
   {cat:'測量工具', also:['數與計算'], id:'cmpd', name:'時間與單位計算框', g:[2,6], kw:'複名數 單名數 換算 換算階梯 階梯 台階 公頃 公畝 平方公尺 年 月 星期 公升 毫升 公斤 公克 公尺 公分 公里 時 分 秒 日 時間 加減乘除 直式 進位 借位 經過時間 跨日 隔天 時刻 單位換算尺', desc:'公升、公斤、公尺、時分秒的直式加減乘除，一步一步顯示進位與借位；算經過多久（可跨日）；單位換算尺做複名數與單名數換算。', build:cmpdCard},
