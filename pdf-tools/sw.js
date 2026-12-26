@@ -1,4 +1,4 @@
-const id = "yuhung-pdf-3.0.1",
+const id = "yuhung-pdf-3.0.2",
   files = [
     "./",
     "./index.html",

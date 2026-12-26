@@ -111,8 +111,9 @@
     E("prevEdit").disabled = !pos;
     E("nextEdit").disabled = pos === pages.length - 1;
     E("cut").disabled = pages.length === 1;
-    E("undoEdit").disabled = !history.length;
-    E("redoEdit").disabled = !future.length;
+    E("shortcut31").hidden = false;
+    E("prev31").disabled = E("undoEdit").disabled = !history.length;
+    E("next31").disabled = E("redoEdit").disabled = !future.length;
   }
   function snapshot() {
     return { pages: pages.slice(), pos };
@@ -265,11 +266,13 @@
       ink.dataset.scale = s;
       E("pct").firstChild.textContent = Math.round(s * 100) + "%";
       E("pct").selectedIndex = 0;
-      E("status3").textContent =
-        Math.round((p.w * 25.4) / 72) +
-        " × " +
-        Math.round((p.h * 25.4) / 72) +
-        " mm";
+      const physical = orientedSize(p);
+      E("status3").textContent = physical
+        ? physical.map(round31).join(" × ") + " mm（輸出）"
+        : Math.round((p.w * 25.4) / 72) +
+          " × " +
+          Math.round((p.h * 25.4) / 72) +
+          " mm";
       let density = Math.min(
         s * Math.max(1, devicePixelRatio),
         Math.sqrt(9000000 / (p.w * p.h)),
@@ -432,28 +435,13 @@
           say("框選範圍太小，請重新拖曳。");
           return;
         }
-        let [x, y] = p.view.convertToPdfPoint(...a),
-          [u, v] = p.view.convertToPdfPoint(...b);
-        let dlg = E("cropCheck");
-        E("yesCrop").onclick = () => {
-          change({
-            ...p,
-            crop: [
-              Math.min(x, u),
-              Math.min(y, v),
-              Math.max(x, u),
-              Math.max(y, v),
-            ],
-          });
-          dlg.close();
-          tool("read");
-          show();
-        };
-        E("noCrop").onclick = () => dlg.close();
-        dlg.onclose = () => {
-          if (cur() === p) paint();
-        };
-        dlg.showModal();
+        paint();
+        openLab("manual", {
+          x: Math.min(a[0], b[0]) * mm,
+          y: Math.min(a[1], b[1]) * mm,
+          w: Math.abs(b[0] - a[0]) * mm,
+          h: Math.abs(b[1] - a[1]) * mm,
+        });
         return;
       }
       add(m);
@@ -586,7 +574,7 @@
       });
       c.width = 0;
     }
-    return pdf.save();
+    return resizeOutput(pdf, keep);
   }
   const dialog = E("ranges"),
     range = E("rangeVal");
@@ -1092,58 +1080,437 @@
     );
     show();
   });
-  on("batch", () => {
-    let p = cur();
-    if (!p.crop) return say("請先裁剪目前頁面，再套用到所有頁面。");
-    if (confirm("依目前裁剪比例套用全部頁面？"))
-      work(async () => {
-        let result = [];
-        for (let t of pages) {
-          let pg = await (t.doc || doc).getPage(t.i),
-            v = pg.getViewport({ scale: 1, rotation: (pg.rotate + t.r) % 360 });
-          result.push(
-            cropped(
-              { ...t, view: v },
-              (p.dx * v.width) / p.fullW,
-              (p.dy * v.height) / p.fullH,
-              ((p.dx + p.w) * v.width) / p.fullW,
-              ((p.dy + p.h) * v.height) / p.fullH,
-            ),
-          );
-        }
-        change(p);
-        pages = result;
-        show();
-      });
-  });
-  on("trim", () => {
-    let p = cur(),
-      w = sheet.width,
-      h = sheet.height,
-      a = sheet.getContext("2d").getImageData(0, 0, w, h).data,
-      x = w,
-      y = h,
-      u = 0,
-      v = 0;
-    for (let i = 0; i < w * h; i++)
-      if (a[4 * i] + a[4 * i + 1] + a[4 * i + 2] < 695) {
-        x = Math.min(x, i % w);
-        y = Math.min(y, Math.floor(i / w));
-        u = Math.max(u, i % w);
-        v = Math.max(v, Math.floor(i / w));
-      }
-    if (u <= x) return say("找不到可裁剪內容。");
-    change(
-      cropped(
-        p,
-        p.dx + (Math.max(0, x - 8) * p.w) / w,
-        p.dy + (Math.max(0, y - 8) * p.h) / h,
-        p.dx + (Math.min(w, u + 8) * p.w) / w,
-        p.dy + (Math.min(h, v + 8) * p.h) / h,
-      ),
+  const lab = E("cropLab"),
+    frame = E("frameCanvas"),
+    mm = 25.4 / 72,
+    limit = (x, l, h) => Math.max(l, Math.min(h, x)),
+    round31 = (x) => Number(x.toFixed(2));
+  let preview31,
+    W31,
+    H31,
+    rect31,
+    grabbing,
+    labToken = 0,
+    processing = false;
+  const note31 = (s) => (E("msg31").textContent = s);
+  const aspect31 = () =>
+    ({ p: 210 / 297, l: 297 / 210, wide: 16 / 9, 1: 1 })[E("ratio31").value] ||
+    0;
+  function orientedSize(p) {
+    return (
+      p.stock &&
+      ((p.r - p.stock.r) % 180 === 0
+        ? [p.stock.w, p.stock.h]
+        : [p.stock.h, p.stock.w])
     );
-    show();
+  }
+  function paperSize() {
+    switch (E("out31").value) {
+      case "p":
+        return [210, 297];
+      case "l":
+        return [297, 210];
+      case "other":
+        return ["paperW", "paperH"].map((id) => limit(+E(id).value, 10, 2000));
+      default:
+        return null;
+    }
+  }
+  function constrain31(r, W, H, axis = "w", ratio = aspect31()) {
+    let { x, y, w, h } = r;
+    w = limit(w, Math.min(1, W), W);
+    h = limit(h, Math.min(1, H), H);
+    if (ratio) {
+      w = Math.min(axis === "h" ? h * ratio : w, W, H * ratio);
+      h = w / ratio;
+    }
+    return { x: limit(x, 0, W - w), y: limit(y, 0, H - h), w, h };
+  }
+  function cover31(r, W, H, warn = true) {
+    const ratio = aspect31();
+    if (!ratio) return r;
+    let w = Math.max(r.w, r.h * ratio),
+      h = w / ratio;
+    if (w > W + 0.01 || h > H + 0.01) {
+      if (warn)
+        note31(
+          "鎖定比例可能切到內容。若要保留全部內容，請改用自由調整，再選 A4 紙張。",
+        );
+      w = Math.min(W, H * ratio);
+      h = w / ratio;
+    }
+    return constrain31(
+      { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h },
+      W,
+      H,
+    );
+  }
+  async function scan31(p) {
+    const pg = await (p.doc || doc).getPage(p.i),
+      v = pg.getViewport({ scale: 1, rotation: (pg.rotate + p.r) % 360 }),
+      k = Math.min(3, 1700 / Math.max(v.width, v.height)),
+      c = mk(v.width * k, v.height * k);
+    await pg.render({
+      canvasContext: c.getContext("2d"),
+      viewport: v,
+      transform: [k, 0, 0, k, 0, 0],
+    }).promise;
+    if (p.marks.length) {
+      let overlay = mk(c.width, c.height);
+      draw(overlay, p.marks, v.width, v.height, p.r);
+      c.getContext("2d").drawImage(overlay, 0, 0);
+    }
+    return { c, v, W: v.width * mm, H: v.height * mm };
+  }
+  function detect31({ c, W, H }, auto = false) {
+    const threshold = +E("threshold").value * 3,
+      pad = limit(+E("padding31").value, 0, 100),
+      w = c.width,
+      h = c.height,
+      a = c.getContext("2d").getImageData(0, 0, w, h).data;
+    let left = w,
+      top = h,
+      right = -1,
+      bottom = -1;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const j = (y * w + x) * 4;
+        if (a[j] + a[j + 1] + a[j + 2] >= threshold) continue;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+    if (right < 0) {
+      if (!auto) note31("本頁沒有偵測到內容，已保留整頁。");
+      return { x: 0, y: 0, w: W, h: H };
+    }
+    let x = Math.max(0, (left * W) / w - pad),
+      y = Math.max(0, (top * H) / h - pad),
+      r = {
+        x,
+        y,
+        w: Math.min(W, ((right + 1) * W) / w + pad) - x,
+        h: Math.min(H, ((bottom + 1) * H) / h + pad) - y,
+      };
+    if (auto && aspect31() && (r.h * aspect31() > W || r.w / aspect31() > H))
+      return r;
+    return cover31(r, W, H, !auto);
+  }
+  function render31() {
+    let { x, y, w, h } = rect31;
+    for (const [id, n] of Object.entries({
+      cw31: w,
+      ch31: h,
+      cx31: x,
+      cy31: y,
+    }))
+      E(id).value = round31(n);
+    const g = frame.getContext("2d"),
+      a = frame.width / W31,
+      b = frame.height / H31;
+    g.drawImage(preview31.c, 0, 0, frame.width, frame.height);
+    g.fillStyle = "#0919348f";
+    g.fillRect(0, 0, frame.width, frame.height);
+    const box = [x * a, y * b, w * a, h * b];
+    g.drawImage(preview31.c, ...box, ...box);
+    g.strokeStyle = "#0b6af4";
+    g.lineWidth = 4;
+    g.strokeRect(...box);
+    g.fillStyle = "#1769e4";
+    let sz = Math.max(12, frame.width / 35);
+    for (let u of [x, x + w])
+      for (let v of [y, y + h])
+        g.fillRect(u * a - sz / 2, v * b - sz / 2, sz, sz);
+    let [sw, sh] = paperSize() || [w, h],
+      out = E("outMini"),
+      k = 200 / Math.max(sw, sh);
+    out.width = Math.max(1, Math.round(sw * k));
+    out.height = Math.max(1, Math.round(sh * k));
+    let og = out.getContext("2d"),
+      s = Math.min(out.width / w, out.height / h);
+    og.fillStyle = "white";
+    og.fillRect(0, 0, out.width, out.height);
+    og.drawImage(
+      preview31.c,
+      ...box,
+      (out.width - w * s) / 2,
+      (out.height - h * s) / 2,
+      w * s,
+      h * s,
+    );
+    E("measure31").textContent = round31(sw) + " × " + round31(sh) + " mm";
+    E("custom31").hidden = E("out31").value !== "other";
+  }
+
+  function coords31(e) {
+    let box = frame.getBoundingClientRect();
+    return [
+      limit(((e.clientX - box.left) * W31) / box.width, 0, W31),
+      limit(((e.clientY - box.top) * H31) / box.height, 0, H31),
+    ];
+  }
+  frame.onpointerdown = (e) => {
+    if (!e.isPrimary || processing) return;
+    frame.setPointerCapture(e.pointerId);
+    const [x, y] = coords31(e),
+      r = rect31,
+      d = Math.min(
+        (16 * W31) / frame.getBoundingClientRect().width,
+        Math.min(r.w, r.h) / 3,
+      );
+    const l = Math.abs(x - r.x) <= d,
+      t = Math.abs(y - r.y) <= d;
+    if (
+      (l || Math.abs(x - r.x - r.w) <= d) &&
+      (t || Math.abs(y - r.y - r.h) <= d)
+    )
+      grabbing = { x: r.x + (l ? r.w : 0), y: r.y + (t ? r.h : 0) };
+    else if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
+      grabbing = { x, y, r };
+    else grabbing = { x, y };
+  };
+  frame.onpointermove = (e) => {
+    if (!grabbing || !e.isPrimary) return;
+    let [u, v] = coords31(e),
+      { x, y, r } = grabbing;
+    if (r)
+      rect31 = constrain31({ ...r, x: r.x + u - x, y: r.y + v - y }, W31, H31);
+    else {
+      let w = Math.max(0.5, Math.abs(u - x)),
+        h = Math.max(0.5, Math.abs(v - y)),
+        a = aspect31();
+      if (a) {
+        w = Math.min(
+          Math.max(w, h * a),
+          u < x ? x : W31 - x,
+          (v < y ? y : H31 - y) * a,
+        );
+        h = w / a;
+      }
+      if (w < 0.5 || h < 0.5) return;
+      rect31 = constrain31(
+        { x: u < x ? x - w : x, y: v < y ? y - h : y, w, h },
+        W31,
+        H31,
+      );
+    }
+    render31();
+  };
+  frame.onpointercancel = frame.onpointerup = () => (grabbing = null);
+  for (const [id, key] of Object.entries({
+    cw31: "w",
+    ch31: "h",
+    cx31: "x",
+    cy31: "y",
+  }))
+    E(id).onchange = (e) => {
+      rect31 = constrain31(
+        { ...rect31, [key]: +e.target.value },
+        W31,
+        H31,
+        key,
+      );
+      render31();
+    };
+  E("ratio31").onchange = () => {
+    note31("");
+    const v = E("ratio31").value;
+    if (v === "l" || v === "p") E("out31").value = v;
+    rect31 = cover31(rect31, W31, H31);
+    render31();
+  };
+  for (const id of ["out31", "paperW", "paperH"])
+    E(id).onchange = () => {
+      if (id !== "out31") E(id).value = limit(+E(id).value, 10, 2000);
+      render31();
+    };
+  function runDetect() {
+    note31("");
+    rect31 = detect31(preview31);
+    render31();
+  }
+  on("detect31", runDetect);
+  on("reset31", () => {
+    E("ratio31").value = "0";
+    rect31 = { x: 0, y: 0, w: W31, h: H31 };
+    note31("");
+    render31();
   });
+  on("cancelLab", () => lab.close());
+  lab.onclose = () => {
+    labToken++;
+    grabbing = null;
+    preview31 = null;
+    paint();
+  };
+  lab.oncancel = (e) => {
+    if (processing) e.preventDefault();
+  };
+  async function openLab(action = "manual", manual) {
+    if (locked || !doc || !cur().view) return;
+    const p = cur(),
+      token = ++labToken;
+    say("準備裁剪預覽…");
+    try {
+      const result = await scan31(p);
+      if (p !== cur() || token !== labToken) return;
+      preview31 = result;
+      W31 = result.W;
+      H31 = result.H;
+      frame.width = result.c.width;
+      frame.height = result.c.height;
+      E("ratio31").value = "0";
+      E("scope31").value =
+        action === "batch" ? (picked.size ? "picked" : "all") : "one";
+      E("scope31").options[1].disabled = !picked.size;
+      let stock = orientedSize(p);
+      E("out31").value = stock
+        ? stock[0] === 210 && stock[1] === 297
+          ? "p"
+          : stock[0] === 297 && stock[1] === 210
+            ? "l"
+            : "other"
+        : action === "manual"
+          ? "same"
+          : W31 > H31
+            ? "l"
+            : "p";
+      if (stock) {
+        E("paperW").value = stock[0];
+        E("paperH").value = stock[1];
+      }
+      rect31 = manual || {
+        x: p.dx * mm,
+        y: p.dy * mm,
+        w: p.w * mm,
+        h: p.h * mm,
+      };
+      note31("");
+      if (action === "trim") rect31 = detect31(result);
+      if (
+        action === "size" &&
+        !stock &&
+        Math.abs(W31 / H31 - (W31 > H31 ? 297 / 210 : 210 / 297)) < 0.01
+      ) {
+        const orient = W31 > H31 ? "l" : "p";
+        E("ratio31").value = orient;
+        rect31 = cover31(rect31, W31, H31);
+      }
+      render31();
+      lab.showModal();
+      lab.scrollTop = 0;
+      say("裁剪尺寸以毫米顯示。");
+    } catch (e) {
+      say("無法建立裁剪預覽，請重新開啟文件。");
+    }
+  }
+  on("trim", () => openLab("trim"));
+  on("batch", () => openLab("batch"));
+  on("size31", () => openLab("size"));
+  on("apply31", async () => {
+    if (processing) return;
+    const scope = E("scope31").value,
+      stock = paperSize(),
+      result = pages.slice();
+    processing = true;
+    lab
+      .querySelectorAll("button,input,select")
+      .forEach((b) => (b.disabled = true));
+    try {
+      for (const [i, p] of pages.entries()) {
+        if (
+          (scope === "one" && i !== pos) ||
+          (scope === "picked" && !picked.has(i))
+        )
+          continue;
+        note31("套用第 " + (i + 1) + " / " + pages.length + " 頁…");
+        let v, r;
+        if (scope === "detect") {
+          const scanned = i === pos ? preview31 : await scan31(p);
+          v = scanned.v;
+          r = detect31(scanned, true);
+        } else {
+          const pg = await (p.doc || doc).getPage(p.i);
+          v =
+            i === pos
+              ? preview31.v
+              : pg.getViewport({ scale: 1, rotation: (p.r + pg.rotate) % 360 });
+          let W = v.width * mm,
+            H = v.height * mm;
+          r =
+            i === pos
+              ? rect31
+              : cover31(
+                  {
+                    x: (rect31.x / W31) * W,
+                    y: (rect31.y / H31) * H,
+                    w: (rect31.w / W31) * W,
+                    h: (rect31.h / H31) * H,
+                  },
+                  W,
+                  H,
+                  false,
+                );
+        }
+        result[i] = cropped(
+          {
+            ...p,
+            view: v,
+            stock: stock ? { w: stock[0], h: stock[1], r: p.r } : null,
+          },
+          r.x / mm,
+          r.y / mm,
+          (r.x + r.w) / mm,
+          (r.y + r.h) / mm,
+        );
+      }
+      change(cur());
+      pages = result;
+      lab.close();
+      tool("read");
+      await show();
+    } catch (e) {
+      note31("裁剪失敗，原文件未變更。");
+    } finally {
+      processing = false;
+      lab
+        .querySelectorAll("button,input,select")
+        .forEach((b) => (b.disabled = false));
+    }
+  });
+  async function resizeOutput(pdf, keep) {
+    if (!keep.some((p) => p.stock)) return pdf.save();
+    await pdf.flush();
+    const out = await PDFLib.PDFDocument.create();
+    for (const [i, p] of keep.entries()) {
+      const page = pdf.getPage(i);
+      if (!p.stock) {
+        out.addPage((await out.copyPages(pdf, [i]))[0]);
+        continue;
+      }
+      let [w, h] = orientedSize(p).map((a) => a / mm),
+        rot = page.getRotation().angle;
+      if (rot % 180) [w, h] = [h, w];
+      let target = out.addPage([w, h]);
+      target.setRotation(PDFLib.degrees(rot));
+      if (!page.node.Contents()) continue;
+      const { x, y, width, height } = page.getCropBox(),
+        k = Math.min(w / width, h / height);
+      const part = await out.embedPage(
+        page,
+        { left: x, bottom: y, right: x + width, top: y + height },
+        [1, 0, 0, 1, -x, -y],
+      );
+      target.drawPage(part, {
+        x: (w - width * k) / 2,
+        y: (h - height * k) / 2,
+        width: width * k,
+        height: height * k,
+      });
+    }
+    return out.save();
+  }
   on("odd", () =>
     work(async () => {
       let z = new JSZip();
@@ -2042,15 +2409,13 @@
         let k = Math.min(13.333 / v.width, 7.5 / v.height),
           w = v.width * k,
           h = v.height * k;
-        ppt
-          .addSlide()
-          .addImage({
-            data: c.toDataURL("image/jpeg", 0.95),
-            x: (13.333 - w) / 2,
-            y: (7.5 - h) / 2,
-            w,
-            h,
-          });
+        ppt.addSlide().addImage({
+          data: c.toDataURL("image/jpeg", 0.95),
+          x: (13.333 - w) / 2,
+          y: (7.5 - h) / 2,
+          w,
+          h,
+        });
       });
       download(await ppt.write({ outputType: "blob" }), base() + ".pptx");
     }),
@@ -2477,17 +2842,26 @@
       E("docs").hidden =
       E("saveEdit").disabled =
         true;
+    E("shortcut31").hidden = true;
     E("introEdit").hidden = false;
     box.hidden = true;
     say("文件已關閉。");
   }
   function context(e, items) {
     e.preventDefault();
+    ctx.scrollTop = 0;
     ctx.replaceChildren();
     ctx.hidden = false;
-    for (let [title, fn] of items) {
+    for (let [title, fn, key, disabled, sep] of items) {
       let b = document.createElement("button");
       b.textContent = title;
+      b.disabled = !!disabled;
+      if (sep) b.classList.add("sep");
+      if (key) {
+        let k = document.createElement("kbd");
+        k.textContent = key;
+        b.append(k);
+      }
       b.onclick = () => {
         ctx.hidden = true;
         fn();
@@ -2503,6 +2877,175 @@
   document.addEventListener("pointerdown", (e) => {
     if (!ctx.contains(e.target)) ctx.hidden = true;
   });
+  let clipboard31 = null;
+  function copy31(cut = false) {
+    if (sel < 0) return;
+    clipboard31 = { ...cur().marks[sel] };
+    if (cut) removeMark(sel);
+    say(cut ? "已剪下註記。" : "已複製註記，可在本工具內貼上。");
+  }
+  function paste31(at) {
+    if (!clipboard31) return;
+    const m = { ...clipboard31 },
+      p = cur(),
+      [x, y, w, h] = bounds(m);
+    const center = matrix(m, p).transformPoint({ x: x + w / 2, y: y + h / 2 });
+    const X = at
+      ? at[0]
+      : limit(center.x + 12, p.dx + p.w * 0.1, p.dx + p.w * 0.9);
+    const Y = at
+      ? at[1]
+      : limit(center.y + 12, p.dy + p.h * 0.1, p.dy + p.h * 0.9);
+    const a = ((m.r - p.r) * Math.PI) / 180,
+      dx = X - center.x,
+      dy = Y - center.y;
+    m.tx = (m.tx || 0) + dx * Math.cos(a) - dy * Math.sin(a);
+    m.ty = (m.ty || 0) + dx * Math.sin(a) + dy * Math.cos(a);
+    tool("select");
+    add(m);
+    inspect(cur().marks.length - 1);
+  }
+  function duplicate31() {
+    copy31();
+    paste31();
+  }
+  function menu31(e) {
+    if (locked || !doc || !cur().view) return;
+    const r = ink.getBoundingClientRect(),
+      inside =
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom;
+    const xy = inside ? point(e) : null,
+      index = inside ? hit(...xy) : -1;
+    const act = (id) => () => E(id).click(),
+      items = [
+        ["上一步（復原）", act("undoEdit"), "Ctrl+Z", !history.length],
+        ["下一步（重做）", act("redoEdit"), "Ctrl+Y", !future.length],
+      ];
+    if (index >= 0) {
+      tool("select");
+      inspect(index);
+      items.push(
+        ["剪下註記", () => copy31(true), "Ctrl+X", false, true],
+        ["複製註記", () => copy31(), "Ctrl+C"],
+        ["建立副本", duplicate31, "Ctrl+D"],
+        ["貼上註記", () => paste31(xy), "Ctrl+V", !clipboard31],
+        ["旋轉 15°", act("rotateObj")],
+        ["移至最上層", act("front")],
+        ["物件屬性", () => inspect(index)],
+        ["刪除註記", act("delObj"), "Delete"],
+      );
+    } else {
+      items.push(
+        ["貼上註記", () => paste31(xy), "Ctrl+V", !clipboard31, true],
+        ["放大", act("plus"), "Ctrl++"],
+        ["縮小", act("minus"), "Ctrl+−"],
+        ["實際大小", actual31, "Ctrl+0"],
+        ["符合頁寬", act("fitEdit")],
+        ["符合整頁", act("whole")],
+        ["去白邊／A4 尺寸", act("trim"), "", false, true],
+        ["順時針旋轉", act("spin")],
+        ["擷取頁面", act("extract")],
+        ["上一頁", act("prevEdit"), "PgUp", !pos],
+        ["下一頁", act("nextEdit"), "PgDn", pos === pages.length - 1],
+      );
+    }
+    items.push(
+      ["另存 PDF", act("saveEdit"), "Ctrl+S", false, true],
+      ["列印中心", act("print3"), "Ctrl+P"],
+    );
+    context(e, items);
+  }
+  stage.oncontextmenu = menu31;
+  function actual31() {
+    zoom = 1;
+    show();
+  }
+  on("prev31", () => E("undoEdit").click());
+  on("next31", () => E("redoEdit").click());
+  on("menu31", () => {
+    let b = E("menu31").getBoundingClientRect();
+    menu31({ clientX: b.left, clientY: b.bottom, preventDefault() {} });
+  });
+  on("help31", () =>
+    popup(
+      "編輯快捷鍵",
+      "<p>Ctrl + Z　上一步（復原）<br>Ctrl + Y 或 Ctrl + Shift + Z　下一步（重做）<br>Ctrl + 加號／減號　放大／縮小<br>Ctrl + 0　100%<br>Ctrl + 滑鼠滾輪　縮放文件</p><p>選取註記後，Ctrl + C／X／V 複製、剪下或貼上，Ctrl + D 建立副本，Delete 刪除。註記剪貼簿只在本工具內使用。</p><p>Ctrl + O 開啟、Ctrl + S 另存、Ctrl + P 列印、Ctrl + F 搜尋。Page Up／Page Down 翻頁。Mac 可用 ⌘ 代替 Ctrl。</p>",
+    ),
+  );
+  stage.addEventListener(
+    "wheel",
+    (e) => {
+      if ((!e.ctrlKey && !e.metaKey) || locked || !doc || !e.deltaY) return;
+      e.preventDefault();
+      E(e.deltaY < 0 ? "plus" : "minus").click();
+    },
+    { passive: false },
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        desk.hidden ||
+        locked ||
+        e.isComposing ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (!ctx.hidden) {
+        if (e.key === "Escape") {
+          ctx.hidden = true;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+          const bs = [...ctx.querySelectorAll("button:enabled")],
+            i = bs.indexOf(document.activeElement);
+          bs[
+            (i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length
+          ]?.focus();
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        if (!["Enter", " ", "Control", "Meta", "Shift"].includes(e.key))
+          ctx.hidden = true;
+      }
+      if (
+        !doc ||
+        e.altKey ||
+        !(e.ctrlKey || e.metaKey) ||
+        e.target.isContentEditable ||
+        /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
+      )
+        return;
+      let key = e.key.toLowerCase();
+      if (key === "=" || e.code === "NumpadAdd") key = "+";
+      if (e.code === "NumpadSubtract") key = "-";
+      const commands = {
+        "+": () => E("plus").click(),
+        "-": () => E("minus").click(),
+        0: actual31,
+      };
+      if (sel >= 0)
+        Object.assign(commands, {
+          c: () => copy31(),
+          x: () => copy31(true),
+          d: duplicate31,
+        });
+      if (clipboard31) commands.v = () => paste31();
+      if (Object.hasOwn(commands, key)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        commands[key]();
+      }
+    },
+    true,
+  );
+
   function syncPicked() {
     E("selected3").hidden = !picked.size;
     E("pickedLabel").textContent = "已選 " + picked.size + " 頁";
@@ -2534,6 +3077,8 @@
     b.classList.toggle("chosen", picked.has(i));
     b.oncontextmenu = (e) =>
       context(e, [
+        ["上一步", () => E("undoEdit").click(), "Ctrl+Z", !history.length],
+        ["下一步", () => E("redoEdit").click(), "Ctrl+Y", !future.length],
         ["選取／取消此頁", () => choosePage(i, e)],
         [
           "旋轉此頁",
