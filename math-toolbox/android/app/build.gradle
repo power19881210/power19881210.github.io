@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
   namespace 'tw.fuxing.mathtoolbox'
   compileSdk 34
-  defaultConfig { applicationId 'tw.fuxing.mathtoolbox'; minSdk 24; targetSdk 34; versionCode 24; versionName '2.4' }
+  defaultConfig { applicationId 'tw.fuxing.mathtoolbox'; minSdk 24; targetSdk 34; versionCode 25; versionName '2.5' }
   // 簽章金鑰不放在公開的程式碼裡：由 GitHub Actions 從 Secrets 取得（MTB_KEYSTORE_B64、MTB_KEY_PASSWORD）
   signingConfigs { release { storeFile file(System.getenv('MTB_KEYSTORE') ?: '../release.keystore'); storePassword System.getenv('MTB_KEY_PASSWORD') ?: ''; keyAlias 'mathtoolbox'; keyPassword System.getenv('MTB_KEY_PASSWORD') ?: '' } }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
