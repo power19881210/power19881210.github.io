@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>文件小幫手</title>
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>育宏 PDF 3.0</title><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#162842"><link rel="icon" href="./icon192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172940;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}main{width:min(680px,93%);margin:5vh auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:14px;font-weight:bold}em{font-style:normal;color:#116957;background:#dbf3ec;padding:4px 12px;border-radius:20px}h1{font-size:clamp(28px,5vw,38px);margin:28px 0 0;letter-spacing:1px}p,small{color:#54667a;margin:4px 0 20px}#compress>section,main>section{background:white;padding:clamp(14px,4vw,30px);border:1px solid #dfe5ee;border-radius:20px;box-shadow:0 10px 38px #19376309}button,a{cursor:pointer;font:inherit;font-weight:bold;display:block;width:100%;padding:13px;border:0;background:#2056cb;color:white;text-align:center;border-radius:11px;text-decoration:none}button:disabled{cursor:default;opacity:.5}#pick{background:#f5f9ff;border:2px dashed #a5bde9;color:#234fba;padding:24px 8px;overflow-wrap:anywhere}#pick:hover,#pick.over{background:#e5efff;border-color:#2056cb}svg,small{display:block;margin:0 auto 8px}small{font-weight:400;margin:4px 0 0}h2{font-size:16px;margin:22px 0 10px}label{flex:1;text-align:center;cursor:pointer;position:relative}input[type=radio]{position:absolute;opacity:0}label span{display:block;border:1px solid #ced8e5;border-radius:10px;padding:12px 0;font-weight:600}input:checked+span{background:#eff5ff;color:#184ebd;border-color:#2056cb;box-shadow:0 0 0 1px #2056cb}input:focus-visible+span{outline:3px solid orange}#info{font-size:14px;margin:12px 0 20px}#out{background:#107362;margin-top:12px}#msg{overflow-wrap:anywhere;font-weight:bold;margin-top:12px}#msg:empty,[hidden]{display:none}progress{width:100%;accent-color:#2056cb}footer{font-size:14px;color:#526379;padding:16px 6px}summary{cursor:pointer;font-weight:bold}details{margin-top:10px}
 </style>
@@ -27,13 +27,165 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><strong id="titleFile">育宏　／　PDF 編輯器</strong><input id="openFile" type=file accept="application/pdf,.pdf" hidden><button id="openBtn">開啟 PDF</button><button id="other">壓縮與轉檔</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><span class="brand">育宏 PDF　<b>3.0</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf" hidden><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<style>
+#desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
+#desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
+#desk>.strip:first-child button:not(.primary){background:#263d59;color:#fff;border-color:#455973}
+#desk .brand{font-size:14px;letter-spacing:1px;margin-right:20px}
+#desk .brand b{color:#8bdacb}
+#desk #introEdit{max-width:820px;width:96%;overflow:auto}
+#desk #introEdit svg{width:66px}
+#desk .drop{border:2px dashed #a0bada;background:white;border-radius:18px;padding:clamp(18px,5vh,52px) 18px}
+#desk .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+#desk .quick button{margin:0;width:100%;text-align:left;font-size:15px;color:var(--navy);white-space:normal;padding:16px}
+#desk .quick small{font-size:13px}
+#desk .quick button:hover{border-color:var(--blue)}
+#desk .bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 12px;background:white;border-bottom:1px solid #d9e1ee}
+#desk .bar button{font-size:14px;border-color:transparent;padding:6px 9px}
+#desk #modes button.active{border-bottom:3px solid var(--blue);border-radius:0;color:var(--blue)}
+#desk #modes{gap:12px}
+#desk .bar #shade{height:34px}
+#desk #workspace{display:flex;flex:1;overflow:hidden;min-height:0;position:relative}
+#desk #rail{flex:0 0 145px;background:#fafbfd;overflow:auto;padding:9px;border-right:1px solid #d9e1ea}
+#desk #rail button{display:block;margin:0 auto 10px;width:100%;padding:6px}
+#rail canvas{max-width:100%;height:auto;display:block;margin:auto;box-shadow:0 1px 4px #0002}
+#desk #props{background:white;flex:0 0 202px;overflow:auto;padding:12px;font-size:14px}
+#desk #props button{margin:5px 0;display:inline-block}
+#desk #props input{width:100%}
+#desk #stage{background:#cdd5df}
+#desk #foot{display:flex;align-items:center;justify-content:center;min-height:29px}
+#desk dialog{border:0;padding:22px;border-radius:14px;width:min(520px,94vw);color:#223958}
+#desk dialog::backdrop{background:#11243b85}
+#desk dialog label{display:block;text-align:left;margin:10px 0}
+#desk dialog button{display:inline-block;margin:5px 1px}
+#desk #promptBody input:not([type=checkbox]){width:100%}
+#desk #promptBody select{width:100%}
+#desk #promptBody img{max-width:100%}
+#desk #promptBody .q{border-bottom:1px solid #b0bfd0;padding:6px}
+#desk #clock{font-size:22px;color:#ad3131;font-weight:bold}
+#desk #viewbar{justify-content:center}
+#desk #viewbar button{border-color:#dce2ec}
+#desk #pickSize{max-width:95px}
+#desk #modes{overflow-x:auto;flex-wrap:nowrap}
+#desk #tools3>div{max-height:23vh;overflow:auto}
+#desk .hiddenMode{display:none!important}
+#desk.projection>.strip:first-child,#desk.projection #modes,#desk.projection #rail,#desk.projection #props,#desk.projection #foot{display:none}
+#desk.projection #stage{background:#242d3e}
+#desk #float3{position:absolute;top:8px;left:12px;z-index:6;border-radius:10px;background:#fff;padding:5px;box-shadow:0 2px 14px #10223c44;display:flex;gap:3px;max-height:98%;max-width:97%;flex-wrap:wrap}
+#desk #float3.vertical{flex-direction:column}
+#desk #grip{touch-action:none;cursor:move;padding:7px;color:#46648e}
+#lens{position:absolute;pointer-events:none;inset:0;z-index:3;overflow:hidden}
+#desk #introEdit h1{font-size:clamp(24px,4vw,34px)}
+@media(max-width:800px){#desk #props,#desk #rail{position:absolute;z-index:5;top:0;bottom:0;width:155px;box-shadow:0 0 12px #14294730}#desk #props{right:0;width:190px}#desk .brand{display:none}#desk .bar{padding:4px;gap:3px}#desk .bar button{font-size:13px;padding:6px}#desk #modes{gap:5px}#desk .quick{gap:6px}#desk .quick button{padding:10px;font-size:14px;text-align:center}#desk .quick small{display:none}#desk #introEdit{padding:8px}#desk>.strip:first-child{padding:6px}#desk #foot{font-size:11px}#desk #viewbar #fitEdit,#desk #viewbar #whole{font-size:12px}}
+</style>
 <div id="editTools" hidden>
-<div class="strip"><button data-tool="read" aria-pressed="true">閱讀</button><button data-tool="text">加文字</button><button data-tool="pen">畫筆</button><button data-tool="line">直線</button><button data-tool="arrow">箭頭</button><button data-tool="light">螢光筆</button><input type=color id="shade" value="#c82d34" aria-label="顏色"><select id="weight" aria-label="粗細或字級"></select><button id="undoEdit">復原</button><button id="redoEdit">重做</button></div>
-<div class="strip"><button id="prevEdit" aria-label="上一頁">‹</button><input type=number min=1 id="num" aria-label="跳至頁碼"><span id="total"></span><button id="nextEdit" aria-label="下一頁">›</button><span class="line"></span><button id="minus" aria-label="縮小">−</button><button id="fitEdit">適寬</button><button id="plus" aria-label="放大">＋</button><button id="whole">整頁</button><span class="line"></span><button id="spin">旋轉 90°</button><button data-tool="crop">裁剪</button><button id="split">拆分</button><button id="pngs">轉圖片</button><button id="cut">刪除此頁</button><button id="extract">擷取頁面</button></div>
-</div>
-<div id="introEdit"><svg viewBox="0 0 90 100" width="84" aria-hidden="true"><path fill="white" stroke="#9aaec9" stroke-width="2" d="M11 3H57L79 25V96H11Z"/><path fill="#ccdafa" d="M56 4V26H78"/><rect x="2" y="32" width="58" height="30" rx="5" fill="#cb3541"/><text x="10" y="54" font-size="21" font-weight="bold" fill="white">PDF</text><path d="M24 74H65M24 83H49" stroke="#93a7c6" stroke-width="4"/></svg><h1>開啟 PDF 開始編輯</h1><p>選擇檔案或拖曳到這裡，即可翻頁、加字、畫重點與整理頁面、裁剪、擷取與拆分。</p><button class="primary" id="startEdit">選擇 PDF</button><small>文件只在這台裝置處理。另存時註記會固定在頁面上，請保留原檔。已簽署文件請勿重新儲存。</small></div>
-<div id="stage" hidden><div id="paper"><canvas id="sheet"></canvas><canvas id="ink"></canvas></div></div>
+<div class="bar" id="modes"><button id="railBtn">縮圖</button><button data-panel="art">註記</button><button data-panel="organize">頁面</button><button data-panel="classroom">教學</button><button data-panel="publish">匯出與列印</button><button id="find3">搜尋</button><button id="bookmarks">書籤</button><button id="layers">物件</button><input id="toolSearch" placeholder="尋找工具 ↵" aria-label="尋找工具"><button id="undoEdit">復原</button><button id="redoEdit">重做</button></div>
+<div id="tools3">
+<div class="bar" id="art"><button data-tool="read">閱讀</button><button data-tool="select">選取</button><button data-tool="text">加文字</button><button data-tool="pen">畫筆</button><button data-tool="light">螢光筆</button><button data-tool="line">直線</button><button data-tool="arrow">箭頭</button><button data-tool="erase">整筆擦</button><button data-tool="rub">局部擦</button><select id="shape" aria-label="幾何圖形"><option value="">圖形 ▾</option><option value="rect">矩形</option><option value="ellipse">橢圓</option><option value="triangle">三角形</option><option value="dash">虛線</option><option value="both">雙向箭頭</option><option value="poly">六邊形</option></select><input type=color id=shade value="#c82d34" aria-label="顏色"><select id=weight aria-label="粗細或字級"></select><button id="insert">插圖／印章</button><button id="sign">簽名</button><button id="replaceText">改字</button><button id="geometry">尺規</button><button id="palette">筆盒</button></div>
+<div class="bar" id="organize" hidden><button id="merge">合併 PDF</button><button id="blank">插入空白頁</button><button id="copy3">複製頁</button><button id="replace3">替換頁</button><button id="move3">移動到</button><button id="spin">旋轉 90°</button><button data-tool="crop">裁剪</button><button id="batch">批次裁剪</button><button id="trim">去白邊</button><button id="half">跨頁切割</button><button id="cut">刪除此頁</button><button id="split">拆分</button><button id="extract">擷取頁面</button><button id="odd">奇偶頁分離</button></div>
+<div class="bar" id="classroom" hidden><button id="project">全螢幕投影</button><button data-tool="snip">框選題目</button><button id="autoQ">題號切割</button><button id="bank">題庫與組卷</button><button data-tool="mask">答案遮罩</button><button id="reveal">揭曉一題</button><button id="resetMask">重遮</button><button data-tool="laser">雷射筆</button><button data-tool="fade">消失筆</button><button data-tool="spot">聚光燈</button><button data-tool="magnify">放大鏡</button><button id="curtain">遮幕</button><button id="freeze">暫停</button><button id="white">白板</button><button id="timer3">倒數</button><button id="random3">抽號</button><button id="penBox">筆盒</button><button id="pair3">雙頁</button><span id="clock"></span></div>
+<div class="bar" id="publish" hidden><button id="print3">列印中心</button><button id="stamp">浮水印／頁碼</button><button id="waterPic">圖片浮印</button><button id="pngs">PNG 圖片</button><button id="jpg">JPG 圖片</button><button id="ppt">PowerPoint</button><button id="excel">Excel</button><button id="md">Markdown</button><button id="searchPdf">OCR 搜尋版</button><button data-tool="black">框選塗銷</button><button id="flatten">點陣化另存</button></div>
+</div></div>
+<style>
+#desk [hidden],#desk #float3[hidden],#desk #workspace[hidden],#desk #viewbar[hidden],#desk #rail[hidden],#desk #props[hidden]{display:none!important}
+#desk #props textarea{width:100%}
+#desk #introEdit{max-width:770px}
+#desk #introEdit #install3{font-size:14px;color:#174db4;background:transparent;border:none}
+#desk #introEdit h1{letter-spacing:.03em}
+#desk #props small{overflow-wrap:anywhere}
+#desk #props input[type=color]{height:36px}
+#desk #tools3 #art,#desk #tools3 #organize,#desk #tools3 #classroom,#desk #tools3 #publish{min-height:48px}
+#desk #classroom button,#desk #publish button,#desk #organize button{border-right:1px solid #dee6f2;border-radius:0}
+#desk #tools3 button:hover{background:#ebf1ff}
+#desk #tools3 button[aria-pressed=true]{box-shadow:inset 0 -2px #2353cd}
+@media(max-width:800px){#desk #titleFile{flex-basis:100%;font-size:13px}#desk #tools3>div{max-height:124px}#desk #modes{flex-wrap:wrap}#desk #introEdit button{padding:9px 11px}#desk .bar button{font-size:13px}#desk .quick button{padding:8px 3px!important}#desk #introEdit .drop{padding:20px 12px}}
+</style>
+<div id="introEdit"><div class="drop"><svg viewBox="0 0 90 100" width="84" aria-hidden="true"><path fill="white" stroke="#9aaec9" stroke-width="2" d="M11 3H57L79 25V96H11Z"/><path fill="#ccdafa" d="M56 4V26H78"/><rect x="2" y="32" width="58" height="30" rx="5" fill="#cb3541"/><text x="10" y="54" font-size="21" font-weight="bold" fill="white">PDF</text><path d="M24 74H65M24 83H49" stroke="#93a7c6" stroke-width="4"/></svg><h1>今天要處理哪份文件？</h1><p>拖曳 PDF 到這裡，開始註記、整理頁面或製作講義。</p><button class="primary" id="startEdit">開啟一份或多份 PDF</button></div><div class="quick"><button id="newBlank">空白文件<small>A4 或 16:9 白板</small></button><button id="imgPdf">圖片轉 PDF<small>支援多張照片</small></button><button id="quickConvert">壓縮與轉檔<small>OCR、Word、圖片</small></button></div><button id="install3">安裝桌面版</button><button id="deskhelp">操作說明</button><small>文件只在這台裝置處理。另存時註記會固定在頁面上，請保留原檔。已簽署文件請勿重新儲存。</small></div>
+<style>
+#desk #docs{display:flex;gap:2px;align-items:end;overflow-x:auto;flex-shrink:0;padding:4px 6px 0;background:#d9e2ee;border-bottom:1px solid #bdcadb}
+#desk #docs div{display:flex;align-items:center;background:#eaf0f7;border-radius:5px 5px 0 0;border-top:3px solid transparent}
+#desk #docs div.current{background:white;border-color:#1960c7}
+#desk #docs button{padding:5px 8px;font-size:13px;background:transparent;border:none;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+#desk #docs div.current button{color:#164b9a}
+#desk #docs button:hover{background:#cbdff7}
+#desk.projection #docs,#desk.projection #selected3{display:none!important}
+#desk #modes{background:#f5f8fc;padding:1px 10px;gap:6px}
+#desk #modes .active{background:white;font-weight:bold}
+#desk #tools3 .bar{gap:4px;align-items:center;padding:5px 9px}
+#desk #tools3 .bar button{font-weight:500;font-size:13px;display:inline-flex;gap:4px;justify-content:center;align-items:center;flex-direction:column;padding:4px 7px;border-radius:5px}
+#desk .bar button svg{width:21px;height:21px;stroke:#215697;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#desk #tools3 button[aria-pressed=true]{background:#e0edff}
+#desk #tools3 .bar button:hover{background:#e8effb}
+#desk .bar #cut svg,#desk .bar #insert svg,#desk .bar #artPen svg{stroke:#bd3340}
+#desk #rail button.chosen{border:2px solid #db7c1d;background:#fff2de}
+#desk #rail:before{content:"頁面縮圖";font-weight:600;display:block;font-size:13px;margin-bottom:9px;color:#45536a}
+#desk #selected3{background:#fff3dc;font-size:13px}
+#desk #status3{font-size:13px;color:#435975;min-width:48px;text-align:center}
+#desk #viewbar{padding:4px 10px;gap:5px}
+#desk #pct{max-width:88px;font-size:13px}
+#desk #ctx3{position:fixed;z-index:20;box-shadow:0 6px 25px #0d244d40;padding:5px;border-radius:8px;background:white}
+#desk #ctx3 button{width:100%;text-align:left;padding:7px 16px;border:none}
+#desk #toolSearch{width:142px;font-size:13px;margin-left:auto}
+#desk #rail button{position:relative}
+#rail input{position:absolute;left:2px;top:2px;width:17px;height:17px}
+#desk #props{border-left:1px solid #b5c4d6}
+#desk #props button{font-weight:500;font-size:13px;padding:6px}
+#desk #props textarea{width:100%}
+#desk #props .item{display:block;white-space:normal;width:100%;text-align:left;word-break:break-all}
+@media(max-width:800px){
+ #desk #tools3 .bar{overflow-x:auto;flex-wrap:nowrap;min-height:60px;padding:2px 4px}
+ #desk #tools3 .bar>*{flex-shrink:0}
+ #desk #tools3 .bar button{font-size:12px;padding:5px 7px;gap:1px}
+ #desk #modes{padding:2px 5px;gap:0}
+ #desk #toolSearch,#desk #status3,#desk #titleFile.opened{display:none}
+ #desk #modes button{padding:6px 5px;font-size:12px}
+ #desk #viewbar{padding:3px;gap:3px}
+ #desk #viewbar button{padding:5px}
+ #desk #viewbar #num{width:42px}
+ #desk #viewbar #pct{width:65px}
+ #desk #docs button{max-width:155px}
+ #desk #introEdit button{font-size:14px}
+}
+</style>
+<style>
+#desk #tools3 .bar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#desk #tools3 .bar>*{flex:none}
+#desk #tools3 .bar button{min-width:44px}
+#desk #modes button{font-size:14px}
+#desk #tools3 .bar .group3{border-left:1px solid #bac9df;padding-left:12px;margin-left:3px}
+#desk #modes .active{background:#dce9ff;color:#124c9e}
+#desk .bar #pct{min-width:58px}
+#desk #rail button[aria-pressed=true]{border-color:#1760c4;box-shadow:0 0 0 1px #1760c4}
+#desk #rail button.chosen{box-shadow:0 0 0 2px #e39a41}
+#desk #deskhelp{margin:0 auto;border:0;background:transparent;color:#34598f}
+#desk #introEdit #install3,#desk #introEdit #deskhelp{display:inline-block;margin:0 4px;padding:7px 14px;font-size:14px}
+#desk #introEdit .quick{margin:14px 0 6px}
+#desk #introEdit small{line-height:1.6}
+#desk #art button[data-tool=pen] svg{stroke:#bf3039}
+#desk #art button[data-tool=light] svg{stroke:#9e6900;fill:#ffe47c}
+#desk #lens{touch-action:none}
+#desk #props{max-width:44vw}
+#desk #workspace{min-height:65px}
+@media(max-width:800px){
+#desk #modes{padding:1px 2px;flex-wrap:nowrap;overflow:auto;gap:0}
+#desk #modes button{font-size:12px;padding:7px 4px;font-weight:600}
+#desk #tools3 .bar button{min-width:42px}
+#desk #tools3 .bar{scrollbar-width:thin}
+#desk .strip #newTab{display:none}
+#desk #viewbar{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}
+#desk #viewbar>*{flex-shrink:0}
+#desk #introEdit .quick button{min-height:48px}
+#desk #props{max-width:55vw}
+}
+@media(max-height:500px){#desk #foot{display:none}#desk #tools3 .bar button svg{display:none}#desk #tools3 .bar{min-height:36px}#desk #tools3 .bar button{padding:3px}#desk #docs button{padding:1px 6px}#desk>.strip:first-child{padding:2px 8px}}
+</style><div id="docs" hidden></div>
+<div class="bar" id="selected3" hidden><b id="pickedLabel"></b><button id="all3">全選</button><button id="spin3">旋轉所選</button><button id="take3">擷取所選</button><button id="delete3">刪除所選</button><button id="cancel3">取消</button></div>
+<div id="ctx3" hidden></div>
+<div id="workspace" hidden><aside id="rail"></aside><div id="stage" hidden><div id="paper"><canvas id="sheet"></canvas><canvas id="ink"></canvas><div id="lens" hidden></div></div></div><aside id="props" hidden></aside><div id="float3" hidden><span id="grip">⠿</span><button data-tool="read">移</button><button data-tool="pen">筆</button><button data-tool="light">亮</button><button data-tool="erase">擦</button><button id="red3">紅</button><button id="blue3">藍</button><button id="turnBox">橫直</button><button id="hideBox">×</button></div></div><div id="viewbar" class="bar" hidden><button id="prevEdit" aria-label="上一頁">‹</button><input type=number min=1 id="num" aria-label="跳至頁碼"><span id="total"></span><button id="nextEdit" aria-label="下一頁">›</button><button id="minus" aria-label="縮小">−</button><button id="fitEdit">適寬</button><select id="pct" aria-label="縮放比例"><option value="0" disabled>比例</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1.0">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2.0">200%</option><option value="3.0">300%</option><option value="4.0">400%</option></select><button id="plus" aria-label="放大">＋</button><button id="whole">整頁</button><span id="status3"></span><button id="endProject" hidden>退出</button></div>
+<dialog id="panel3"><b id="caption3"></b><div id="promptBody"></div><div id="warn3" role=status style="color:#ae3535"></div><button class="primary" id="accept3">確定</button><button id="close3">關閉</button></dialog>
+<input type=file id="aux3" hidden>
+
 <div id="foot" role=status>可用方向鍵翻頁，Ctrl / ⌘ + Z 復原。</div>
 <dialog id="ranges" style="width:min(410px,94vw);border:none;border-radius:14px;padding:22px"><b id="rangeTitle"></b><p id="rangeHelp"></p><input id="rangeVal" style="width:100%" aria-label="擷取頁碼或拆分頁數"><p id="warn" role="alert"></p><div class="strip"><button id="openPart" class="primary">擷取並開啟</button><label id="dpiLabel" hidden>圖片解析度 <select id="dpi"><option value="2">144 dpi</option><option value="3">216 dpi</option><option value="4.16667">300 dpi</option></select></label><button id="getPart">下載</button><button id="cancelPart">取消</button></div></dialog>
 <dialog id="cropCheck" style="border:0;border-radius:12px;max-width:min(400px,94vw)"><p>保留框選區域？裁剪只會隱藏外圍內容，無法用來遮蔽機密資料。</p><div class="strip"><button id="yesCrop" class="primary">裁剪此頁</button><button id="noCrop">取消</button></div></dialog>
@@ -42,7 +194,7 @@
 <main><button id="backEdit">回到 PDF 編輯器</button><header><span>育宏　／　文件工具</span><em>●　本機處理</em></header>
 <style>
 nav{display:flex;gap:4px;background:#e4ebf5;border-radius:13px;padding:5px;margin-top:22px}nav button{background:transparent;color:#415675;padding:10px 2px;font-size:clamp(13px,3.3vw,16px)}nav button[aria-pressed=true]{background:white;color:#2056cb;box-shadow:0 1px 5px #234fba22}#convert input[type=file]{width:100%;border:2px dashed #a5bde9;background:#f5f9ff;padding:22px 10px;border-radius:12px;font:inherit}::file-selector-button{background:#e0ebff;color:#154899;padding:10px;border:0;border-radius:6px;margin-right:8px}#convert>*+*{margin-top:16px}textarea{width:100%;padding:12px;font:inherit;min-height:230px;border:1px solid #a5bde9;border-radius:10px}#images img{width:100%;border:1px solid #dae2f0}#images a,#export a{background:#107362;margin:8px 0 20px}#render{position:absolute;left:-30000px;top:0;width:1200px}#status{color:#194d93}select{padding:8px;border:1px solid #a5bde9;border-radius:8px;font:inherit;max-width:100%}
-</style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 轉圖</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
+</style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
 <section><input hidden type=file accept=".pdf,application/pdf" id=file><button id=pick><svg width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M9 3H32L46 17V55H9Z" fill="#fff"/><path d="M32 3V17H46M27 45V25M18 34L27 25L36 34"/></svg><strong id=namebox>選擇 PDF 或拖曳到這裡</strong><small id=sizebox>一次處理一份，檔案不會上傳</small></button>
 <h2>壓縮程度</h2><div class=row>
 <label><input type=radio name=q value=0><span>保留細節<small>列印講義</small></span></label>
@@ -56,7 +208,7 @@ nav{display:flex;gap:4px;background:#e4ebf5;border-radius:13px;padding:5px;margi
 <div id=options><select id=strategy aria-label="辨識方式"><option value=auto>自動選擇文字擷取或 OCR</option><option value=ocr>每頁都用 OCR</option><option value=text>只擷取 PDF 文字</option></select><small>繁體中文與英文。若同頁混有文字與掃描圖，請選每頁都用 OCR。公式、手寫字與表格需人工核對。</small></div>
 <button id=start disabled>開始</button><div role=status id=status></div>
 <div id=export hidden><textarea id=words aria-label="校對文字"></textarea><small>可直接修改。獨立一行的「---」代表分頁。</small><a id=word>下載可編輯 Word</a><button id=txt>下載純文字</button></div>
-<div id=images></div></section></main><div id=render></div><script src="jszip.min.js"></script><script src="docx-preview.min.js"></script><script src="html2canvas.min.js"></script><script src="tesseract.min.js"></script><script defer src="tools.js"></script>
+<div id=images></div></section></main><div id=render></div><script src="jszip.min.js"></script><script src="docx-preview.min.js"></script><script src="html2canvas.min.js"></script><script src="tesseract.min.js"></script><script defer src="tools.js?v=3"></script>
 <script>/*
 MIT License
 
@@ -126,204 +278,4 @@ for(let i=0;i<imgs.length;i++){msg.textContent='處理圖片 '+(i+1)+' / '+imgs.
 msg.textContent='正在建立 PDF…';const data=await doc.save({addDefaultPage:false});if(data.length>=f.size*.9995){msg.textContent='原檔已較小，建議保留原檔。已重新壓縮 '+n+' 張圖片。';return}
 out.href=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));out.download=f.name.slice(0,-4)+'_壓縮.pdf';out.hidden=false;out.textContent='下載 PDF（'+fmt(data.length)+'）';msg.textContent=doc.getPageCount()+' 頁 · '+fmt(f.size)+' → '+fmt(data.length)+' · 節省 '+((1-data.length/f.size)*100).toFixed(1)+'%';$('msg').appendChild(document.createElement('small')).textContent='共 '+imgs.length+' 個圖片物件，'+(n?'已重壓 '+n+' 個。':'僅最佳化文件結構。')
 }catch(e){msg.textContent=/encrypt/i.test(e.message)?'檔案已加密，請改用未加密的副本。':'處理失敗，請確認 PDF 可正常開啟，或改用較小的檔案。'}finally{busy=false;go.disabled=pick.disabled=bar.hidden=false;bar.hidden=true;rad.forEach(r=>r.disabled=false)}}
-</script><script>(()=>{
-const E=id=>document.getElementById(id),desk=E('desk'),main=document.querySelector('main'),stage=E('stage'),ink=E('ink'),foot=E('foot'),color=E('shade'),weight=E('weight'),num=E('num'),sheet=E('sheet'),file=E('openFile'),letter=E('letter')
-let doc,source,pages=[],pos=0,zoom='width',mode='read',history=[],future=[],pending=null,serial=0,dirty=false,locked=false,version=0
-const cur=()=>pages[pos],say=s=>foot.textContent=s,buttons=[...desk.querySelectorAll('[data-tool]')]
-function toggle(on){desk.hidden=!on;main.hidden=on;document.body.style.overflow=on?'hidden':'';if(on&&doc)show()}
-E('other').onclick=()=>toggle(false);E('backEdit').onclick=()=>toggle(true);toggle(true)
-E('openBtn').onclick=E('startEdit').onclick=()=>file.click()
-file.onchange=()=>{open(file.files[0]);file.value=''}
-desk.ondrop=e=>{e.preventDefault();e.stopPropagation();open(e.dataTransfer.files[0])}
-desk.ondragover=e=>{e.preventDefault();e.stopPropagation()}
-async function open(f){
- if(!f||locked||dirty&&!confirm('尚有未另存的編輯，確定捨棄並開啟其他文件？'))return
- locked=true;desk.inert=true;say('讀取中…')
- try{
- const lib=await import('./pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'
- const next=await lib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,useSystemFonts:true}).promise
- if(!next.numPages)throw Error()
- serial++;doc?.destroy();doc=next;source=f;pos=0;history=[];future=[];dirty=false;zoom='page'
- pages=Array.from({length:doc.numPages},(_,i)=>({i:i+1,r:0,marks:[]}))
- E('titleFile').textContent=f.name;E('introEdit').hidden=true;stage.hidden=E('editTools').hidden=E('saveEdit').disabled=false;tool('read');await show()
- }catch(e){say(e.name==='PasswordException'?'請使用未加密的 PDF。':'無法讀取，請確認是有效的 PDF 或重新整理網頁。')}finally{locked=false;desk.inert=false}
-}
-function controls(){
- num.value=pos+1;num.max=pages.length;E('total').textContent='/ '+pages.length
- E('prevEdit').disabled=!pos;E('nextEdit').disabled=pos===pages.length-1;E('cut').disabled=pages.length===1;E('undoEdit').disabled=!history.length;E('redoEdit').disabled=!future.length
-}
-function snapshot(){return {pages:pages.slice(),pos}}
-function change(next){history.push(snapshot());future=[];dirty=true;version++;pages[pos]=next}
-function restore(from,to){if(!from.length)return;to.push(snapshot());({pages,pos}=from.pop());dirty=true;version++;show()}
-E('undoEdit').onclick=()=>restore(history,future);E('redoEdit').onclick=()=>restore(future,history)
-function add(m){change({...cur(),marks:[...cur().marks,m]});paint();controls();say('已加入註記，請另存 PDF。')}
-function draw(c,marks,w,h,curDraw,offset){
- const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.save();g.scale(c.width/w,c.height/h)
- if(offset){g.translate(-offset.dx,-offset.dy);w=offset.fullW;h=offset.fullH}
- for(const m of marks){
- g.save()
- const angle=((curDraw-m.r+360)%360)
- if(angle===90)g.translate(w,0)
- if(angle===180)g.translate(w,h)
- if(angle===270)g.translate(0,h)
- g.rotate(angle*Math.PI/180)
- g.globalAlpha=m.type==='light'?.34:1;g.fillStyle=g.strokeStyle=m.color
- if(m.type==='text'){g.font=m.size+'px system-ui, sans-serif';g.textBaseline='top';m.text.split('\n').forEach((line,i)=>g.fillText(line,m.x,m.y+i*m.size*1.3))}
- else{g.lineWidth=m.size;g.lineJoin=g.lineCap='round';g.beginPath();let [x,y]=m.points[0];g.moveTo(x,y);g.lineTo(x+.01,y);if(['line','arrow'].includes(m.type)){
- const [u,v]=m.points.at(-1),a=Math.atan2(v-y,u-x),len=Math.min(Math.hypot(v-y,u-x)*.55,8+3*m.size)
- g.lineTo(u,v)
- if(m.type==='arrow')for(const ang of [a-.45,a+.45]){g.moveTo(u,v);g.lineTo(u-len*Math.cos(ang),v-len*Math.sin(ang))}
- }else for(const p of m.points)g.lineTo(...p);g.stroke()}g.restore()
- }g.restore()
-}
-function paint(){let p=cur();if(p.w)draw(ink,pending&&pending.type!=='crop'?[...p.marks,pending]:p.marks,p.w,p.h,p.r,p)
- if(pending?.type==='crop'){let g=ink.getContext('2d');g.save();g.scale(ink.width/p.w,ink.height/p.h);g.translate(-p.dx,-p.dy);g.strokeStyle='#165bdd';g.fillStyle='#165bdd33';g.lineWidth=2* p.w/ink.width;let a=pending.points[0],b=pending.points.at(-1);for(let f of ['fillRect','strokeRect'])g[f](a[0],a[1],b[0]-a[0],b[1]-a[1]);g.restore()}}
-async function show(){
- if(!doc||desk.hidden)return
- let seq=++serial,p=cur();pending=null;controls();ink.style.pointerEvents='none';E('paper').style.visibility='hidden';say('載入第 '+(pos+1)+' 頁…')
- try{
- const pg=await doc.getPage(p.i);if(seq!==serial)return
- const view=pg.getViewport({scale:1,rotation:(pg.rotate+p.r)%360})
- p.view=view;p.fullW=view.width;p.fullH=view.height;p.dx=p.dy=0;p.w=view.width;p.h=view.height
- if(p.crop){const [x,y,u,v]=view.convertToViewportRectangle(p.crop);p.dx=Math.min(x,u);p.dy=Math.min(y,v);p.w=Math.abs(x-u);p.h=Math.abs(y-v)}
- let s=(stage.clientWidth-36)/p.w;if(zoom==='page')s=Math.min(s,(stage.clientHeight-36)/p.h);else if(typeof zoom==='number')s=zoom
- s=Math.max(.04,s);ink.dataset.scale=s
- let density=Math.min(s*Math.max(1,devicePixelRatio),Math.sqrt(9000000/(p.w*p.h)),8000/Math.max(p.w,p.h))
- let c=document.createElement('canvas');c.width=Math.ceil(p.w*density);c.height=Math.ceil(p.h*density)
- await pg.render({canvasContext:c.getContext('2d'),viewport:view,transform:[density,0,0,density,-p.dx*density,-p.dy*density]}).promise
- if(seq!==serial)return
- sheet.width=ink.width=c.width;sheet.height=ink.height=c.height;sheet.style.width=p.w*s+'px';sheet.style.height=p.h*s+'px';sheet.getContext('2d').drawImage(c,0,0)
- paint();stage.scrollTo(0,0);E('paper').style.visibility='visible';ink.style.pointerEvents='auto'
- say('第 '+(pos+1)+' 頁　·　'+Math.round(s*100)+'%　·　'+hint())
- }catch{if(seq===serial)say('無法顯示此頁，請切換頁面或重新開啟。')}
-}
-function hint(){return {line:'按住拖曳繪製直線。',arrow:'拖曳到箭頭要指向的位置。',crop:'拖曳框選要保留的範圍。裁剪不能用來永久塗銷資料。',read:'使用方向鍵翻頁或滑動檢視。',text:'點一下要加字的位置。',pen:'按住拖曳書寫，切回閱讀可捲動。',light:'拖曳畫重點，切回閱讀可捲動。'}[mode]}
-const settings={line:['#1955cc',[1,2,3,5,8],3],arrow:['#c82d34',[1,2,3,5,8],3],pen:['#c82d34',[1,2,3,5,8],3],text:['#162a48',[10,12,16,20,24,32,48],16],light:['#ffdc00',[8,12,18,24,36],18]}
-function tool(t){
- if(settings[mode]){settings[mode][0]=color.value;settings[mode][2]=+weight.value}
- mode=t;buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t))
- color.hidden=weight.hidden=!settings[t];ink.style.touchAction=t==='read'?'auto':'none';ink.style.cursor=t==='read'?'auto':t==='text'?'text':'crosshair'
- if(settings[t]){let [v,opts,a]=settings[t];color.value=v;weight.replaceChildren(...opts.map(n=>new Option(n+(t==='text'?' 字級':' 粗細'),n)));weight.value=a}say(hint())
-}
-buttons.forEach(b=>b.onclick=()=>tool(b.dataset.tool))
-function point(e){let r=ink.getBoundingClientRect();let p=cur();return [Math.min(p.w,Math.max(0,(e.clientX-r.left)*p.w/r.width))+p.dx,Math.min(p.h,Math.max(0,(e.clientY-r.top)*p.h/r.height))+p.dy]}
-ink.onpointerdown=e=>{
- if(!e.isPrimary||mode==='read'||e.button!==0)return
- let [x,y]=point(e),m={x,y,r:cur().r,color:color.value,type:mode,size:+weight.value}
- if(mode==='text'){letter.returnValue='';E('contentEdit').value='';letter.onclose=()=>{let text=E('contentEdit').value;if(letter.returnValue==='ok'&&text.trim())add({...m,text})};letter.showModal();E('contentEdit').focus();return}
- ink.setPointerCapture(e.pointerId);pending={...m,points:[[x,y]]};paint()
-}
-ink.onpointermove=e=>{if(pending&&e.isPrimary){pending.points.push(point(e));paint()}}
-ink.onpointerup=e=>{if(pending&&e.isPrimary){let m=pending;m.points.push(point(e));pending=null
- if(m.type==='crop'){
- let p=cur(),a=m.points[0],b=point(e)
- if(Math.min(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))<10){paint();say('框選範圍太小，請重新拖曳。');return}
- let [x,y]=p.view.convertToPdfPoint(...a),[u,v]=p.view.convertToPdfPoint(...b)
- let dlg=E('cropCheck');E('yesCrop').onclick=()=>{change({...p,crop:[Math.min(x,u),Math.min(y,v),Math.max(x,u),Math.max(y,v)]});dlg.close();tool('read');show()};E('noCrop').onclick=()=>dlg.close();dlg.onclose=()=>{if(cur()===p)paint()};dlg.showModal();return}
- add(m)}}
-ink.onpointercancel=()=>{pending=null;paint()}
-function go(i){if(Number.isInteger(i)&&i>=0&&i<pages.length){pos=i;show()}else controls()}
-E('prevEdit').onclick=()=>go(pos-1);E('nextEdit').onclick=()=>go(pos+1);num.onchange=()=>go(+num.value-1)
-E('fitEdit').onclick=()=>{zoom='width';show()};E('whole').onclick=()=>{zoom='page';show()}
-for(const [id,f] of [['minus',.8],['plus',1.25]])E(id).onclick=()=>{zoom=Math.min(6,Math.max(.05,ink.dataset.scale*f));show()}
-E('cut').onclick=()=>{if(pages.length<2)return;change(cur());pages.splice(pos,1);go(Math.min(pos,pages.length-1))}
-E('spin').onclick=()=>{let p=cur();change({...p,r:(p.r+90)%360});show()}
-window.addEventListener('keydown',e=>{
- if(!doc||desk.hidden||letter.open||locked||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();E(e.shiftKey?'redoEdit':'undoEdit').click()}
- else if(['ArrowLeft','PageUp'].includes(e.key))go(pos-1);else if(['ArrowRight','PageDown'].includes(e.key))go(pos+1)
-})
-let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(typeof zoom!=='number'&&!letter.open)show()},180)})
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
-async function make(keep){
- let pdf=await PDFLib.PDFDocument.load(await source.arrayBuffer())
- if(keep!==pages){const sub=await PDFLib.PDFDocument.create();for(const pg of await sub.copyPages(pdf,keep.map(p=>p.i-1)))sub.addPage(pg);pdf=sub}
- else {const ids=new Set(keep.map(p=>p.i));for(let i=pdf.getPageCount();i>0;i--)if(!ids.has(i))pdf.removePage(i-1)}
- for(let [j,p] of keep.entries()){
- let pg=pdf.getPage(j),rot=(pg.getRotation().angle+p.r+360)%360
- pg.setRotation(PDFLib.degrees(rot))
- 
- let {x,y,width:w,height:h}=pg.getCropBox(),b=rot%180!==0
- if(p.crop){let [l,t,u,v]=p.crop;pg.setCropBox(l,t,u-l,v-t)}
- if(!p.marks.length)continue
- let W=b?h:w,H=b?w:h,k=Math.min(3,Math.sqrt(8500000/(W*H)),8000/Math.max(W,H))
- let c=document.createElement('canvas');c.width=Math.ceil(W*k);c.height=Math.ceil(H*k)
- draw(c,p.marks,W,H,p.r)
- let png=await pdf.embedPng(await (await new Promise(r=>c.toBlob(r))).arrayBuffer())
- pg.drawImage(png,{x:x+([90,180].includes(rot)?w:0),y:y+([180,270].includes(rot)?h:0),width:W,height:H,rotate:PDFLib.degrees(rot)})
- c.width=0
- }
- return pdf.save()
-}
-const dialog=E('ranges'),range=E('rangeVal')
-let split=false,pictures=false
-function ask(parts,pics=false){
- pictures=pics;E('dpiLabel').hidden=!pics
- split=parts;E('warn').textContent='';E('openPart').hidden=parts||pics
- E('rangeTitle').textContent=parts?'拆分成多份 PDF':'擷取指定頁面'
- E('rangeHelp').textContent=parts?'每幾頁一份？輸入 1 會逐頁拆分，全部打包成 ZIP。':'輸入目前的頁碼，例如 1-3,5。新檔會包含你的註記與裁剪。'
- range.value=parts?'1':String(pos+1);E('getPart').textContent=parts?'下載 ZIP':'下載 PDF';if(pics){E('rangeTitle').textContent='PDF 轉 PNG 圖片';E('rangeHelp').textContent='單頁下載 PNG，多頁打包 ZIP。可填 1-3,5。超大頁面會限制解析度。';range.value=pages.length>1?'1-'+pages.length:'1';E('getPart').textContent='下載圖片'}
- dialog.showModal();range.select()
-}
-function selected(){
- let all=[]
- for(let part of range.value.replace(/，/g,',').split(',')){
- const m=part.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/)
- if(!m)return
- const a=+m[1],b=+(m[2]||a);if(!a||b<a||b>pages.length)return
- for(let i=a;i<=b;i++)if(!all.includes(pages[i-1]))all.push(pages[i-1])
- }
- return all
-}
-async function save(action){
- if(locked)return
- let group=+range.value,keep=action==='all'?pages:selected(),zipMode=action!=='all'&&split
- if(zipMode?(!Number.isInteger(group)||group<1||group>pages.length):!keep?.length){E('warn').textContent='請輸入 1 到 '+pages.length+' 之間的有效頁數或頁碼。';return}
- dialog.close();let win=action==='open'?window.open('about:blank','_blank'):null
- if(win)win.opener=null
- locked=true;desk.inert=true;say('正在製作檔案…')
- try{
- let base=source.name.replace(/\.pdf$/i,''),blob,name
- if(pictures&&action!=='all'){
- const zip=new JSZip(),lib=await import('./pdf.min.mjs'),temp=await lib.getDocument({data:await make(keep),isEvalSupported:false,useSystemFonts:true}).promise
- try{for(let i=1;i<=keep.length;i++){
- say('轉換圖片 '+i+' / '+keep.length)
- const pg=await temp.getPage(i),v=pg.getViewport({scale:1}),viewport=pg.getViewport({scale:Math.min(+E('dpi').value,8000/Math.max(v.width,v.height),Math.sqrt(12000000/(v.width*v.height)))})
- let c=document.createElement('canvas');c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height)
- await pg.render({canvasContext:c.getContext('2d'),viewport}).promise
- blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error('PNG')
- name=base+'_'+String(pages.indexOf(keep[i-1])+1).padStart(3,'0')+'.png'
- if(keep.length>1)zip.file(name,blob)
- c.width=0;pg.cleanup()
- }}finally{await temp.destroy()}
- if(keep.length>1){blob=await zip.generateAsync({type:'blob'});name=base+'_圖片.zip'}
- }else if(zipMode){
- let zip=new JSZip(),original=await PDFLib.PDFDocument.load(await make(pages))
- for(let i=0;i<pages.length;i+=group){
- let out=await PDFLib.PDFDocument.create(),count=Math.min(group,pages.length-i)
- for(const pg of await out.copyPages(original,Array.from({length:count},(_,k)=>i+k)))out.addPage(pg)
- zip.file(base+'_'+String(i+1).padStart(3,'0')+'-'+(i+count)+'.pdf',await out.save());say('拆分中 '+(i+count)+' / '+pages.length)
- }
- blob=await zip.generateAsync({type:'blob'});name=base+'_拆分.zip'
- }else{blob=new Blob([await make(keep)],{type:'application/pdf'});name=base+(action==='all'?'_編輯':'_擷取')+'.pdf'}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name
- if(win&&!win.closed){
- const channel=crypto.randomUUID(),bc=new BroadcastChannel(channel)
- bc.onmessage=e=>{if(e.data==='ready')bc.postMessage(new File([blob],name,{type:'application/pdf'}));if(e.data==='ok'){bc.close();say('擷取完成，已在新分頁開啟。')}}
- win.location.replace(location.pathname+'#edit-'+channel)
- say('已擷取，正在開啟新分頁…')
- setTimeout(()=>bc.close(),90000)
- }
- else{a.click();say((action==='open'?'瀏覽器未開啟分頁，已改為下載。':'已產生 ')+name)}
- setTimeout(()=>URL.revokeObjectURL(a.href),300000);if(action==='all')dirty=false
- }catch(e){win?.close();say('無法產生檔案，請檢查文件或可用記憶體。');console.error(e)}finally{desk.inert=false;locked=false}
-}
-if(/^#edit-[a-f0-9-]{36}$/.test(location.hash)){
- const bc=new BroadcastChannel(location.hash.slice(6))
- bc.onmessage=async e=>{if(e.data instanceof File){await open(e.data);bc.postMessage('ok');bc.close()}}
- bc.postMessage('ready');window.history.replaceState(null,'',location.pathname)
-}
-E('pngs').onclick=()=>ask(false,true);E('saveEdit').onclick=()=>save('all');E('extract').onclick=()=>ask(false);E('split').onclick=()=>ask(true)
-E('openPart').onclick=()=>save('open');E('getPart').onclick=()=>save('download');E('cancelPart').onclick=()=>dialog.close()
-})()
-</script></html>
+</script><script src="studio.js"></script></html>
