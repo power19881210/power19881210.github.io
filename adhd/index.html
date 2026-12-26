@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -150,6 +150,16 @@ html{font-size:16px}header{padding:5px 10px;gap:2px 6px}.brand{font-size:.95rem}
 @media(max-width:820px){.last{grid-template-columns:1fr}.kinds{padding-left:0}.room{grid-template-columns:1fr 1fr;gap:8px 14px}.lines{grid-column:1/-1;order:-1}.fig svg{max-height:120px}.say{font-size:1.08rem;padding:8px 12px}.ask{grid-template-columns:1fr}.math .opts{grid-template-columns:repeat(3,1fr)}.ages li{padding:6px 2px;font-size:.9rem}}
 @media(prefers-contrast:more){:root{--muted:#182f37;--line:#182f37}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* UI 規則：減少動態（老師可手動開關，系統設定為減少動態時自動開啟） */
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
+.calm #art.zone{filter:none;opacity:.5}.calm .walker{left:62%}.calm .rain{opacity:.55}.calm .mel{opacity:.85}
+/* 狀態不只靠顏色 */
+.tile .seen-tag{display:none}.tile.seen .seen-tag{display:inline;color:var(--teal);font-weight:800}
+.kinds .small[aria-pressed=true]::before{content:'✓ '}.kinds .small[aria-pressed=false]{text-decoration:line-through}
+.acts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:0!important}
+.acts3 li{background:var(--cream);padding:12px 16px;margin:0!important}.acts3 b{display:block;color:var(--teal);font-size:1rem}
+.card .warn{font-size:1rem;background:#fff3c4;padding:8px 12px;border-left:4px solid var(--ink)}
+@media(max-width:820px){.acts3{grid-template-columns:1fr}.brand{min-height:44px}}
 </style>
 </head>
 <body>
@@ -163,6 +173,8 @@ html{font-size:16px}header{padding:5px 10px;gap:2px 6px}.brand{font-size:.95rem}
 <button class="small" id="pause" aria-pressed="false">暫停干擾</button>
 <button class="small" id="redo">重做這關</button>
 <button class="small" id="skip">跳過</button>
+<button class="small" id="calm" aria-pressed="false">減少動態</button>
+<button class="small" id="leave">離開體驗</button>
 <button class="small" id="projector" aria-pressed="false">投影模式</button>
 </div>
 </header>
@@ -549,18 +561,19 @@ function finish(){const c=S[scene];if(!st.logged){st.logged=true;log.push({k:sce
  const other=['quiet','normal','support'].filter(l=>l!==level.value);
  cover('',`<h2>${c.title}，完成了</h2>${st.note?`<p style="font-weight:800">${st.note}</p>`:''}<p>故事裡的時鐘從 ${c.time} 走到 <b>${clock()}</b>${st.breaks?`，途中被拉走 ${st.breaks} 次`:''}。${(st.min||0)>5?'是不是比感覺中還久？':''}<small style="color:var(--muted)">（這是故事時間，不是分數。）</small></p><div class="two"><div><h3>剛剛的感覺</h3><p>${c.feel}</p></div><div><h3>可以怎麼支持</h3><p>${c.help}</p></div></div><div class="row"><button class="primary" data-a="next">${nextOf()==='end'?'一起想一想':'下一件事：'+S[nextOf()].title}</button></div><div class="row"><span style="font-weight:700">同一件事，換個環境：</span>${other.map(l=>`<button class="small" data-a="as" data-l="${l}">${LV[l]}</button>`).join('')}</div>`,'完成')}
 const nextOf=()=>{const g=grp(scene),d=day(g),i=d.indexOf(scene);return d[i+1]||(g==='kid'?day('talk')[0]:'end')};
+function preview(){const n=noisy(),fx=n?'畫面上會突然冒出念頭便利貼、走過的人或動物、模糊和移動的文字，也可能被訊息打斷':'這個環境干擾較少，畫面大多保持安靜';return `先預告：${fx}。聲音目前${soundOn?'開啟':'關閉'}${calm()?'，動態已減少':''}。不舒服時可以按「暫停干擾」（或 Esc）、「減少動態」、「跳過」或「離開體驗」。`}
 function enter(){const c=S[scene];stop();interruption=null;listOpen=false;tick=0;running=false;st={n:0};
  app.innerHTML=`<section class="stage"><div class="goal"><p class="t">${GN[grp(scene)]}　<span id="clk">${c.time}</span></p><h1>${c.title}</h1><div class="now" id="now" aria-live="polite"></div></div><div class="art"><div id="art"></div><div class="notes" id="notes"></div><div class="fx" id="fx"></div></div><div class="voice" id="voice" aria-label="內心獨白"></div><div class="side"><div id="list"></div><p id="feedback" role="status">點畫面裡的東西來操作。</p></div></section>`;
  draw();say(curVoice());
- cover('',`<div class="clock">${c.time}</div><h2>${c.title}</h2><p>${c.intro}</p>${c.care?`<p style="font-weight:800">${c.care}</p>`:''}<p style="color:var(--muted)">目前環境：${LV[level.value]}${paused?'（干擾已暫停）':''}，可在上方切換。</p><div class="row"><button class="primary" data-a="begin">開始</button></div>`,'情境開始')}
+ cover('',`<div class="clock">${c.time}</div><h2>${c.title}</h2><p>${c.intro}</p>${c.care?`<p style="font-weight:800">${c.care}</p>`:''}<p style="color:var(--muted)">目前環境：${LV[level.value]}${paused?'（干擾已暫停）':''}，可在上方切換。</p><p class="warn">${preview()}</p><div class="row"><button class="primary" data-a="begin">開始</button></div>`,'情境開始')}
 function begin(){running=true;clearCover();say(curVoice());runTimer();const e=document.querySelector('#art [data-k]');if(e)e.focus({preventScroll:true})}
-function homeView(){const tiles=ch=>`<div class="tiles">${day(ch).map(k=>`<button class="tile ${log.some(x=>x.k===k)?'seen':''}" data-a="go" data-l="${k}">${pic(k)}<span><small>${S[k].time}</small>${S[k].title}</span></button>`).join('')}</div>`;
+function homeView(){const tiles=ch=>`<div class="tiles">${day(ch).map(k=>`<button class="tile ${log.some(x=>x.k===k)?'seen':''}" data-a="go" data-l="${k}">${pic(k)}<span><small>${S[k].time}<span class="seen-tag">　✓ 已走過</span></small>${S[k].title}</span></button>`).join('')}</div>`;
  app.innerHTML=`<section class="home"><div><h1>注意力不是<br><mark>一個開關。</mark></h1><p class="lead">明明想把一件小事做好，腦中卻同時跑出許多念頭。走進大人和孩子的一天，看見那些看不見的努力。</p><div class="row"><button class="primary" data-a="go" data-l="${day('adult')[0]}">從大人的一天開始</button><button class="primary" data-a="go" data-l="${day('kid')[0]}">從孩子的一天開始</button><button class="secondary" data-a="go" data-l="end">一起想一想</button></div><p class="fine">也可以直接點選任何一個時刻。每關約 1–2 分鐘，不計分、不倒數。聲音預設關閉，可在上方開啟；按 Esc 會同時停止干擾和聲音。這是同理體驗，不是診斷工具。</p></div><div><div class="day"><h2>大人的一天</h2>${tiles('adult')}</div><div class="day"><h2>孩子的一天</h2>${tiles('kid')}</div><div class="last"><div class="day"><h2>孩子和大人之間</h2>${tiles('talk')}</div><div class="row kinds"><b>干擾種類</b>${Object.entries(KIND).map(([k,v])=>`<button class="small" data-a="kind" data-l="${k}" aria-pressed="${!off.has(k)}">${v}</button>`).join('')}</div></div></div></section>`}
-function endView(){app.innerHTML=`<section class="end"><h1>簡單的事，<br><mark>也可能需要很多努力。</mark></h1><div class="cols"><div><h2>一起聊聊</h2><ol><li>哪一次被拉走，最難回到原本的事？那時心裡是什麼感覺？</li><li>有人看起來沒在專心，還有哪些可能的原因？</li><li>換成「有支持」的環境，哪裡不一樣？故事裡的時鐘差多少？哪些支持對每個人都有用？</li><li>你願意怎麼幫忙？你希望別人怎麼幫你？</li></ol><h2 style="margin-top:16px">注意力的另一面</h2><p>容易被吸引的大腦，也常常充滿好奇、點子和熱情，也可能特別能體會別人的心情。想一想：你或身邊的人，有哪些特質平常被忽略了？</p></div><div><h2>這次走過的時刻</h2>${log.length?`<ul class="log">${log.slice(-6).map(x=>`<li><b>${S[x.k].title}</b><span>${LV[x.l]}，故事時間 ${x.t} 分，被拉走 ${x.b} 次</span></li>`).join('')}</ul><p style="font-size:.9rem;color:var(--muted)">只是網頁事件紀錄，不代表能力或症狀。關閉網頁就會消失。</p>`:'<p>還沒有完成的情境，可以回首頁選一個試試。</p>'}</div></div>
+function endView(){app.innerHTML=`<section class="end"><h1>簡單的事，<br><mark>也可能需要很多努力。</mark></h1><div class="cols"><div><h2>一起聊聊</h2><ol><li>哪一次被拉走，最難回到原本的事？那時心裡是什麼感覺？</li><li>有人看起來沒在專心，還有哪些可能的原因？</li><li>換成「有支持」的環境，哪裡不一樣？故事裡的時鐘差多少？哪些支持對每個人都有用？</li><li>你願意怎麼幫忙？你希望別人怎麼幫你？</li></ol><h2 style="margin-top:16px">離開前，三個人各做一件事</h2><ul class="acts3"><li><b>學生（我自己）</b>開始前，把第一步寫在便利貼上，貼在看得到的地方。</li><li><b>同學</b>看到同學分心，小聲說「我們做到第二題了」，不取笑。</li><li><b>老師</b>把指令寫在黑板上，留到大家都抄完再擦。</li></ul><h2 style="margin-top:16px">注意力的另一面</h2><p>容易被吸引的大腦，也常常充滿好奇、點子和熱情，也可能特別能體會別人的心情。想一想：你或身邊的人，有哪些特質平常被忽略了？</p></div><div><h2>這次走過的時刻</h2>${log.length?`<ul class="log">${log.slice(-6).map(x=>`<li><b>${S[x.k].title}</b><span>${LV[x.l]}，故事時間 ${x.t} 分，被拉走 ${x.b} 次</span></li>`).join('')}</ul><p style="font-size:.9rem;color:var(--muted)">只是網頁事件紀錄，不代表能力或症狀。關閉網頁就會消失。</p>`:'<p>還沒有完成的情境，可以回首頁選一個試試。</p>'}</div></div>
 <details><summary>給老師的帶領提示</summary><ol><li>開始前先說明：這是體驗，不舒服隨時可以停。不要點名或暗示哪位同學有 ADHD。</li><li>投影時請一位同學操作，其他人觀察「任務走到哪、注意力去了哪」。</li><li>同一關先用「一般干擾」，再用「有支持」，請學生說出環境改變了什麼。</li><li>「被大人責備了」可能讓有類似經驗的孩子難過。播放前先預告，不要求任何人分享自己家裡的事；活動後留意反應，需要時個別關心。</li><li>收尾放在支持：每人寫下一個可以為同學或自己做的小改變。</li></ol></details>
 <div class="row"><button class="primary" data-a="home">回首頁選其他時刻</button><button class="secondary" data-a="reset">清除紀錄，重新開始</button></div></section>`}
 function go(k){if(k==='adult'||k==='kid')k=day(k)[0];if(k!=='end'&&!S[k])k='home';stop();interruption=null;running=false;scene=k;if(location.hash.slice(1)!==k)try{history.pushState(null,'','#'+k)}catch(e){}
- const on=!!S[k];$('skip').hidden=$('redo').hidden=!on;if(on)enter();else if(k==='end')endView();else homeView();window.scrollTo(0,0)}
+ const on=!!S[k];$('skip').hidden=$('redo').hidden=$('leave').hidden=!on;if(on)enter();else if(k==='end')endView();else homeView();window.scrollTo(0,0)}
 function resetAll(){log=[];breaks=viewed=seq=0;setPause(false);level.value='normal';go('home')}
 function setPause(p){paused=p;if(p)hush();nextAt=0;const b=$('pause');b.textContent=p?'恢復干擾':'暫停干擾';b.setAttribute('aria-pressed',String(p))}
 function refresh(){hush();nextAt=0;if(!S[scene])return;if(!running){enter();return}if(st.done)return;if(interruption){interruption=null;clearCover()}$('notes').innerHTML='';clearFx();document.querySelectorAll('.stray').forEach(e=>e.remove());draw();say(curVoice());runTimer()}
@@ -572,7 +585,11 @@ app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.m
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!paused)$('pause').click()});
 $('pause').onclick=()=>{setPause(!paused);refresh()};
 level.onchange=()=>{setPause(false);refresh()};
-$('homeBtn').onclick=()=>go('home');$('redo').onclick=()=>enter();$('skip').onclick=()=>go(nextOf());
+$('homeBtn').onclick=()=>go('home');$('leave').onclick=()=>{hush();go('home');$('homeBtn').focus()};
+const calm=()=>document.documentElement.classList.contains('calm');
+function setCalm(v){document.documentElement.classList.toggle('calm',v);$('calm').setAttribute('aria-pressed',String(v));$('calm').textContent=v?'動態：已減少':'減少動態';const w=document.querySelector('.cover .warn');if(w)w.textContent=preview()}
+$('calm').onclick=()=>setCalm(!calm());
+try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)setCalm(true)}catch(e){}$('redo').onclick=()=>enter();$('skip').onclick=()=>go(nextOf());
 $('projector').onclick=()=>{const on=document.documentElement.classList.toggle('projector');$('projector').setAttribute('aria-pressed',String(on));$('projector').textContent=on?'離開投影模式':'投影模式'};
 window.addEventListener('popstate',()=>go(location.hash.slice(1)||'home'));
 new ResizeObserver(([e])=>document.documentElement.style.setProperty('--head',e.target.offsetHeight+'px')).observe(document.querySelector('header'));
