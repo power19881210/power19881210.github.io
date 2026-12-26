@@ -75,7 +75,7 @@ footer{padding:6px clamp(16px,3.5vw,56px) 26px;font-size:.86rem;color:var(--mute
 .raw :focus-visible,.night main :focus-visible,.night footer :focus-visible{outline-color:#ffd27a}.raw .cover:not(.over) .box :focus-visible{outline-color:#c2410c}
 .box .warn{font-size:1rem;background:#fff3cf;padding:8px 12px;border-left:4px solid #16253d}
 .acts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.acts3 p{background:#edf1e9;padding:10px 14px;font-size:1rem!important}.acts3 b{display:block;color:#24507a}
-@media(max-width:820px){.brand{min-height:44px}.acts3{grid-template-columns:1fr}}
+@media(max-width:820px){.brand{min-height:44px}.acts3{grid-template-columns:1fr}.inscene .brand{display:none}}
 @media print{header,footer,.noprint{display:none!important}body{background:#fff}.page{padding:0;display:block}.a4{padding:0;font-size:10.5pt;max-width:none}.a4 ul{grid-template-columns:1fr 1fr!important}@page{size:A4;margin:13mm}}
 
 .pic{background:#f6e6c6}.old{animation:out 1s forwards;pointer-events:none}@keyframes out{to{opacity:0}}
@@ -413,7 +413,7 @@ function sfx(k){if(!on||!AC||document.hidden)return;hush();bus=AC.createGain();b
 
 /* ───── 導覽與事件 ───── */
 function go(v,keep){kill();hush();stopped=false;const m=v.match(/^(class|recess|topic|home)-(raw|help|play)$/);if(!m&&!['home','tools','cards','sheet'].includes(v))v='home';view=v;if(!keep&&location.hash.slice(1)!==v)try{history.pushState(null,'','#'+v)}catch(e){}
- $('skip').hidden=!(m&&m[2]!=='play');if(m)m[2]==='play'?replay(m[1]):start(m[1],m[2]);else({home,tools:()=>tools(0),cards,sheet})[v]();document.body.classList.toggle('night',v==='home');window.scrollTo(0,0)}
+ $('skip').hidden=!(m&&m[2]!=='play');document.body.classList.toggle('inscene',!!(m&&m[2]!=='play'));if(m)m[2]==='play'?replay(m[1]):start(m[1],m[2]);else({home,tools:()=>tools(0),cards,sheet})[v]();document.body.classList.toggle('night',v==='home');window.scrollTo(0,0)}
 function stop(){if(stopped)return;kill();hush();stopped=true;document.body.classList.remove('night');stopView();window.scrollTo(0,0);app.querySelector('button').focus()}
 function resume(){stopped=false;if(st)st.drawn=false;const m=view.match(/^(\w+)-(raw|help)$/);if(m&&st&&!st.end&&st.begun){draw();if(st.phase==='beat'&&st.wait)next();else focus()}else go(view,true)}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=+b.dataset.i,v=b.dataset.v;({

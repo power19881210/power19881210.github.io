@@ -159,7 +159,7 @@ html{font-size:16px}header{padding:5px 10px;gap:2px 6px}.brand{font-size:.95rem}
 .acts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:0!important}
 .acts3 li{background:var(--cream);padding:12px 16px;margin:0!important}.acts3 b{display:block;color:var(--teal);font-size:1rem}
 .card .warn{font-size:1rem;background:#fff3c4;padding:8px 12px;border-left:4px solid var(--ink)}
-@media(max-width:820px){.acts3{grid-template-columns:1fr}.brand{min-height:44px}}
+@media(max-width:820px){.acts3{grid-template-columns:1fr}.brand{min-height:44px}.inscene .brand{display:none}}
 </style>
 </head>
 <body>
@@ -573,7 +573,7 @@ function endView(){app.innerHTML=`<section class="end"><h1>簡單的事，<br><m
 <details><summary>給老師的帶領提示</summary><ol><li>開始前先說明：這是體驗，不舒服隨時可以停。不要點名或暗示哪位同學有 ADHD。</li><li>投影時請一位同學操作，其他人觀察「任務走到哪、注意力去了哪」。</li><li>同一關先用「一般干擾」，再用「有支持」，請學生說出環境改變了什麼。</li><li>「被大人責備了」可能讓有類似經驗的孩子難過。播放前先預告，不要求任何人分享自己家裡的事；活動後留意反應，需要時個別關心。</li><li>收尾放在支持：每人寫下一個可以為同學或自己做的小改變。</li></ol></details>
 <div class="row"><button class="primary" data-a="home">回首頁選其他時刻</button><button class="secondary" data-a="reset">清除紀錄，重新開始</button></div></section>`}
 function go(k){if(k==='adult'||k==='kid')k=day(k)[0];if(k!=='end'&&!S[k])k='home';stop();interruption=null;running=false;scene=k;if(location.hash.slice(1)!==k)try{history.pushState(null,'','#'+k)}catch(e){}
- const on=!!S[k];$('skip').hidden=$('redo').hidden=$('leave').hidden=!on;if(on)enter();else if(k==='end')endView();else homeView();window.scrollTo(0,0)}
+ const on=!!S[k];document.body.classList.toggle('inscene',on);$('skip').hidden=$('redo').hidden=$('leave').hidden=!on;if(on)enter();else if(k==='end')endView();else homeView();window.scrollTo(0,0)}
 function resetAll(){log=[];breaks=viewed=seq=0;setPause(false);level.value='normal';go('home')}
 function setPause(p){paused=p;if(p)hush();nextAt=0;const b=$('pause');b.textContent=p?'恢復干擾':'暫停干擾';b.setAttribute('aria-pressed',String(p))}
 function refresh(){hush();nextAt=0;if(!S[scene])return;if(!running){enter();return}if(st.done)return;if(interruption){interruption=null;clearCover()}$('notes').innerHTML='';clearFx();document.querySelectorAll('.stray').forEach(e=>e.remove());draw();say(curVoice());runTimer()}
@@ -582,7 +582,7 @@ function refresh(){hush();nextAt=0;if(!S[scene])return;if(!running){enter();retu
 app.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a){const l=a.dataset.l;({go:()=>go(l),home:()=>go('home'),reset:resetAll,next:()=>go(nextOf()),as:()=>{level.value=l;setPause(false);enter()},begin,push,support:showSupport,kind:()=>{off.has(l)?off.delete(l):off.add(l);a.setAttribute('aria-pressed',String(!off.has(l)))},list:()=>{listOpen=true;side()}})[a.dataset.a]();return}
  const o=e.target.closest('#art [data-k]');if(o&&running&&!interruption&&!st.done&&!st.pour)S[scene].click(o.dataset.k,o)});
 app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('g.ob')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!paused)$('pause').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!paused){$('pause').click();if(running&&(!document.activeElement||document.activeElement===document.body))refocus()}});
 $('pause').onclick=()=>{setPause(!paused);refresh()};
 level.onchange=()=>{setPause(false);refresh()};
 $('homeBtn').onclick=()=>go('home');$('leave').onclick=()=>{hush();go('home');$('homeBtn').focus()};
