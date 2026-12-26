@@ -3306,13 +3306,23 @@
     penBox: paths.palette,
   });
   for (const k of [
+    "text",
+    "line",
+    "erase",
     "insert",
+    "geometry",
     "spin",
-    "extract",
-    "autoQ",
+    "half",
+    "cut",
+    "split",
+    "snip",
+    "mask",
     "laser",
-    "white",
-    "ppt",
+    "curtain",
+    "timer3",
+    "stamp",
+    "pngs",
+    "searchPdf",
     "black",
   ]) {
     let b = E(k) || desk.querySelector("[data-tool=" + k + "]");
