@@ -9,8 +9,7 @@
     weight = E("weight"),
     num = E("num"),
     sheet = E("sheet"),
-    file = E("openFile"),
-    letter = E("letter");
+    file = E("openFile");
   let doc,
     source,
     pages = [],
@@ -30,6 +29,8 @@
     multi = false,
     guides = [],
     plot = null, // 多點測量進行中的圖形
+    typing = null, // 正在頁面上輸入的文字
+    content = false, // 編輯內容模式，屬於 select 的延伸
     unit = { f: 0.1, name: "cm" }; // f：紙上 1 毫米代表多少單位
   try {
     const u = JSON.parse(sessionStorage.getItem("pdf-unit"));
@@ -120,7 +121,18 @@
   desk.ondrop = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    for (let f of [...e.dataTransfer.files])
+    const fs = [...e.dataTransfer.files];
+    // 圖片拖到頁面上就加入該頁
+    if (doc && !locked && fs.length && fs.every(isPicture)) {
+      const r = ink.getBoundingClientRect(),
+        on3 =
+          e.clientX >= r.left &&
+          e.clientX <= r.right &&
+          e.clientY >= r.top &&
+          e.clientY <= r.bottom;
+      return dropImages(fs, on3 ? point(e) : null);
+    }
+    for (let f of fs)
       if ((await open(f)) === false) break;
   };
   desk.ondragover = (e) => {
@@ -397,6 +409,7 @@
     b.length &&
     !(b.saved?.length === b.length && b.every((c, i) => c === b.saved[i]));
   function saveProject() {
+    endType();
     if (!doc || locked) return;
     const go = () =>
       work(async () => {
@@ -441,6 +454,7 @@
     E("shortcut31").hidden = false;
     E("prev31").disabled = E("undoEdit").disabled = !history.length;
     E("next31").disabled = E("redoEdit").disabled = !future.length;
+    if (rail.children.length) thumbs();
   }
   function snapshot() {
     return { pages: pages.slice(), pos, toc };
@@ -454,7 +468,8 @@
     pages[pos] = next;
   }
   function restore(from, to) {
-    if (!from.length) return;
+    endType();
+    if (!from.length || lifting) return;
     cancelPicked();
     to.push(snapshot());
     ({ pages, pos, toc } = from.pop());
@@ -501,9 +516,10 @@
       if (m.type === "text") {
         g.font = font(m);
         g.textBaseline = "top";
-        textLines(m).forEach((line, i) =>
-          g.fillText(line, m.x, m.y + i * m.size * 1.3),
-        );
+        if (!m.ghost)
+          textLines(m).forEach((line, i) =>
+            g.fillText(line, m.x, m.y + i * m.size * (m.lead || 1.3)),
+          );
       } else {
         g.lineWidth = m.size;
         g.lineJoin = g.lineCap = "round";
@@ -535,7 +551,13 @@
         ink,
         [
           // 填表模式由輸入框顯示內容，避免重疊
-          ...(mode === "form" ? p.marks.filter((m) => !m.field) : p.marks),
+          ...(mode === "form"
+            ? p.marks.filter((m) => !m.field)
+            : typing
+              ? p.marks.map((m, i) =>
+                  i === typing.i ? { ...m, ghost: true } : m,
+                )
+              : p.marks),
           ...(pending && pending.type !== "crop" ? [pending] : []),
         ],
         p.w,
@@ -559,8 +581,11 @@
       g.restore();
     }
   }
-  async function show() {
+  let notice3 = ""; // 頁面載入後要顯示的訊息
+  async function show(quiet) {
     if (!doc || desk.hidden) return;
+    quiet = quiet === true;
+    if (!quiet) endType();
     let seq = ++serial,
       p = cur();
     pending = plot = null;
@@ -573,9 +598,13 @@
     drawToc();
     controls();
     thumbs();
-    ink.style.pointerEvents = "none";
-    E("paper").style.visibility = "hidden";
-    say("載入第 " + (pos + 1) + " 頁…");
+    if (!quiet) {
+      blocks = hoverBlock = null;
+      blockSeq++;
+      ink.style.pointerEvents = "none";
+      E("paper").style.visibility = "hidden";
+      say("載入第 " + (pos + 1) + " 頁…");
+    }
     try {
       const pg = await (p.doc || doc).getPage(p.i);
       if (seq !== serial) return;
@@ -630,7 +659,7 @@
       sheet.style.height = p.h * s + "px";
       sheet.getContext("2d").drawImage(c, 0, 0);
       paint();
-      stage.scrollTo(0, 0);
+      if (!quiet) stage.scrollTo(0, 0);
       E("paper").style.visibility = "visible";
       ink.style.pointerEvents = ["pick", "form"].includes(mode) ? "none" : "auto";
       say(
@@ -639,14 +668,19 @@
           " 頁　·　" +
           Math.round(s * 100) +
           "%　·　" +
-          hint(),
+          (notice3 || hint()),
       );
+      notice3 = "";
       overlays();
-    } catch {
+      if (content && !typing) await loadBlocks();
+    } catch (e) {
+      console.warn(e);
       if (seq === serial) say("無法顯示此頁，請切換頁面或重新開啟。");
     }
   }
   function hint() {
+    if (content)
+      return "點文字直接修改，拖曳可移動文字或圖片，拉邊框圓點可調整大小。";
     return (
       messages[mode] ||
       {
@@ -682,7 +716,13 @@
     marea: ["#2b8a3e", [1, 1.5, 2, 3], 1.5],
   };
   function tool(t) {
-    const from = mode;
+    endType();
+    const from = mode,
+      was = content;
+    if (t === "edit") {
+      content = true;
+      t = "select";
+    } else if (t !== "select") content = false;
     if (plot) plotEnd(false);
     multi = false;
     if (mode !== t) {
@@ -698,7 +738,10 @@
     }
     mode = t;
     buttons.forEach((b) =>
-      b.setAttribute("aria-pressed", b.dataset.tool === t),
+      b.setAttribute(
+        "aria-pressed",
+        b.dataset.tool === (content ? "edit" : t),
+      ),
     );
     for (const [id, list] of [
       ["shapeBtn", SHAPES],
@@ -737,8 +780,30 @@
       overlays();
       if (doc && cur()?.w) paint();
     }
+    // 面板展開後頁面放不下，就重新配合寬度
+    if (
+      doc &&
+      cur()?.w &&
+      typeof zoom !== "number" &&
+      E("paper").offsetWidth > stage.clientWidth
+    )
+      show(true);
+    if (was !== content && doc && cur()?.w) {
+      if (content) loadBlocks();
+      else {
+        blocks = hoverBlock = null;
+        paint();
+      }
+    }
   }
-  buttons.forEach((b) => (b.onclick = () => tool(b.dataset.tool)));
+  buttons.forEach(
+    (b) =>
+      (b.onclick = () => {
+        // 從「編輯內容」回到單純選取
+        if (b.dataset.tool === "select" && content) tool("read");
+        tool(b.dataset.tool);
+      }),
+  );
   function constrain(e, m) {
     let q = point(e),
       [x, y] = m.points[0];
@@ -781,33 +846,10 @@
     if (specialDown(e, x, y, m)) return;
     if (mode === "mdist") m.unit = { ...unit };
     if (["text", "box", "note"].includes(mode)) {
-      E("letterTitle").textContent =
-        mode === "note" ? "便利貼" : mode === "box" ? "文字方塊" : "加入文字";
-      letter.returnValue = "";
-      E("contentEdit").value = "";
-      letter.onclose = () => {
-        let text = E("contentEdit").value;
-        if (letter.returnValue !== "ok" || !text.trim()) return;
-        const style =
-          m.type === "note"
-            ? {
-                wrap: Math.max(110, m.size * 10),
-                box: { fill: "#fff2a8", pad: 9, min: 60, note: true },
-              }
-            : m.type === "box"
-              ? {
-                  wrap: Math.max(140, m.size * 13),
-                  box: { fill: "#ffffff", stroke: m.color, pad: 7 },
-                }
-              : {};
-        add({ ...m, type: "text", text, ...style });
-        if (m.type !== "text") {
-          tool("select");
-          inspect(cur().marks.length - 1);
-        }
-      };
-      letter.showModal();
-      E("contentEdit").focus();
+      e.preventDefault();
+      const i = hit(x, y);
+      if (i >= 0 && cur().marks[i].text !== undefined) typeOn(i);
+      else newText(m);
       return;
     }
     ink.setPointerCapture(e.pointerId);
@@ -926,7 +968,7 @@
   window.addEventListener("resize", () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (typeof zoom !== "number" && !letter.open) show();
+      if (typeof zoom !== "number" && !typing) show();
     }, 180);
   });
   window.addEventListener("beforeunload", (e) => {
@@ -1041,6 +1083,7 @@
     return all;
   }
   async function save(action) {
+    endType();
     if (locked) return;
     let group = +range.value,
       keep = action === "all" ? pages : selected(),
@@ -1363,83 +1406,63 @@
   let oldPages = [],
     observer;
   function thumbs() {
-    if (rail.hidden) return;
-    if (
-      oldPages.length === pages.length &&
-      pages.every((p, i) => p === oldPages[i]) &&
-      rail.children.length
-    ) {
-      for (let [i, b] of [...rail.children].entries())
-        b.setAttribute("aria-pressed", i === pos);
-      rail.children[pos]?.scrollIntoView({ block: "nearest" });
+    if (rail.hidden || !doc) return;
+    const same = oldPages.length === pages.length && rail.children.length;
+    if (same) {
+      for (const [i, b] of [...rail.children].entries()) {
+        const on3 = i === pos;
+        if ((b.getAttribute("aria-pressed") === "true") !== on3) {
+          b.setAttribute("aria-pressed", on3);
+          if (on3) b.scrollIntoView({ block: "nearest" });
+        }
+        if (pages[i] === oldPages[i]) continue;
+        b.classList.toggle("marked", !!pages[i].marks.length);
+        observer.unobserve(b);
+        observer.observe(b);
+      }
+      oldPages = pages.slice();
       return;
     }
     oldPages = pages.slice();
-    const token = ++sideSeq;
+    const token = ++sideSeq,
+      top = rail.scrollTop;
     rail.replaceChildren();
     observer?.disconnect();
     observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) {
-            const btn = entry.target;
+        for (const { isIntersecting, target: btn } of entries)
+          if (isIntersecting) {
             observer.unobserve(btn);
             const p = pages[+btn.dataset.page];
-            if (!p) continue;
-            (async () => {
-              let pg = await (p.doc || doc).getPage(p.i);
-              if (token !== sideSeq) return;
-              let v = pg.getViewport({
-                  scale: 1,
-                  rotation: (pg.rotate + p.r) % 360,
-                }),
-                [x, y, u, t] = p.crop
-                  ? v.convertToViewportRectangle(p.crop)
-                  : [0, 0, v.width, v.height];
-              let k = Math.min(105 / Math.abs(x - u), 130 / Math.abs(y - t)),
-                c = mk(k * Math.abs(x - u), k * Math.abs(y - t));
-              await pg.render({
-                canvasContext: c.getContext("2d"),
-                viewport: v,
-                transform: [
-                  k,
-                  0,
-                  0,
-                  k,
-                  -k * Math.min(x, u),
-                  -k * Math.min(y, t),
-                ],
-              }).promise;
-              btn.prepend(c);
-            })().catch(() => {});
+            if (p) thumbDraw(btn, p, token).catch(() => {});
           }
       },
       { root: rail, rootMargin: "150px" },
     );
     pages.forEach((p, i) => {
-      let b = document.createElement("button");
-      b.textContent = i + 1 + (p.marks.length ? " •" : "");
+      const b = document.createElement("div"),
+        n = document.createElement("span");
+      b.className = "th";
+      b.tabIndex = 0;
+      b.setAttribute("role", "button");
+      b.setAttribute("aria-label", "第 " + (i + 1) + " 頁");
       b.setAttribute("aria-pressed", i === pos);
       b.dataset.page = i;
-      b.draggable = true;
+      n.textContent = i + 1;
+      b.append(n);
+      b.classList.toggle("marked", !!p.marks.length);
       decorate(b, i);
+      thumbButtons(b, i);
+      dragThumb(b, i);
       b.onclick = (e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return choosePage(i, e);
-        if (narrow()) rail.hidden = true;
-        go(i);
-      };
-      b.ondragstart = (e) => e.dataTransfer.setData("text/plain", String(i));
-      b.ondragover = (e) => e.preventDefault();
-      b.ondrop = (e) => {
-        if (e.dataTransfer.files.length) return;
-        e.stopPropagation();
-        e.preventDefault();
-        let n = e.dataTransfer.getData("text/plain");
-        if (/^\d+$/.test(n) && +n < pages.length) movePage(+n, i);
+        if (narrow() && i === pos) rail.hidden = true;
+        else go(i);
       };
       rail.append(b);
       observer.observe(b);
     });
+    rail.scrollTop = top;
     rail.children[pos]?.scrollIntoView({ block: "nearest" });
   }
   function blankSize() {
@@ -2619,6 +2642,7 @@
       // 指定繁體字型，避免標點套用日文或簡體字形
       ({
         serif: '"Times New Roman", PMingLiU, "Songti TC", "Noto Serif CJK TC", serif',
+        kai: 'DFKai-SB, BiauKaiTC, BiauKai, "標楷體", "AR PL UKai TW", serif',
         monospace: 'Consolas, "Microsoft JhengHei", "PingFang TC", monospace',
       }[m.family] ||
         'system-ui, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif')
@@ -2795,9 +2819,17 @@
   }
   function outline() {
     const p = cur();
-    if (!p.marks[sel] || mode !== "select") return;
+    if (mode !== "select") return;
     const g = ink.getContext("2d"),
       px = +ink.dataset.scale || 1;
+    if (content && blocks) {
+      g.save();
+      g.scale(ink.width / p.w, ink.height / p.h);
+      g.translate(-p.dx, -p.dy);
+      drawBlocks(g);
+      g.restore();
+    }
+    if (!p.marks[sel]) return;
     for (const i of [sel, ...extra]) {
       const m = p.marks[i];
       if (!m) continue;
@@ -2854,6 +2886,7 @@
       plotDown(x, y, { ...m, unit: { ...unit } });
       return true;
     }
+    if (lifting) return true;
     if (mode === "select" || mode === "erase") {
       const held = mode === "select" && grab(x, y);
       if (held) {
@@ -2862,6 +2895,11 @@
         return true;
       }
       const i = hit(x, y);
+      const b = i < 0 && content && !multi && blockAt(x, y);
+      if (b) {
+        takeBlock(e, x, y, b);
+        return true;
+      }
       if (i < 0) {
         if (!multi) clearSelection();
         paint();
@@ -2887,11 +2925,45 @@
       ink.setPointerCapture(e.pointerId);
       return true;
     }
-    if (mode === "fix") {
-      fixText(x, y);
-      return true;
-    }
     return false;
+  }
+  // 按住原有內容：先取出，還按著就接著拖曳，已放開的文字直接修改
+  async function takeBlock(e, x, y, b) {
+    let held = true,
+      last = [x, y];
+    const up = () => (held = false),
+      track = (v) => v.pointerId === e.pointerId && (last = point(v));
+    e.preventDefault();
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("pointermove", track);
+    const before = await lift(b);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    window.removeEventListener("pointermove", track);
+    if (!before) return;
+    const i = cur().marks.length - 1,
+      far =
+        Math.hypot(last[0] - x, last[1] - y) * (+ink.dataset.scale || 1) > 3;
+    inspect(i);
+    if (held || far) {
+      startMove(x, y);
+      moving.before = before;
+      moving.block = b;
+      if (far) {
+        moving.on = true;
+        moveGroup(last[0] - x, last[1] - y);
+      }
+      if (!held) finishMove();
+      else
+        try {
+          ink.setPointerCapture(e.pointerId);
+        } catch {
+          finishMove();
+        }
+      paint();
+    } else if (b.kind === "text") typeOn(i, before, "lift");
+    else record(before);
   }
   function specialMove(e) {
     if (["laser", "spot", "magnify"].includes(mode)) {
@@ -2919,11 +2991,32 @@
       paint();
       return true;
     }
+    if (content && e.pointerType === "mouse" && !typing) {
+      const q = point(e),
+        b = hit(...q) >= 0 ? null : blockAt(...q);
+      if (b !== hoverBlock) {
+        hoverBlock = b;
+        paint();
+      }
+      if (sel < 0)
+        ink.style.cursor = b
+          ? b.kind === "text"
+            ? "text"
+            : "move"
+          : hit(...q) >= 0
+            ? "move"
+            : "default";
+    }
     if (mode === "select" && e.pointerType === "mouse" && sel >= 0) {
       const h = grab(...point(e));
       ink.style.cursor = h
-        ? { size: "nwse-resize", wrap: "ew-resize", turn: "grab" }[h.kind]
-        : hit(...point(e)) >= 0
+        ? {
+            size: "nwse-resize",
+            wrap: "ew-resize",
+            tall: "ns-resize",
+            turn: "grab",
+          }[h.kind]
+        : hit(...point(e)) >= 0 || hoverBlock
           ? "move"
           : "default";
     }
@@ -2937,6 +3030,16 @@
     if (plot) return true;
     if (!moving) return false;
     guides = [];
+    const { on: went, block, before, kind } = moving;
+    if (!went && !kind && content && !extra.size && !multi) {
+      // 沒有拖動就是點一下：文字直接修改，圖片保持選取
+      moving = null;
+      if (cur().marks[sel]?.text !== undefined)
+        typeOn(sel, before, block ? "lift" : "old");
+      else if (block) record(before);
+      paint();
+      return true;
+    }
     if (moving.before.pages[pos] !== cur()) {
       history.push(moving.before);
       future = [];
@@ -2996,23 +3099,24 @@
     say("已加入第 " + bank.length + " 題，點選「題庫與組卷」查看。");
     return true;
   }
-  function putImage(im) {
+  function putImage(im, at) {
     let p = cur(),
-      w = Math.min(p.w * 0.45, (p.h * 0.45 * im.width) / im.height);
+      w = Math.min(p.w * 0.45, (p.h * 0.45 * im.width) / im.height),
+      h = (w * im.height) / im.width;
     add({
       type: "image",
       im,
       width: w,
-      height: (w * im.height) / im.width,
-      x: p.dx + p.w * 0.15,
-      y: p.dy + p.h * 0.18,
+      height: h,
+      x: at ? limit(at[0] - w / 2, p.dx, p.dx + p.w - w) : p.dx + p.w * 0.15,
+      y: at ? limit(at[1] - h / 2, p.dy, p.dy + p.h - h) : p.dy + p.h * 0.18,
       r: p.r,
     });
     tool("select");
     inspect(cur().marks.length - 1);
   }
   on("insert", () =>
-    askFiles("image/*", async (fs) => putImage(await img(fs[0]))),
+    askFiles("image/*", (fs) => dropImages(fs), true),
   );
   on("sign", () => {
     popup(
@@ -3045,45 +3149,6 @@
     };
     on("wipe", () => g.clearRect(0, 0, 900, 320));
   });
-  on("replaceText", () => {
-    tool("fix");
-    say("點選文字行。簡單英數可嘗試替換原文，其他文字可覆寫外觀。");
-  });
-  async function fixText(x, y) {
-    let p = cur(),
-      pg = await (p.doc || doc).getPage(p.i),
-      t = await pg.getTextContent(),
-      k = p.view.scale;
-    if (p !== cur()) return;
-    for (let item of t.items) {
-      if (!item.str?.trim()) continue;
-      let [u, v] = p.view.convertToViewportPoint(...item.transform.slice(4)),
-        w = item.width * k,
-        h = item.height * k;
-      if (x < u - 2 || x > u + w + 2 || y < v - h * 1.2 || y > v + h * 0.3)
-        continue;
-      popup(
-        "修改橫排文字",
-        "<textarea id=fixVal rows=3></textarea><select id=fixHow><option value=cover>覆寫外觀（仍保留底層文字）</option><option value=real>嘗試替換原文（簡單英數）</option></select><small>不會自動重排。若需永久移除底層內容，請框選塗銷後點陣化另存。</small>",
-        () =>
-          E("fixHow").value === "real"
-            ? nativeEdit(p, item.str, E("fixVal").value)
-            : add({
-                type: "text",
-                text: E("fixVal").value,
-                x: u,
-                y: v - h,
-                r: p.r,
-                size: h,
-                color: "#182131",
-                back: [u - 1, v - h, w + 2, h * 1.25],
-              }),
-      );
-      E("fixVal").value = item.str;
-      return;
-    }
-    say("未找到此處的橫排文字，掃描頁請使用加文字。");
-  }
   on("stamp", () =>
     popup(
       "批次浮水印與頁碼",
@@ -3852,7 +3917,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=4.0.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔（約 8 MB）</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=5.0.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔（約 8 MB）</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -4052,6 +4117,13 @@
     clipboard31 = [sel, ...extra]
       .sort((a, b) => a - b)
       .map((i) => ({ ...cur().marks[i], locked: false }));
+    // 記住複製當下的系統剪貼簿內容，之後從別處複製的圖文才會優先
+    const tag = clipboard31.map((m) => m.text || "").join("\n").trim() || "PDF 物件";
+    copyTag = null;
+    navigator.clipboard?.writeText(tag).then(
+      () => (copyTag = tag),
+      () => {},
+    );
     if (cut) removeSelected();
     say(cut ? "已剪下註記。" : "已複製註記，可在本工具內貼上。");
   }
@@ -4098,6 +4170,12 @@
         ["複製註記", () => copy31(), "Ctrl+C"],
         ["建立副本", duplicate31, "Ctrl+D"],
         ["貼上註記", () => paste31(xy), "Ctrl+V", !clipboard31],
+        [
+          "修改文字",
+          () => typeOn(index),
+          "雙擊",
+          cur().marks[index].text === undefined,
+        ],
         ["旋轉 15°", act("rotateObj")],
         ["移至最上層", act("front")],
         ["物件屬性", () => inspect(index)],
@@ -4210,7 +4288,6 @@
           x: () => copy31(true),
           d: duplicate31,
         });
-      if (clipboard31) commands.v = () => paste31();
       if (Object.hasOwn(commands, key)) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -4254,35 +4331,42 @@
         ["上一步", () => E("undoEdit").click(), "Ctrl+Z", !history.length],
         ["下一步", () => E("redoEdit").click(), "Ctrl+Y", !future.length],
         ["選取／取消此頁", () => choosePage(i, e)],
+        ["向右轉 90°", () => turnPages(target(i), 90), "", false, true],
+        ["向左轉 90°", () => turnPages(target(i), 270)],
+        ["轉 180°", () => turnPages(target(i), 180)],
+        ["複製", () => copyPages3(target(i)), "", false, true],
+        ["在前面插入…", () => insertMenu(e, i)],
+        ["在後面插入…", () => insertMenu(e, i + 1)],
+        ["往前移一頁", () => shiftPages([i], i - 1), "Alt+↑", !i],
         [
-          "旋轉此頁",
-          () => {
-            pos = i;
-            rotate(new Set([pos]), 90);
-          },
+          "往後移一頁",
+          () => shiftPages([i], i + 2),
+          "Alt+↓",
+          i === pages.length - 1,
         ],
         [
-          "複製此頁",
+          "切成兩頁…",
           () => {
             pos = i;
-            E("copy3").click();
+            E("half").click();
           },
+          "",
+          false,
+          true,
         ],
         [
-          "擷取此頁",
+          "擷取成新檔…",
           () => {
+            const list = target(i);
             ask(false);
-            range.value = String(i + 1);
+            range.value = list.map((k) => k + 1).join(",");
           },
         ],
         [
-          "刪除此頁",
-          () => {
-            if (pages.length > 1) {
-              pos = i;
-              E("cut").click();
-            }
-          },
+          "刪除",
+          () => dropPages(target(i)),
+          "Delete",
+          target(i).length >= pages.length,
         ],
       ]);
   }
@@ -4374,7 +4458,7 @@
     crop: "M6 2v16h16M2 6h16v16",
     insert: "M3 4h18v16H3ZM4 17l5-6 5 5 3-4 4 5M14 8h1",
     sign: "M2 18q6-19 9-14T6 18q2 3 8-5l2 4 6-3M3 21h18",
-    replaceText: "M3 6h9M7 6v12M4 18h6M13 18l1-4 6-6 2 2-6 7Z",
+    edit: "M3 6h9M7 6v12M4 18h6M13 18l1-4 6-6 2 2-6 7Z",
     palette: "M6 3h12v18H6zM10 3v18M11 9h7M11 15h7",
     spin: "M20 10a8 8 0 1 0-1 7M20 3v7h-7",
     cut: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
@@ -4464,14 +4548,27 @@
   function textLines(m) {
     if (!m.wrap) return m.text.split("\n");
     sketch.font = font(m);
-    const out = [];
+    const out = [],
+      wide = (t) => sketch.measureText(t).width;
     for (const para of m.text.split("\n")) {
       let line = "";
-      for (const t of para.match(/[\x21-\x7e]+|\s+|[^\x21-\x7e\s]/g) || []) {
-        if (line && sketch.measureText(line + t).width > m.wrap) {
+      // 句讀與後引號不放行首，前引號不放行尾
+      for (const t of para.match(
+        /[ \t]+|[「『（《〈【〔“‘]*(?:[!-~\u00c0-\u024f]+|[^!-~\u00c0-\u024f\s「『（《〈【〔“‘]|[「『（《〈【〔“‘])[，。、．！？；：」』）》〉】〕”’…‥·～]*|\s/g,
+      ) || []) {
+        if (line && t.trim() && wide(line + t) > m.wrap + 0.01) {
           out.push(line);
-          line = t.trimStart();
-        } else line += t;
+          line = "";
+        }
+        if (!line && wide(t) > m.wrap && t.trim())
+          for (const ch of t) {
+            if (line && wide(line + ch) > m.wrap + 0.01) {
+              out.push(line);
+              line = "";
+            }
+            line += ch;
+          }
+        else line += t;
       }
       out.push(line);
     }
@@ -4486,7 +4583,8 @@
       m.y - pad,
       (m.wrap || Math.max(...lines.map((t) => sketch.measureText(t).width))) +
         pad * 2,
-      Math.max(m.size * 1.3 * lines.length, m.box?.min || 0) + pad * 2,
+      Math.max(m.size * (m.lead || 1.3) * lines.length, m.box?.min || 0) +
+        pad * 2,
     ];
   }
   function drawBox(g, m) {
@@ -4719,14 +4817,16 @@
         turn: at(x + w / 2, y - 4 - 22 / k),
         top: at(x + w / 2, y - 4),
       };
-    if (m.wrap) out.wrap = at(x + w + 4, y + h / 2);
+    if (m.wrap || m.im || m.text !== undefined)
+      out.wrap = at(x + w + 4, y + h / 2);
+    if (m.im) out.tall = at(x + w / 2, y + h + 4);
     return out;
   }
   function grab(x, y) {
     const h = handles();
     if (!h) return null;
     const near = 13 / (+ink.dataset.scale || 1);
-    for (const k of ["size", "wrap", "turn"])
+    for (const k of ["size", "wrap", "tall", "turn"])
       if (h[k] && Math.hypot(h[k][0] - x, h[k][1] - y) < near)
         return { kind: k, c: h.c };
     return null;
@@ -4755,10 +4855,12 @@
     g.moveTo(...h.top);
     g.lineTo(...h.turn);
     g.stroke();
-    for (const k of ["size", "wrap", "turn"]) {
+    for (const k of ["size", "wrap", "tall", "turn"]) {
       if (!h[k]) continue;
       g.beginPath();
       if (k === "wrap") g.rect(h[k][0] - 4 / s, h[k][1] - 7 / s, 8 / s, 14 / s);
+      else if (k === "tall")
+        g.rect(h[k][0] - 7 / s, h[k][1] - 4 / s, 14 / s, 8 / s);
       else g.arc(...h[k], 6 / s, 0, 7);
       g.fill();
       g.stroke();
@@ -4832,10 +4934,20 @@
       marks[sel] = { ...m, turn: a };
     } else {
       const a = (-((m.turn || 0) + p.r - m.r) * Math.PI) / 180,
+        X = x - moving.x,
+        Y = y - moving.y,
         d =
-          ((x - moving.x) * Math.cos(a) - (y - moving.y) * Math.sin(a)) /
-          (m.scale || 1);
-      marks[sel] = { ...m, wrap: limit(m.wrap + d, 30, 2000) };
+          (kind === "tall"
+            ? X * Math.sin(a) + Y * Math.cos(a)
+            : X * Math.cos(a) - Y * Math.sin(a)) / (m.scale || 1),
+        [, , w] = bounds(m),
+        next =
+          kind === "tall"
+            ? { height: limit(m.height + d, 8, 4000) }
+            : m.im
+              ? { width: limit(m.width + d, 8, 4000) }
+              : { wrap: limit((m.wrap || w) + d, 20, 2000) };
+      marks[sel] = pin(m, { ...m, ...next }, p);
     }
     pages[pos] = { ...p, marks };
   }
@@ -4989,13 +5101,15 @@
         ? '<textarea id=newText rows=4 aria-label="編輯文字"></textarea>' +
           row(
             "字型",
-            "<select id=family><option value=sans-serif>黑體</option><option value=serif>明體</option><option value=monospace>等寬</option></select><button id=bold aria-pressed=" +
+            "<select id=family><option value=sans-serif>黑體</option><option value=serif>明體</option><option value=kai>標楷體</option><option value=monospace>等寬</option></select><button id=bold aria-pressed=" +
               !!m.bold +
               " title=粗體><b>B</b></button>",
           )
         : "") +
       (m.im
-        ? ""
+        ? many
+          ? ""
+          : row("圖片", "<button id=swapObj>更換圖片</button>")
         : row(
             m.text !== undefined ? "文字" : "顏色",
             '<input type=color id=inkColor aria-label="顏色">' +
@@ -5138,11 +5252,23 @@
       E("edgeColor").onchange = (e) => put(e.target.value);
       on("edgeOff", () => put(null));
     }
+    if (E("swapObj")) on("swapObj", swapImage);
     if (E("newText")) {
       E("newText").value = m.text;
       E("family").value = m.family || "sans-serif";
+      E("newText").oninput = () => {
+        // 面板輸入時同步預覽，離開欄位才記入復原
+        const p = cur(),
+          marks = p.marks.slice();
+        marks[sel] = { ...marks[sel], text: E("newText").value };
+        const hold3 = pages[pos];
+        pages[pos] = { ...p, marks };
+        paint();
+        pages[pos] = hold3;
+      };
       E("newText").onchange = () => {
         if (E("newText").value.trim()) updateMark({ text: E("newText").value });
+        else paint();
       };
       E("family").onchange = () => updateMark({ family: E("family").value });
       on("bold", () => {
@@ -5787,7 +5913,7 @@
   }
   let saving3 = false;
   async function autosave() {
-    if (!keepOn || !doc || !dirty || locked || job || saving3 || pending || moving)
+    if (!keepOn || !doc || !dirty || locked || job || saving3 || pending || moving || typing || lifting)
       return;
     docs[active].key ??= winId + "-" + ++serialKey;
     const key = docs[active].key,
@@ -5992,6 +6118,1255 @@
   }
   color.addEventListener("input", markDots);
 
+  // ===== 5.0：直接在頁面上打字、編輯原有內容 =====
+  // ----- 解析頁面內容，取得原有的文字與圖片 -----
+  const mul = (a, b) => [
+      a[0] * b[0] + a[2] * b[1],
+      a[1] * b[0] + a[3] * b[1],
+      a[0] * b[2] + a[2] * b[3],
+      a[1] * b[2] + a[3] * b[3],
+      a[0] * b[4] + a[2] * b[5] + a[4],
+      a[1] * b[4] + a[3] * b[5] + a[5],
+    ],
+    put = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]],
+    around = (m, [x, y, u, v]) => {
+      const q = [put(m, x, y), put(m, u, y), put(m, x, v), put(m, u, v)],
+        X = q.map((o) => o[0]),
+        Y = q.map((o) => o[1]);
+      return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+    },
+    hexOf = (a) =>
+      typeof a[0] === "string"
+        ? a[0]
+        : "#" +
+          [...a]
+            .slice(0, 3)
+            .map((v) => Math.round(v).toString(16).padStart(2, "0"))
+            .join("");
+  const scenes = new WeakMap();
+  // 回傳 { runs, pics }，座標為 PDF 原始座標；n 是該類內容在頁面中的順序
+  function scene(p) {
+    const d = p.doc || doc;
+    if (!scenes.has(d)) scenes.set(d, new Map());
+    const all = scenes.get(d);
+    if (!all.has(p.i)) all.set(p.i, readScene(d, p.i));
+    return all.get(p.i);
+  }
+  async function readScene(d, n) {
+    const { OPS } = await import("./pdf.min.mjs"),
+      pg = await d.getPage(n),
+      { fnArray: F, argsArray: A } = await pg.getOperatorList({
+        annotationMode: 0,
+      }),
+      runs = [],
+      pics = [],
+      rules = [],
+      stack = [];
+    let s = {
+        m: [1, 0, 0, 1, 0, 0],
+        clip: null,
+        color: "#000000",
+        cs: 0,
+        ws: 0,
+        hs: 1,
+        lead: 0,
+        rise: 0,
+        mode: 0,
+        font: "",
+        fs: 0,
+      },
+      tm = [1, 0, 0, 1, 0, 0],
+      line = [0, 0],
+      at = [0, 0],
+      path = null,
+      nRun = 0,
+      nPic = 0,
+      fresh = [];
+    // 取出水平線段，用來判斷表格的分隔
+    const flats = ([ops, v], m) => {
+      const list = [],
+        seg = (x, y, u, w) => {
+          const [a, b] = put(m, x, y),
+            [c, d] = put(m, u, w);
+          if (rules.length < 20000 && Math.hypot(c - a, d - b) > 6)
+            list.push([a, b, c, d]);
+        };
+      let i = 0,
+        x = 0,
+        y = 0;
+      for (const o of ops || [])
+        if (o === OPS.moveTo) [x, y] = [v[i++], v[i++]];
+        else if (o === OPS.lineTo) {
+          seg(x, y, v[i], v[i + 1]);
+          [x, y] = [v[i++], v[i++]];
+        } else if (o === OPS.rectangle) {
+          const [a, b, w, h] = [v[i++], v[i++], v[i++], v[i++]];
+          seg(a, b, a + w, b);
+          seg(a, b + h, a + w, b + h);
+          seg(a, b, a, b + h);
+          seg(a + w, b, a + w, b + h);
+        } else if (o === OPS.curveTo) i += 6;
+        else if (o === OPS.curveTo2 || o === OPS.curveTo3) i += 4;
+      return list;
+    };
+    const moved = (x, y) => {
+        line = [line[0] + x, line[1] + y];
+        at = line.slice();
+      },
+      font = (a) => {
+        s.font = a[0];
+        s.fs = a[1];
+      };
+    for (let k = 0; k < F.length; k++) {
+      const a = A[k];
+      switch (F[k]) {
+        case OPS.save:
+          stack.push({ ...s });
+          break;
+        case OPS.restore:
+        case OPS.paintFormXObjectEnd:
+          s = stack.pop() || s;
+          break;
+        case OPS.transform:
+          s.m = mul(s.m, a);
+          break;
+        case OPS.paintFormXObjectBegin:
+          stack.push({ ...s });
+          if (a[0]) s.m = mul(s.m, a[0]);
+          break;
+        case OPS.constructPath:
+          path = a[2] && around(s.m, a[2]);
+          fresh = flats(a, s.m);
+          rules.push(...fresh);
+          break;
+        case OPS.clip:
+        case OPS.eoClip:
+          // 裁切用的路徑不是畫出來的線
+          rules.length -= fresh.length;
+          fresh = [];
+          if (path?.every(Number.isFinite))
+            s.clip = s.clip
+              ? [
+                  Math.max(path[0], s.clip[0]),
+                  Math.max(path[1], s.clip[1]),
+                  Math.min(path[2], s.clip[2]),
+                  Math.min(path[3], s.clip[3]),
+                ]
+              : path;
+          break;
+        case OPS.setFillRGBColor:
+          s.color = hexOf(a);
+          break;
+        case OPS.setCharSpacing:
+          s.cs = a[0];
+          break;
+        case OPS.setWordSpacing:
+          s.ws = a[0];
+          break;
+        case OPS.setHScale:
+          s.hs = a[0] / 100;
+          break;
+        case OPS.setLeading:
+          s.lead = -a[0];
+          break;
+        case OPS.setTextRise:
+          s.rise = a[0];
+          break;
+        case OPS.setTextRenderingMode:
+          s.mode = a[0];
+          break;
+        case OPS.setFont:
+          font(a);
+          break;
+        case OPS.setGState:
+          for (const [key, v] of a[0]) if (key === "Font") font(v);
+          break;
+        case OPS.beginText:
+          tm = [1, 0, 0, 1, 0, 0];
+          line = [0, 0];
+          at = [0, 0];
+          break;
+        case OPS.setTextMatrix:
+          tm = a.length === 1 ? [...a[0]] : [...a];
+          line = [0, 0];
+          at = [0, 0];
+          break;
+        case OPS.moveText:
+          moved(a[0], a[1]);
+          break;
+        case OPS.setLeadingMoveText:
+          s.lead = a[1];
+          moved(a[0], a[1]);
+          break;
+        case OPS.nextLine:
+          moved(0, s.lead);
+          break;
+        case OPS.showText: {
+          let w = 0,
+            text = "";
+          for (const g of a[0]) {
+            if (typeof g === "number") {
+              w -= (g * s.fs) / 1000;
+              if (g < -220 && /[!-~]$/.test(text)) text += " ";
+            } else if (g) {
+              w += (g.width * s.fs) / 1000 + s.cs + (g.isSpace ? s.ws : 0);
+              text += g.unicode ?? "";
+            }
+          }
+          const m = mul(s.m, tm),
+            [x, y] = put(m, at[0], at[1] + s.rise),
+            [u, v] = put(m, at[0] + w * s.hs, at[1] + s.rise);
+          runs.push({
+            n: nRun++,
+            text,
+            x,
+            y,
+            u,
+            v,
+            // 字高方向的向量
+            up: [m[2] * s.fs, m[3] * s.fs],
+            font: s.font,
+            color: s.color,
+            seen: s.mode !== 3 && s.mode !== 7,
+            back: s.fs ? (-w / s.fs) * 1000 : 0,
+          });
+          at = [at[0] + w * s.hs, at[1]];
+          break;
+        }
+        case OPS.paintImageXObject:
+          pics.push({ n: nPic++, id: a[0], m: s.m, clip: s.clip });
+          break;
+        case OPS.paintInlineImageXObject:
+          pics.push({ n: nPic++, raw: a[0], m: s.m, clip: s.clip });
+          break;
+        case OPS.paintImageMaskXObject:
+        case OPS.paintSolidColorImageMask:
+          nPic++;
+          break;
+      }
+    }
+    const faces = {};
+    for (const id of new Set(runs.map((r) => r.font)))
+      try {
+        const f = pg.commonObjs.get(id),
+          name = f.name || "";
+        faces[id] = {
+          vertical: !!f.vertical,
+          bold: !!(f.bold || f.black) || /bold|heavy|black/i.test(name),
+          family: /kai|楷/i.test(name)
+            ? "kai"
+            : f.isMonospace || /mono|courier|consol/i.test(name)
+              ? "monospace"
+              : /ming|song|serif|times|明|宋|georgia|cambria/i.test(name) &&
+                  !/sans/i.test(name)
+                ? "serif"
+                : f.isSerifFont && !/hei|黑|gothic|sans|arial|calibri/i.test(name)
+                  ? "serif"
+                  : "sans-serif",
+        };
+      } catch {}
+    return { runs, pics, rules, nRun, nPic, faces, pg };
+  }
+  // 依目前的頁面方向，把零散的字組成行與段落
+  async function findBlocks(p) {
+    const s = await scene(p),
+      V = p.view.transform,
+      size0 = Math.hypot(V[0], V[1]),
+      out = [],
+      lines = [];
+    for (const r of s.runs) {
+      const f = s.faces[r.font];
+      if (!r.seen || f?.vertical || !r.text) continue;
+      const [x, y] = put(V, r.x, r.y),
+        [u, v] = put(V, r.u, r.v),
+        up = put([V[0], V[1], V[2], V[3], 0, 0], ...r.up),
+        size = Math.hypot(...up);
+      // 只處理相對畫面為橫排、正向的文字
+      if (size < 2 || up[1] > 0 || Math.abs(up[0]) > size * 0.35) continue;
+      if (Math.abs(v - y) > size * 0.1 || u < x - 0.01) continue;
+      let best = null;
+      for (let i = lines.length - 1; i >= 0 && i > lines.length - 40; i--) {
+        const l = lines[i];
+        if (
+          Math.abs(l.y - y) < size * 0.25 &&
+          Math.abs(l.size - size) < size * 0.3 &&
+          x > l.u - size * 0.6 &&
+          x < l.u + size * 1.1
+        ) {
+          best = l;
+          break;
+        }
+      }
+      if (best) {
+        if (
+          x - best.u > size * 0.18 &&
+          /[!-~]$/.test(best.text) &&
+          /^[!-~]/.test(r.text)
+        )
+          best.text += " ";
+        best.text += r.text;
+        best.u = Math.max(best.u, u);
+        best.runs.push(r);
+      } else
+        lines.push({
+          x,
+          y,
+          u,
+          size,
+          text: r.text,
+          runs: [r],
+          color: r.color,
+          family: f?.family || "sans-serif",
+          bold: !!f?.bold,
+        });
+    }
+    const rules = s.rules
+        .map(([x, y, u, v]) => [...put(V, x, y), ...put(V, u, v)])
+        .filter((o) => Math.abs(o[1] - o[3]) < 1.5),
+      split = (a, b) => {
+        const x = Math.max(a.x, b.x) + 1;
+        return rules.some(
+          (o) =>
+            o[1] > a.y - a.size * 0.1 &&
+            o[1] < b.y - b.size * 0.5 &&
+            Math.min(o[0], o[2]) <= x &&
+            Math.max(o[0], o[2]) >= x,
+        );
+      };
+    const paras = [];
+    for (const l of lines
+      .filter((l) => l.text.trim())
+      .sort((a, b) => a.y - b.y || a.x - b.x)) {
+      const q = paras.find((o) => {
+        const z = o.lines.at(-1),
+          gap = l.y - z.y;
+        return (
+          Math.abs(z.size - l.size) < l.size * 0.08 &&
+          z.family === l.family &&
+          z.bold === l.bold &&
+          z.color === l.color &&
+          gap > l.size * 0.8 &&
+          gap < l.size * 2 &&
+          (!o.gap || Math.abs(o.gap - gap) < l.size * 0.25) &&
+          l.x > o.x - l.size * 2.6 &&
+          l.x < o.x + l.size * 1.6 &&
+          l.x < o.u &&
+          !split(z, l)
+        );
+      });
+      if (q) {
+        q.gap ??= l.y - q.lines.at(-1).y;
+        q.lines.push(l);
+        q.x = Math.min(q.x, l.x);
+        q.u = Math.max(q.u, l.u);
+      } else paras.push({ lines: [l], x: l.x, u: l.u });
+    }
+    for (const q of paras) {
+      const a = q.lines[0],
+        z = q.lines.at(-1),
+        size = a.size;
+      let text = "";
+      q.lines.forEach((l, i) => {
+        const next = q.lines[i + 1];
+        text += l.text.replace(/\s+$/, "");
+        if (!next) return;
+        // 前一行幾乎排滿才視為自動換行，否則保留換行
+        const full = q.u - l.u < size * 1.6 && next.x <= q.x + size * 0.5;
+        text += !full
+          ? "\n"
+          : /[!-~]$/.test(l.text.trim()) && /^[!-~]/.test(next.text)
+            ? " "
+            : "";
+      });
+      out.push({
+        kind: "text",
+        box: [q.x, a.y - size, q.u - q.x, z.y - a.y + size * 1.28],
+        runs: q.lines.flatMap((l) => l.runs),
+        base: a.y,
+        size,
+        // 部分 PDF 會用部首或相容字碼，換回一般中文字
+        text: text
+          .replace(/\u0000/g, "")
+          .replace(/[\u2e80-\u2fdf\uf900-\ufaff]/g, (c) => c.normalize("NFKC")),
+        color: a.color,
+        family: a.family,
+        bold: a.bold,
+        wrap: q.lines.length > 1 ? q.u - q.x + size * 0.2 : 0,
+        lead: q.gap ? q.gap / size : 1.3,
+      });
+    }
+    let scan = false;
+    for (const o of s.pics) {
+      let b = around(mul(V, o.m), [0, 0, 1, 1]);
+      if (o.clip) {
+        const c = around(V, o.clip);
+        b = [
+          Math.max(b[0], c[0]),
+          Math.max(b[1], c[1]),
+          Math.min(b[2], c[2]),
+          Math.min(b[3], c[3]),
+        ];
+      }
+      const w = b[2] - b[0],
+        h = b[3] - b[1];
+      if (!(w > 6 && h > 6)) continue;
+      // 滿版圖片多半是掃描頁或底圖，不提供拖曳
+      if (w * h > p.fullW * p.fullH * 0.9) {
+        scan = true;
+        continue;
+      }
+      out.push({ kind: "image", box: [b[0], b[1], w, h], pic: o });
+    }
+    out.scan = scan;
+    out.size0 = size0;
+    return out;
+  }
+  const rgba = (o) => {
+    if (o.bitmap) return o.bitmap;
+    const { width: w, height: h, data: s, kind } = o,
+      c = mk(w, h),
+      g = c.getContext("2d"),
+      im = g.createImageData(w, h),
+      t = im.data;
+    if (kind === 3) t.set(s.subarray(0, t.length));
+    else if (kind === 2)
+      for (let i = 0, j = 0; j < t.length; j += 4) {
+        t[j] = s[i++];
+        t[j + 1] = s[i++];
+        t[j + 2] = s[i++];
+        t[j + 3] = 255;
+      }
+    else {
+      const row = (w + 7) >> 3;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const j = (y * w + x) * 4;
+          t[j] = t[j + 1] = t[j + 2] =
+            (s[y * row + (x >> 3)] >> (7 - (x & 7))) & 1 ? 255 : 0;
+          t[j + 3] = 255;
+        }
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  };
+  async function picture(p, b) {
+    const s = await scene(p),
+      o = b.pic,
+      raw =
+        o.raw ||
+        (await new Promise((ok, no) => {
+          setTimeout(() => no(Error("無法讀取這張圖片。")), 8000);
+          (o.id.startsWith("g_") ? s.pg.commonObjs : s.pg.objs).get(o.id, ok);
+        }));
+    if (!raw) throw Error("無法讀取這張圖片。");
+    const src = rgba(raw),
+      [x, y, w, h] = b.box,
+      m = mul(p.view.transform, o.m),
+      k = limit(
+        Math.max(
+          raw.width / (Math.hypot(m[0], m[1]) || 1),
+          raw.height / (Math.hypot(m[2], m[3]) || 1),
+        ),
+        1,
+        3000 / Math.max(w, h),
+      ),
+      c = mk(w * k, h * k),
+      g = c.getContext("2d");
+    g.scale(c.width / w, c.height / h);
+    g.translate(-x, -y);
+    g.transform(...m);
+    g.imageSmoothingQuality = "high";
+    // PDF 圖片座標為左下原點
+    g.transform(1, 0, 0, -1, 0, 1);
+    g.drawImage(src, 0, 0, 1, 1);
+    return c;
+  }
+
+  // ----- 從頁面內容移除指定的文字與圖片，輸出單頁新檔 -----
+  function* tokens(s) {
+    // 逐一回傳運算子：{ op, from, to, args }，from 是第一個運算元的位置
+    const n = s.length,
+      space = /[\0\t\n\f\r ]/,
+      end = /[\0\t\n\f\r ()<>[\]{}\/%]/;
+    let i = 0,
+      from = -1,
+      args = [];
+    while (i < n) {
+      const c = s[i];
+      if (space.test(c)) {
+        i++;
+        continue;
+      }
+      if (c === "%") {
+        while (i < n && s[i] !== "\n" && s[i] !== "\r") i++;
+        continue;
+      }
+      if (from < 0) from = i;
+      const a = i;
+      if (c === "(") {
+        let deep = 0;
+        do {
+          if (s[i] === "\\") i++;
+          else if (s[i] === "(") deep++;
+          else if (s[i] === ")") deep--;
+          i++;
+        } while (deep && i < n);
+        args.push(s.slice(a, i));
+      } else if (c === "<" && s[i + 1] !== "<") {
+        while (i < n && s[i] !== ">") i++;
+        args.push(s.slice(a, ++i));
+      } else if ("[]{}".includes(c)) i++;
+      else if (c === "<" || c === ">") i += 2;
+      else {
+        i++;
+        while (i < n && !end.test(s[i])) i++;
+        const w = s.slice(a, i);
+        if (c === "/" || /^[+\-.\d]/.test(w) || /^(true|false|null)$/.test(w))
+          args.push(w);
+        else {
+          if (w === "BI") {
+            // 行內圖片：略過二進位資料
+            const id = /\bID[\0\t\n\f\r ]/g;
+            id.lastIndex = i;
+            const q = id.exec(s),
+              ei = /[\0\t\n\f\r ]EI(?=[\0\t\n\f\r ]|$)/g;
+            if (!q) return;
+            ei.lastIndex = id.lastIndex;
+            const z = ei.exec(s);
+            i = z ? ei.lastIndex : n;
+          }
+          yield { op: w, from, to: i, args };
+          from = -1;
+          args = [];
+        }
+      }
+    }
+  }
+  let loadedPdf = null;
+  async function strip(p, runs, pics) {
+    const file = p.file || source,
+      info = await scene(p),
+      {
+        PDFName: N,
+        PDFArray,
+        PDFRawStream,
+        PDFDict,
+        PDFRef,
+        decodePDFRawStream,
+      } = PDFLib;
+    if (loadedPdf?.file !== file)
+      loadedPdf = { file, pdf: await PDF.load(await file.arrayBuffer()) };
+    const from = loadedPdf.pdf,
+      out = await PDF.create(),
+      [pg] = await out.copyPages(from, [p.i - 1]),
+      cx = out.context,
+      killed = new Map(runs.map((r) => [r.n, r])),
+      gone = new Set(pics.map((o) => o.n)),
+      used = new Map(),
+      busy = new Set();
+    out.addPage(pg);
+    let nRun = 0,
+      nPic = 0;
+    const bad = () => Error("這個檔案的內容格式較特殊，無法直接編輯。"),
+      textIn = (st) => {
+        const b = decodePDFRawStream(st).decode();
+        let s = "";
+        for (let i = 0; i < b.length; i += 12000)
+          s += String.fromCharCode(...b.subarray(i, i + 12000));
+        return s;
+      },
+      bytes = (s) => {
+        const b = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+        return b;
+      };
+    // 回傳修改後的內容，沒有變更則回傳 null
+    function walk(s, res) {
+      const edits = [],
+        list = res?.lookupMaybe(N.of("XObject"), PDFDict);
+      for (const t of tokens(s)) {
+        if (["Tj", "TJ", "'", '"'].includes(t.op)) {
+          const r = killed.get(nRun++);
+          if (!r) continue;
+          const lead =
+            t.op === "'"
+              ? "T* "
+              : t.op === '"'
+                ? t.args[0] + " Tw " + t.args[1] + " Tc T* "
+                : "";
+          // 保留原本的前進距離，後面接續的字才不會移位
+          edits.push([t.from, t.to, lead + "[" + r.back.toFixed(3) + "] TJ"]);
+        } else if (t.op === "BI") {
+          if (gone.has(nPic++)) edits.push([t.from, t.to, " "]);
+        } else if (t.op === "Do") {
+          const key = N.of((t.args.at(-1) || "").slice(1)),
+            ref = list?.get(key),
+            x = cx.lookup(ref);
+          if (!(x instanceof PDFRawStream)) continue;
+          const kind = x.dict.lookup(N.of("Subtype"));
+          if (kind === N.of("Image")) {
+            const u = used.get(ref) || { keep: 0, at: [] };
+            u.at.push([list, key]);
+            used.set(ref, u);
+            if (gone.has(nPic++)) edits.push([t.from, t.to, " "]);
+            else u.keep++;
+          } else if (kind === N.of("Form")) {
+            if (busy.size > 30) throw bad();
+            const again = busy.has(ref);
+            busy.add(ref);
+            const s2 = walk(
+              textIn(x),
+              x.dict.lookupMaybe(N.of("Resources"), PDFDict) || res,
+            );
+            if (s2 !== null) {
+              if (again || !(ref instanceof PDFRef)) throw bad();
+              const y = cx.flateStream(bytes(s2));
+              for (const [k, v] of x.dict.entries())
+                if (!["/Filter", "/DecodeParms", "/Length"].includes(String(k)))
+                  y.dict.set(k, v);
+              cx.assign(ref, y);
+            }
+          }
+        }
+      }
+      if (!edits.length) return null;
+      let o = "",
+        i = 0;
+      for (const [a, b, t] of edits) {
+        o += s.slice(i, a) + t;
+        i = b;
+      }
+      return o + s.slice(i);
+    }
+    const c = pg.node.Contents(),
+      parts = c instanceof PDFArray ? c.asArray().map((o) => cx.lookup(o)) : [c],
+      next = walk(parts.map(textIn).join("\n"), pg.node.Resources());
+    // 兩邊讀到的數量不同，代表無法可靠對應
+    if (
+      next === null && !busy.size ||
+      (runs.length && nRun !== info.nRun) ||
+      (pics.length && nPic !== info.nPic)
+    )
+      throw bad();
+    if (next !== null)
+      pg.node.set(N.of("Contents"), cx.register(cx.flateStream(bytes(next))));
+    for (const [ref, u] of used)
+      if (!u.keep && ref instanceof PDFRef) {
+        for (const [d, k] of u.at) d.delete(k);
+        cx.delete(ref);
+      }
+    // 表單欄位編號會改變，已填寫的內容要跟著對應
+    const a = from.getPage(p.i - 1).node.Annots(),
+      b = pg.node.Annots(),
+      ids = new Map();
+    if (a && b && a.size() === b.size())
+      for (let i = 0; i < a.size(); i++)
+        ids.set(a.get(i)?.objectNumber, b.get(i)?.objectNumber);
+    const f = new File([await out.save()], file.name, {
+        type: "application/pdf",
+      }),
+      d = await pdfDoc(f);
+    extras.push(d);
+    return {
+      ...p,
+      file: f,
+      doc: d,
+      i: 1,
+      marks: p.marks.map((m) =>
+        m.field ? { ...m, field: ids.get(parseInt(m.field)) + "R" } : m,
+      ),
+    };
+  }
+
+  // ----- 編輯內容模式 -----
+  let blocks = null,
+    hoverBlock = null,
+    blockSeq = 0;
+  async function loadBlocks() {
+    const seq = ++blockSeq,
+      p = cur();
+    blocks = hoverBlock = null;
+    if (!content || !p?.view) return;
+    try {
+      const b = await findBlocks(p);
+      if (seq !== blockSeq || p.i !== cur().i || p.r !== cur().r) return;
+      blocks = b;
+      if (!b.length)
+        say(
+          b.scan
+            ? "這頁是掃描影像，沒有可直接修改的文字。可用「文字」「插入圖片」加上新內容。"
+            : "這頁沒有可直接修改的橫排內容，可用「文字」「插入圖片」加上新內容。",
+        );
+    } catch (e) {
+      console.warn(e);
+      if (seq === blockSeq) say("無法解析這頁的內容。");
+    }
+    paint();
+  }
+  function blockAt(x, y) {
+    let best = null;
+    const pad = limit(7 / (+ink.dataset.scale || 1), 3, 14);
+    for (const b of blocks || []) {
+      const [l, t, w, h] = b.box,
+        dx = Math.max(l - x, x - l - w, 0),
+        dy = Math.max(t - y, y - t - h, 0);
+      if (dx > pad || dy > pad) continue;
+      // 真正點到的優先，其次才是邊緣容許範圍，文字優先於圖片
+      const rank =
+        (dx + dy) * 1e8 + (b.kind === "text" ? 0 : 1e7) + Math.min(w * h, 9e6);
+      if (!best || rank < best.rank) best = { b, rank };
+    }
+    return best?.b || null;
+  }
+  function drawBlocks(g) {
+    const s = +ink.dataset.scale || 1;
+    g.lineWidth = 1 / s;
+    for (const b of blocks || []) {
+      const [x, y, w, h] = b.box;
+      g.strokeStyle = b === hoverBlock ? "#0c7c6c" : "#0c7c6c66";
+      g.fillStyle = "#0c7c6c14";
+      g.setLineDash(b === hoverBlock ? [] : [3 / s, 3 / s]);
+      if (b === hoverBlock) g.fillRect(x - 2, y - 2, w + 4, h + 4);
+      g.strokeRect(x - 2, y - 2, w + 4, h + 4);
+    }
+    g.setLineDash([]);
+  }
+  // 把原有內容取出成可編輯物件；回傳取出前的狀態
+  let lifting = false;
+  async function lift(b) {
+    if (lifting) return null;
+    lifting = true;
+    const p = cur(),
+      before = snapshot();
+    say("取出內容…");
+    try {
+      let m;
+      if (b.kind === "text")
+        m = {
+          type: "text",
+          text: b.text,
+          x: b.box[0],
+          y: 0,
+          size: Math.round(b.size * 100) / 100,
+          color: b.color,
+          family: b.family,
+          bold: b.bold,
+          lead: Math.round(b.lead * 1000) / 1000,
+          ...(b.wrap ? { wrap: b.wrap } : {}),
+          r: p.r,
+        };
+      else {
+        const im = await picture(p, b),
+          [x, y, w, h] = b.box;
+        m = { type: "image", im, x, y, width: w, height: h, r: p.r };
+      }
+      if (m.type === "text") m.y = b.base - drop(m);
+      const next = await strip(
+        p,
+        b.kind === "text" ? b.runs : [],
+        b.kind === "image" ? [b.pic] : [],
+      );
+      if (cur() !== p) return null;
+      pages[pos] = { ...next, marks: [...next.marks, m] };
+      blocks = blocks.filter((o) => o !== b);
+      hoverBlock = null;
+      await show(true);
+      say(hint());
+      return before;
+    } catch (e) {
+      say(e.message || "無法編輯這個內容。");
+      return null;
+    } finally {
+      lifting = false;
+    }
+  }
+  function record(before) {
+    history.push(before);
+    future = [];
+    dirty = true;
+    version++;
+    controls();
+  }
+
+  // ----- 直接在頁面上打字 -----
+  const typer = E("typer"),
+    typeBar = E("typeBar");
+  // 畫布以字框頂端定位，換算到基線的距離
+  function drop(m) {
+    sketch.font = font(m);
+    sketch.textBaseline = "top";
+    const d = sketch.measureText("H").actualBoundingBoxDescent;
+    sketch.textBaseline = "alphabetic";
+    return d;
+  }
+  // 把縮放與位移併入字級與座標，打字時才不會從中心往外長
+  function bake(m) {
+    const k = m.scale || 1,
+      [x, y, w, h] = textBounds(m),
+      pad = (m.box?.pad || 0) * k,
+      n = {
+        ...m,
+        size: m.size * k,
+        x: x + w / 2 - (w * k) / 2 + pad,
+        y: y + h / 2 - (h * k) / 2 + pad,
+        scale: 1,
+      };
+    if (m.wrap) n.wrap = m.wrap * k;
+    if (m.box)
+      n.box = { ...m.box, pad, ...(m.box.min ? { min: m.box.min * k } : {}) };
+    return n;
+  }
+  // 尺寸改變後，讓左上角留在原位
+  function pin(old, m, p) {
+    const a = bounds(old),
+      b = bounds(m),
+      q = matrix(old, p).transformPoint({ x: a[0], y: a[1] }),
+      t = matrix(m, p).transformPoint({ x: b[0], y: b[1] });
+    return shift(m, q.x - t.x, q.y - t.y, p);
+  }
+  function typeOn(i, before = snapshot(), how = "old") {
+    const p = cur(),
+      m = p.marks[i];
+    if (m?.text === undefined || m.field) return;
+    if (m.locked) return say("物件已鎖定，請先解除鎖定。");
+    const marks = p.marks.slice();
+    marks[i] = bake(m);
+    pages[pos] = { ...p, marks };
+    typing = { i, before, how, first: JSON.stringify(marks[i]) };
+    sel = -1;
+    extra.clear();
+    typer.value = m.text;
+    typer.hidden = typeBar.hidden = false;
+    E("typeFont").value = marks[i].family || "sans-serif";
+    E("typeColor").value = marks[i].color;
+    if (narrow()) props.hidden = true;
+    else if (!props.hidden)
+      props.innerHTML =
+        "<div class=pHead><b>輸入文字</b></div><small>字型、大小和顏色在文字旁的工具條調整。完成後可在這裡設定透明度、對齊等。</small>";
+    placeTyper();
+    paint();
+    typer.focus({ preventScroll: true });
+    if (how === "new") typer.setSelectionRange(0, 0);
+    say("直接輸入，畫面就是完成後的樣子。按 Esc 或點其他地方完成。");
+  }
+  function placeTyper() {
+    const p = cur(),
+      m = p.marks[typing.i],
+      s = +ink.dataset.scale || 1,
+      t = new DOMMatrix()
+        .scale(s)
+        .translate(-p.dx, -p.dy)
+        .multiply(matrix(m, p)),
+      lead = (m.lead || 1.3) * m.size;
+    // 對齊瀏覽器與畫布的基線
+    sketch.font = font(m);
+    const f = sketch.measureText("H"),
+      base =
+        (lead - f.fontBoundingBoxAscent - f.fontBoundingBoxDescent) / 2 +
+        f.fontBoundingBoxAscent,
+      st = typer.style;
+    t.translateSelf(m.x, m.y + drop(m) - base).scaleSelf(1 / s);
+    st.transform = t.toString();
+    st.font = font({ ...m, size: m.size * s });
+    st.lineHeight = lead * s + "px";
+    st.color = m.color;
+    st.whiteSpace = m.wrap ? "pre-wrap" : "pre";
+    const lines = textLines(m),
+      wide =
+        m.wrap ||
+        Math.max(...lines.map((q) => sketch.measureText(q).width)) +
+          m.size * 1.2;
+    st.width = wide * s + 0.6 + "px";
+    st.height = "0px";
+    st.height = Math.max(typer.scrollHeight, lead * s) + "px";
+    // 工具條放在文字上方，太靠近邊緣就改到下方
+    const area = E("workspace").getBoundingClientRect(),
+      view = stage.getBoundingClientRect(),
+      box = typer.getBoundingClientRect(),
+      bar = typeBar.style,
+      h = typeBar.offsetHeight,
+      up = box.top - h - 12;
+    bar.top =
+      limit(up > view.top ? up : box.bottom + 12, view.top + 6, view.bottom - h - 6) -
+      area.top +
+      "px";
+    if (!narrow())
+      bar.left =
+        limit(
+          box.left + typeBar.offsetWidth / 2 - 8,
+          view.left + typeBar.offsetWidth / 2 + 6,
+          view.right - typeBar.offsetWidth / 2 - 6,
+        ) -
+        area.left +
+        "px";
+    E("typeSize").textContent = Math.round(m.size * 10) / 10;
+    E("typeBold").setAttribute("aria-pressed", !!m.bold);
+  }
+  function typed(change3) {
+    const p = cur(),
+      marks = p.marks.slice(),
+      old = marks[typing.i];
+    marks[typing.i] = pin(old, { ...old, ...change3 }, p);
+    pages[pos] = { ...p, marks };
+    placeTyper();
+    paint();
+  }
+  typer.oninput = () => typed({ text: typer.value });
+  typer.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
+      e.preventDefault();
+      endType(true);
+    } else if (
+      (e.ctrlKey || e.metaKey) &&
+      ["s", "p"].includes(e.key.toLowerCase())
+    ) {
+      e.preventDefault();
+      endType();
+      E(e.key.toLowerCase() === "s" ? "saveEdit" : "print3").click();
+    }
+  };
+  typer.onpaste = (e) => e.stopPropagation();
+  // 完成輸入；stay 為真時保持選取剛才的文字
+  function endType(stay = false) {
+    if (!typing) return;
+    const { i, before, how, first } = typing,
+      p = cur(),
+      m = p.marks[i],
+      old = before.pages[pos],
+      empty = !m.text.trim(),
+      same = JSON.stringify(m) === first;
+    typing = null;
+    typer.hidden = typeBar.hidden = true;
+    if (mode === "select") clearSelection();
+    if ((how === "new" && empty) || (how !== "new" && same)) {
+      // 沒有變更就還原，原有文字維持 PDF 原本的字型
+      pages[pos] = old;
+      if (how === "lift") show(true);
+      else paint();
+      if (stay && how === "old") {
+        tool("select");
+        inspect(i);
+      }
+      return controls();
+    }
+    if (empty)
+      pages[pos] = { ...p, marks: p.marks.filter((_, k) => k !== i) };
+    record(before);
+    paint();
+    if (!empty && (stay || m.box) && how !== "gone") {
+      tool("select");
+      inspect(i);
+    }
+    say(empty ? "已刪除文字，可按上一步復原。" : "已套用，請另存 PDF。");
+  }
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (typing && !typer.contains(e.target) && !typeBar.contains(e.target))
+        endType();
+    },
+    true,
+  );
+  typeBar.onpointerdown = (e) => {
+    if (e.target.closest("button")) e.preventDefault();
+  };
+  const sized = (d) => {
+    const m = cur().marks[typing.i],
+      size = limit(Math.round(m.size + d), 4, 240);
+    typed({
+      size,
+      ...(m.wrap && !m.box ? {} : {}),
+    });
+    typer.focus({ preventScroll: true });
+  };
+  on("typeLess", () => sized(-1));
+  on("typeMore", () => sized(1));
+  on("typeBold", () => {
+    typed({ bold: !cur().marks[typing.i].bold });
+    typer.focus({ preventScroll: true });
+  });
+  E("typeFont").onchange = (e) => {
+    typed({ family: e.target.value });
+    typer.focus({ preventScroll: true });
+  };
+  E("typeColor").oninput = (e) => typed({ color: e.target.value });
+  on("typeDone", () => endType(true));
+  on("typeDel", () => {
+    typer.value = "";
+    typed({ text: "" });
+    endType();
+  });
+  // 新增文字、文字方塊或便利貼，點下去就能打字
+  function newText(m) {
+    const { type, x, y, ...rest } = m,
+      style =
+        type === "note"
+          ? {
+              wrap: Math.max(110, m.size * 10),
+              box: { fill: "#fff2a8", pad: 9, min: 60, note: true },
+            }
+          : type === "box"
+            ? {
+                wrap: Math.max(140, m.size * 13),
+                box: { fill: "#ffffff", stroke: m.color, pad: 7 },
+              }
+            : {},
+      before = snapshot(),
+      p = cur(),
+      t = { ...rest, type: "text", text: "", x, y, ...style };
+    if (type === "text") t.y -= m.size * 0.6;
+    pages[pos] = { ...p, marks: [...p.marks, t] };
+    typeOn(p.marks.length, before, "new");
+  }
+  ink.addEventListener("dblclick", () => {
+    if (mode === "select" && sel >= 0 && !extra.size) typeOn(sel);
+  });
+
+  // ----- 圖片：拖放、貼上與更換 -----
+  const picFiles = (list) => [...list].filter((f) => isPicture(f));
+  async function dropImages(files, at) {
+    try {
+      for (const [k, f] of files.entries())
+        putImage(await img(f), at && [at[0] + k * 14, at[1] + k * 14]);
+    } catch {
+      say("無法讀取圖片，請改用 JPG 或 PNG。");
+    }
+  }
+  let copyTag = null;
+  document.addEventListener("paste", (e) => {
+    if (
+      !doc ||
+      desk.hidden ||
+      locked ||
+      document.querySelector("dialog[open]") ||
+      /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
+    )
+      return;
+    const files = picFiles(e.clipboardData?.files || []),
+      text = e.clipboardData?.getData("text/plain") || "";
+    if (clipboard31 && (copyTag === null || text === copyTag)) paste31();
+    else if (files.length) dropImages(files);
+    else if (text.trim()) {
+      const p = cur(),
+        size = 14,
+        wrap = p.w * 0.6;
+      add({
+        type: "text",
+        text: text.replace(/\r/g, "").slice(0, 5000),
+        x: p.dx + p.w * 0.2,
+        y: p.dy + p.h * 0.2,
+        size,
+        wrap,
+        color: "#162a48",
+        r: p.r,
+      });
+      tool("select");
+      inspect(cur().marks.length - 1);
+    } else return;
+    e.preventDefault();
+  });
+  function swapImage() {
+    const i = sel;
+    askFiles("image/*", async (fs) => {
+      const im = await img(fs[0]),
+        p = cur(),
+        m = p.marks[i];
+      if (!m?.im) return;
+      const height = (m.width * im.height) / im.width;
+      sel = i;
+      updateMark({ im, height, y: m.y + (m.height - height) / 2 });
+      inspect(i);
+    });
+  }
+
+  // ----- 頁面縮圖：直接旋轉、複製、刪除、插入與拖曳排序 -----
+  const target = (i) =>
+    picked.has(i) ? [...picked].sort((a, b) => a - b) : [i];
+  function putPages(next, at) {
+    change(cur());
+    pages = next;
+    go(limit(at, 0, next.length - 1));
+  }
+  function dropPages(list) {
+    if (list.length >= pages.length) return say("至少需保留一頁。");
+    const kill = new Set(list),
+      here = pages[pos],
+      next = pages.filter((_, i) => !kill.has(i)),
+      at = next.indexOf(here);
+    notice3 = "已刪除 " + list.length + " 頁，可按上一步復原。";
+    putPages(next, at < 0 ? Math.min(pos, next.length - 1) : at);
+  }
+  function copyPages3(list) {
+    const next = pages.slice(),
+      at = list.at(-1) + 1;
+    next.splice(at, 0, ...list.map((i) => ({ ...pages[i] })));
+    putPages(next, at);
+  }
+  function shiftPages(list, at) {
+    const set = new Set(list),
+      group = list.map((i) => pages[i]),
+      rest = pages.filter((_, i) => !set.has(i)),
+      k = at - list.filter((i) => i < at).length,
+      next = [...rest.slice(0, k), ...group, ...rest.slice(k)];
+    if (next.every((p, i) => p === pages[i])) return;
+    putPages(next, k);
+  }
+  function insertMenu(e, at) {
+    context(e, [
+      [
+        "插入空白頁",
+        () =>
+          work(async () => {
+            const s = await rdSize(pages[Math.max(0, at - 1)]);
+            await append([await emptyFile([s.w, s.h])], at);
+          }, "插入頁面"),
+      ],
+      [
+        "插入 PDF 或圖片…",
+        () =>
+          askFiles("", (fs) => insertFiles(fs, at), true),
+      ],
+      [
+        "插入多頁或指定頁…",
+        () => {
+          pos = Math.max(0, at - 1);
+          E("insert3").click();
+        },
+      ],
+    ]);
+  }
+  async function insertFiles(fs, at) {
+    const list = [];
+    for (const f of fs) list.push(isPicture(f) ? await photosPdf([f]) : f);
+    await append(list, at);
+  }
+  const turnPages = (list, deg) => {
+    const keep = rail.scrollTop;
+    rotate(new Set(list), deg);
+    rail.scrollTop = keep;
+  };
+  function thumbButtons(b, i) {
+    const box = document.createElement("div");
+    box.className = "acts";
+    for (const [name, path, fn] of [
+      ["向左轉", "M4 4v6h6M4.500 10a8 8 0 1 1-.5 4", () => turnPages(target(i), 270)],
+      ["向右轉", "M20 4v6h-6M19.500 10a8 8 0 1 0 .5 4", () => turnPages(target(i), 90)],
+      ["複製", PINS.copy, () => copyPages3(target(i))],
+      ["在後面插入", "M12 5v14M5 12h14", (e) => insertMenu(e, i + 1)],
+      ["刪除", PINS.del, () => dropPages(target(i))],
+    ]) {
+      const a = document.createElement("button");
+      a.innerHTML = icon(path);
+      a.title = name;
+      a.setAttribute("aria-label", name + "（第 " + (i + 1) + " 頁）");
+      a.onclick = (e) => {
+        e.stopPropagation();
+        fn({
+          clientX: e.clientX || a.getBoundingClientRect().left,
+          clientY: e.clientY || a.getBoundingClientRect().bottom,
+          preventDefault() {},
+        });
+      };
+      box.append(a);
+    }
+    b.append(box);
+  }
+  let dragged = null;
+  function dragThumb(b, i) {
+    const after = (e) => {
+        const r = b.getBoundingClientRect();
+        return e.clientY > r.top + r.height / 2;
+      },
+      clear = () => {
+        for (const t of rail.children) t.classList.remove("to-top", "to-end");
+      };
+    b.draggable = true;
+    b.ondragstart = (e) => {
+      dragged = target(i);
+      e.dataTransfer.setData("text/plain", String(i));
+      e.dataTransfer.effectAllowed = "move";
+      b.classList.add("lift");
+    };
+    b.ondragend = () => {
+      dragged = null;
+      b.classList.remove("lift");
+      clear();
+    };
+    b.ondragover = (e) => {
+      if (!dragged && !e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      clear();
+      b.classList.add(after(e) ? "to-end" : "to-top");
+    };
+    b.ondragleave = clear;
+    b.ondrop = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      clear();
+      const at = i + (after(e) ? 1 : 0),
+        fs = [...e.dataTransfer.files];
+      if (fs.length) work(() => insertFiles(fs, at), "插入頁面");
+      else if (dragged) shiftPages(dragged, at);
+    };
+    b.onkeydown = (e) => {
+      if (e.target !== b) return;
+      const act = {
+        Enter: () => go(i),
+        " ": () => choosePage(i, e),
+        Delete: () => dropPages(target(i)),
+        ArrowUp: () => (e.altKey ? i && shiftPages([i], i - 1) : go(i - 1)),
+        ArrowDown: () => (e.altKey ? shiftPages([i], i + 2) : go(i + 1)),
+      }[e.key];
+      if (!act) return;
+      e.preventDefault();
+      e.stopPropagation();
+      act();
+      rail.children[pos]?.focus();
+    };
+  }
+  // 縮圖底圖快取；註記另外疊上，修改後立即更新
+  const thumbBase = new WeakMap();
+  async function thumbDraw(btn, p, token) {
+    const s = await rdSize(p);
+    if (token !== sideSeq || !btn.isConnected) return;
+    const k = Math.min(105 / s.w, 130 / s.h),
+      d = k * Math.min(2, devicePixelRatio || 1),
+      owner = p.doc || doc,
+      key = [p.i, p.r, p.crop, d].join("|");
+    if (!thumbBase.has(owner)) thumbBase.set(owner, new Map());
+    const all = thumbBase.get(owner);
+    let base3 = all.get(key);
+    if (!base3) {
+      base3 = mk(s.w * d, s.h * d);
+      await s.pg.render({
+        canvasContext: base3.getContext("2d"),
+        viewport: s.v,
+        transform: [d, 0, 0, d, -s.dx * d, -s.dy * d],
+      }).promise;
+      all.set(key, base3);
+    }
+    if (token !== sideSeq || pages[+btn.dataset.page] !== p) return;
+    const c = mk(base3.width, base3.height),
+      g = c.getContext("2d");
+    g.drawImage(base3, 0, 0);
+    if (p.marks.length) {
+      const o = mk(c.width, c.height);
+      draw(o, p.marks, s.w, s.h, p.r, {
+        dx: s.dx,
+        dy: s.dy,
+        fullW: s.v.width,
+        fullH: s.v.height,
+      });
+      g.drawImage(o, 0, 0);
+    }
+    c.style.width = s.w * k + "px";
+    btn.querySelector("canvas")?.remove();
+    btn.prepend(c);
+  }
+
   let allTools = [...E("tools3").querySelectorAll(".bar button")];
   for (const b of allTools) {
     let id = b.dataset.tool || b.id,
@@ -6020,74 +7395,6 @@
     say("已定位「" + b.title + "」，按 Enter 使用。");
   };
 
-  async function nativeEdit(p, old, next) {
-    if (
-      !/^[\x20-\x7e]+$/.test(old) ||
-      !/^[\x20-\x7e]+$/.test(next) ||
-      /[()\\]/.test(old + next)
-    )
-      throw Error("原文替換僅支援簡單英數字串。繁中或特殊字型請選覆寫外觀。");
-    const lib = await import("./pdf.min.mjs"),
-      file = p.file || source;
-    const original = await PDF.load(await file.arrayBuffer()),
-      out = await PDF.create(),
-      [pg] = await out.copyPages(original, [p.i - 1]);
-    out.addPage(pg);
-    const ctx = out.context,
-      stream = pg.node.Contents(),
-      parts =
-        stream instanceof PDFLib.PDFArray
-          ? stream.asArray().map((o) => ctx.lookup(o))
-          : [stream];
-    let found = 0,
-      refs = [];
-    const hex = (s) =>
-      Array.from(s, (ch) =>
-        ch.charCodeAt(0).toString(16).padStart(2, "0"),
-      ).join("");
-    for (const part of parts) {
-      let bytes = PDFLib.decodePDFRawStream(part).decode(),
-        s = "";
-      for (let i = 0; i < bytes.length; i += 12000)
-        s += String.fromCharCode(...bytes.subarray(i, i + 12000));
-      if (/\bBI\s/.test(s)) throw Error("頁面含行內圖像，請改用覆寫外觀。");
-      s = s.replace(
-        /\(([^()\\]*)\)(?=\s*(?:Tj|\]\s*TJ))|<([\da-fA-F]+)>(?=\s*(?:Tj|\]\s*TJ))/g,
-        (match, literal, h) => {
-          if (literal !== old && h?.toLowerCase() !== hex(old)) return match;
-          found++;
-          return "<" + hex(next) + ">";
-        },
-      );
-      refs.push(
-        ctx.register(
-          ctx.flateStream(Uint8Array.from(s, (t) => t.charCodeAt(0))),
-        ),
-      );
-    }
-    if (found !== 1) throw Error("無法唯一定位字串。請改用覆寫外觀。");
-    pg.node.set(PDFLib.PDFName.of("Contents"), ctx.obj(refs));
-    let f = new File([await out.save()], "edited.pdf", {
-        type: "application/pdf",
-      }),
-      d = await lib.getDocument({
-        data: await f.arrayBuffer(),
-        isEvalSupported: false,
-      }).promise;
-    const textOf = async (pg) =>
-      (await pg.getTextContent()).items.map((i) => i.str).join("");
-    let expected = (await textOf(await (p.doc || doc).getPage(p.i))).replace(
-      old,
-      next,
-    );
-    if ((await textOf(await d.getPage(1))) !== expected) {
-      d.destroy();
-      throw Error("字型或編碼不相容，未套用變更。");
-    }
-    extras.push(d);
-    change({ ...p, file: f, doc: d, i: 1 });
-    show();
-  }
   on("geometry", () => {
     popup(
       "尺規工具",
@@ -6328,8 +7635,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 4.0 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 5.0 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)

@@ -1,4 +1,4 @@
-# PDF 編輯小幫手 4.0
+# PDF 編輯小幫手 5.0
 
 [開啟文件工作室](https://power19881210.github.io/pdf-tools/)
 
@@ -29,6 +29,13 @@ Windows 安裝檔為 PDFHelperSetup.msi，內容與網頁版相同，改版時�
 - index.html 包括介面、樣式、pdf-lib、壓縮器。studio.js 包括閱讀器、文件狀態、畫記與匯出。tools.js 處理獨立轉檔頁。
 - sw.js 使用此工具專屬快取，修改靜態資源後請變更快取版本，維持清單與 app.webmanifest 一致。
 - 相依套件有 pdf-lib 1.17.1、PDF.js 4.10.38、Tesseract.js 6.0.1、core 6.0.0、chi_tra 與 eng 4.0.0_best_int、JSZip 3.10.1、docx-preview 0.3.6、html2canvas 1.4.1、PptxGenJS 3.12.0 及 SheetJS 0.18.5（僅輸出）。請保留 licenses 與原有授權聲明。
+
+## 5.0 新功能
+
+- **編輯內容**：findBlocks() 由 PDF.js 運算子清單整理出文字段落與圖片，點選後由 strip() 用 pdf-lib 從頁面內容流移除該段文字或圖片，再換成可編輯物件。該頁會成為獨立的單頁檔案。直排、傾斜文字與滿版掃描圖不提供。
+- **頁面上打字**：typer 文字框與畫布使用相同字型、行高與換行規則，輸入時就是完成後的樣子。
+- **圖片**：可拖放、貼上、更換，並用邊框控制點調整寬高。
+- **縮圖**：直接旋轉、複製、插入、刪除，可多選後拖曳排序，並顯示註記內容。
 
 ## 4.0 新功能
 
