@@ -1,4 +1,4 @@
-const id = "yuhung-pdf-3.1.0",
+const id = "pdf-helper-3.1.1",
   files = [
     "./",
     "./index.html",
@@ -34,7 +34,7 @@ self.onactivate = (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("yuhung-pdf-") && k !== id)
+            .filter((k) => /^(yuhung-pdf|pdf-helper)-/.test(k) && k !== id)
             .map((k) => caches.delete(k)),
         ),
       )

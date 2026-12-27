@@ -99,7 +99,7 @@
   E("backEdit").onclick = () => toggle(true);
   toggle(true);
   E("openBtn").onclick = E("startEdit").onclick = () => file.click();
-  // 手機檔案選擇器會把不認得的 .yhpdf 變成灰色，因此不限制類型
+  // 手機檔案選擇器會把不認得的 .pdfproj 變成灰色，因此不限制類型
   if (/Android|iPhone|iPad/.test(navigator.userAgent)) file.accept = "";
   file.onchange = async () => {
     let fs = [...file.files];
@@ -195,7 +195,7 @@
     };
   }
 
-  // 專案檔 .yhpdf：ZIP 內含 project.json、用到的原始 PDF、插入圖片與題庫圖片
+  // 專案檔 .pdfproj：ZIP 內含 project.json、用到的原始 PDF、插入圖片與題庫圖片
   const PROJECT = 1,
     notice = (s) => Object.assign(Error(s), { notice: s });
   async function isProject(f) {
@@ -220,7 +220,7 @@
       index = (list, x) =>
         list.includes(x) ? list.indexOf(x) : list.push(x) - 1;
     const data = {
-      app: "yuhung-pdf",
+      app: "pdf-helper",
       version: PROJECT,
       name: source.name,
       pos,
@@ -255,7 +255,7 @@
     zip.file("project.json", JSON.stringify(data));
     return until(
       zip.generateAsync(
-        { type: "blob", mimeType: "application/x-yhpdf" },
+        { type: "blob", mimeType: "application/x-pdfproj" },
         (m) =>
           progress(m.percent, 100, "寫入專案檔 " + Math.round(m.percent) + "%"),
       ),
@@ -268,10 +268,10 @@
       data = JSON.parse(await zip.file("project.json").async("string"));
     } catch (e) {
       if (e === STOP) throw e;
-      throw notice("這不是育宏 PDF 專案檔，或檔案已損壞。");
+      throw notice("這不是 PDF 編輯小幫手的專案檔，或檔案已損壞。");
     }
-    if (data?.app !== "yuhung-pdf")
-      throw notice("這不是育宏 PDF 專案檔，或檔案已損壞。");
+    if (!["pdf-helper", "yuhung-pdf"].includes(data?.app))
+      throw notice("這不是 PDF 編輯小幫手的專案檔，或檔案已損壞。");
     if (!(data.version <= PROJECT))
       throw notice("這個專案檔來自較新的版本，請先更新程式再開啟。");
     const files = [],
@@ -352,7 +352,7 @@
       work(async () => {
         const kept = bank.slice(),
           blob = await writeProject();
-        download(blob, base() + ".yhpdf");
+        download(blob, base() + ".pdfproj");
         bank.saved = kept;
         dirty = false;
         drawTabs();
@@ -360,15 +360,15 @@
       }, "儲存專案檔");
     let seen;
     try {
-      seen = localStorage.getItem("yh-project");
+      seen = localStorage.getItem("pdf-project");
     } catch {}
     if (seen) return go();
     popup(
       "存成專案檔",
-      "<p>專案檔（.yhpdf）會保留註記、裁剪、頁序和題庫，下次可以繼續修改。要列印或交給別人，請用「另存 PDF」。</p><p><b>專案檔包含完整的原始 PDF</b>，被裁掉或遮住的內容也在裡面。文件有學生個資時，請勿把專案檔傳給別人。</p><small>復原紀錄不會保存。這段說明只出現一次。</small>",
+      "<p>專案檔（.pdfproj）會保留註記、裁剪、頁序和題庫，下次可以繼續修改。要列印或交給別人，請用「另存 PDF」。</p><p><b>專案檔包含完整的原始 PDF</b>，被裁掉或遮住的內容也在裡面。文件有學生個資時，請勿把專案檔傳給別人。</p><small>復原紀錄不會保存。這段說明只出現一次。</small>",
       () => {
         try {
-          localStorage.setItem("yh-project", "1");
+          localStorage.setItem("pdf-project", "1");
         } catch {}
         setTimeout(go);
       },
@@ -3210,7 +3210,7 @@
       installer = null;
     } else
       popup(
-        "安裝育宏 PDF 3.1",
+        "安裝 PDF 編輯小幫手",
         "<p>電腦請用 Chrome 或 Edge 開啟網頁，在網址列或瀏覽器選單中選擇安裝應用程式。手機可選「加到主畫面」。</p><small>首次使用請保持連線，完成檔案快取後即可離線使用。安裝選項依瀏覽器而異。</small>",
       );
   });
@@ -4139,7 +4139,7 @@
     controls();
   }
   try {
-    let saved = JSON.parse(localStorage.getItem("yh-brush") || "{}");
+    let saved = JSON.parse(localStorage.getItem("pdf-brush") || "{}");
     for (let k of Object.keys(settings))
       if (
         saved[k] &&
@@ -4156,7 +4156,7 @@
         settings[mode][0] = color.value;
         settings[mode][2] = +weight.value;
         localStorage.setItem(
-          "yh-brush",
+          "pdf-brush",
           JSON.stringify(
             Object.fromEntries(
               Object.entries(settings).map(([k, v]) => [k, [v[0], v[2]]]),
@@ -4170,7 +4170,7 @@
 
   on("deskhelp", () =>
     popup(
-      "育宏 PDF 3.1 操作說明",
+      "PDF 編輯小幫手 3.1 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存專案檔」，會保留註記、裁剪、頁序和題庫，下次從「開啟」繼續。專案檔包含完整的原始 PDF，有學生個資時請勿外傳。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存專案檔。文件與題庫不會自動保存。</small>",
     ),
   );
