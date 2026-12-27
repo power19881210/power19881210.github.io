@@ -3500,15 +3500,22 @@
     e.preventDefault();
     installer = e;
   });
-  on("install3", async () => {
-    if (installer) {
-      await installer.prompt();
-      installer = null;
-    } else
-      popup(
-        "安裝 PDF 編輯小幫手",
-        "<p>電腦請用 Chrome 或 Edge 開啟網頁，在網址列或瀏覽器選單中選擇安裝應用程式。手機可選「加到主畫面」。</p><small>首次使用請保持連線，完成檔案快取後即可離線使用。安裝選項依瀏覽器而異。</small>",
-      );
+  on("install3", () => {
+    const phone = /Android|iPhone|iPad/.test(navigator.userAgent);
+    popup(
+      "安裝 PDF 編輯小幫手",
+      (phone
+        ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.4.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔（約 8 MB）</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
+      installer
+        ? async () => {
+            await installer.prompt();
+            installer = null;
+          }
+        : null,
+      "用瀏覽器安裝",
+    );
   });
   if ("serviceWorker" in navigator)
     navigator.serviceWorker
