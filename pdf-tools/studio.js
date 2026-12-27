@@ -1476,7 +1476,7 @@
     rail.children[pos]?.scrollIntoView({ block: "nearest" });
   }
   function blankSize() {
-    return '<select id="size3"><option value="595,842">A4 直式</option><option value="842,595">A4 橫式</option><option value="960,540">16:9 白板</option><option value="729,1032">B4（JIS）</option><option value="842,1191">A3</option></select>';
+    return '<select id="size3"><option value="595,842">A4 直式</option><option value="842,595">A4 橫式</option><option value="960,540">16:9 白板</option><option value="729,1032">B4 直式</option><option value="1032,729">B4 橫式</option><option value="842,1191">A3 直式</option><option value="1191,842">A3 橫式</option></select>';
   }
   async function emptyFile(size, count = 1) {
     let out = await PDF.create();
@@ -3893,7 +3893,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.0.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.1.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -4424,6 +4424,7 @@
               ["去白邊…", at("trim")],
               ["調整成 A4…", at("size31")],
               ["切成兩頁…", at("half")],
+              ["兩頁拼一頁…", at("join2")],
             ],
           ],
           [
@@ -4471,6 +4472,7 @@
   });
   on("cancel3", cancelPicked);
   on("half3", () => E("half").click());
+  on("joinPicked", () => E("join2").click());
   on("turnPicked", () => E("turn3").click());
   on("delete3", () => {
     if (picked.size >= pages.length) return say("至少需保留一頁。");
@@ -4591,6 +4593,7 @@
     batch: "M3 6h15v15M6 2v16h16M10 2v12h12",
     trim: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M7 7h10v10H7Z",
     half: "M2 5h20v14H2ZM12 2v4m0 3v6m0 3v4",
+    join2: "M2 5h20v14H2ZM12 5v14M9 12H5m2-2-2 2 2 2M15 12h4m-2-2 2 2-2 2",
     insert3: "M5 3h9l5 5v13H5ZM14 3v5h5M12 11v7M8.5 14.5h7",
     turn3: "M5 9a8 8 0 0 1 14-1M19 3v5h-5M19 15a8 8 0 0 1-14 1M5 21v-5h5",
     replace3: "M3 7h17l-4-4m4 14H3l4 4",
@@ -7926,6 +7929,249 @@
     ].map(([id, name]) => ["", name, paths[id], () => E(id).click()]),
   );
 
+  // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
+  // sizes：兩頁的寬高（毫米），空位為 null
+  function joinPlan(o, sizes) {
+    const has = sizes.filter(Boolean),
+      m = o.margin,
+      gap = o.gap;
+    let W, H;
+    if (o.paper === "same") {
+      const w = Math.max(...has.map((s) => s[0])),
+        h = Math.max(...has.map((s) => s[1]));
+      W = (o.side ? w * 2 + gap : w) + m * 2;
+      H = (o.side ? h : h * 2 + gap) + m * 2;
+    } else {
+      const [a, b] = PAPERS[o.paper];
+      [W, H] = o.side ? [b, a] : [a, b];
+    }
+    const cw = o.side ? (W - m * 2 - gap) / 2 : W - m * 2,
+      ch = o.side ? H - m * 2 : (H - m * 2 - gap) / 2,
+      cells = sizes.map((s, n) => {
+        if (!s) return null;
+        const at = o.swap && o.side ? 1 - n : n,
+          k = Math.min(cw / s[0], ch / s[1], o.grow ? 9 : 1),
+          w = s[0] * k,
+          h = s[1] * k;
+        return {
+          k,
+          w,
+          h,
+          x: m + (o.side ? at * (cw + gap) : 0) + (cw - w) / 2,
+          y: m + (o.side ? 0 : at * (ch + gap)) + (ch - h) / 2,
+        };
+      });
+    return { W, H, cells };
+  }
+  const joinSize = async (p) => {
+    const a = orientedSize(p);
+    if (a) return a;
+    const s = await rdSize(p);
+    return [s.w * mm, s.h * mm];
+  };
+  on("join2", async () => {
+    if (!cur().view) return;
+    let chosen,
+      at = 0,
+      turn = 0,
+      timer;
+    popup(
+      "兩頁拼一頁",
+      "<div class=withSide>" +
+        sideHtml +
+        '<div id=joinSet><div id=joinWrap><canvas id=joinPic></canvas><div id=joinNav><button id=joinPrev aria-label=上一張>‹</button><span id=joinNo role=status></span><button id=joinNext aria-label=下一張>›</button></div></div><div class=seg3 id=joinPaper><button data-v=A4>A4</button><button data-v=B4>B4</button><button data-v=A3>A3</button><button data-v=same>原寸<small>紙張自動加大</small></button></div><div class=cols3><label>排法<select id=joinDir><option value=x>左右並排（橫式紙）</option><option value=y>上下排列（直式紙）</option></select></label><label>內容<select id=joinWhat><option value=next>前後兩頁拼一張</option><option value=twin>同一頁放兩份</option></select></label><label>四周白邊（毫米）<input id=joinM type=number min=0 max=40 value=0></label><label>中間間隔（毫米）<input id=joinGap type=number min=0 max=60 value=0></label></div><label class=line3 id=joinSwapBox><input id=joinSwap type=checkbox> <span>第一頁放右邊（直書、由右往左讀）</span></label><label class=line3><input id=joinGrow type=checkbox checked> <span>頁面較小時放大到填滿</span></label><label class=line3><input id=joinLine type=checkbox> <span>中間畫裁切虛線</span></label><label>完成後<select id=joinOut><option value=save>下載 PDF</option><option value=tab>在新分頁開啟，繼續編輯</option></select></label></div></div>',
+      async () => {
+        const o = read(),
+          list = [...chosen()].sort((a, b) => a - b),
+          bytes = await joinMake(o, list),
+          name = base() + "_兩頁拼一頁" + (o.paper === "same" ? "" : "_" + o.paper) + ".pdf";
+        if (E("joinOut").value === "save") download(bytes, name);
+        else await open(new File([bytes], name, { type: "application/pdf" }));
+      },
+      "拼頁",
+    );
+    const set = E("joinSet"),
+      pics = new Map(),
+      num = (id, max) => Math.max(0, Math.min(max, +E(id).value || 0)),
+      read = () => ({
+        paper: E("joinPaper").querySelector("[aria-pressed=true]").dataset.v,
+        side: E("joinDir").value === "x",
+        twin: E("joinWhat").value === "twin",
+        margin: num("joinM", 40),
+        gap: num("joinGap", 60),
+        swap: E("joinSwap").checked,
+        grow: E("joinGrow").checked,
+        line: E("joinLine").checked,
+      });
+    async function preview() {
+      const t = ++turn,
+        o = read();
+      let list;
+      E("joinSwapBox").hidden = !o.side || o.twin;
+      try {
+        list = [...chosen()].sort((a, b) => a - b);
+      } catch (e) {
+        E("joinNo").textContent = e.message;
+        return;
+      }
+      const sheets = joinSheets(o, list);
+      at = limit(at, 0, sheets.length - 1);
+      E("joinPrev").disabled = !at;
+      E("joinNext").disabled = at === sheets.length - 1;
+      const pair = sheets[at],
+        sizes = [];
+      for (const i of pair) {
+        sizes.push(i === undefined ? null : await joinSize(pages[i]));
+        if (i !== undefined && !pics.has(i)) {
+          if (pics.size > 24) pics.clear();
+          const c = await tilePicture(pages[i], 760);
+          if (t !== turn || !set.isConnected) return;
+          pics.set(i, c);
+        }
+      }
+      if (t !== turn || !set.isConnected) return;
+      const L = joinPlan(o, sizes),
+        c = E("joinPic"),
+        k = Math.min(960 / L.W, 640 / L.H),
+        g = c.getContext("2d");
+      c.width = Math.round(L.W * k);
+      c.height = Math.round(L.H * k);
+      g.scale(k, k);
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, L.W, L.H);
+      L.cells.forEach((q, n) => q && g.drawImage(pics.get(pair[n]), q.x, q.y, q.w, q.h));
+      g.lineWidth = 1.5 / k;
+      g.strokeStyle = o.line ? "#555" : "#b9c6cc";
+      g.setLineDash([7 / k, 5 / k]);
+      g.beginPath();
+      if (o.side) {
+        g.moveTo(L.W / 2, 0);
+        g.lineTo(L.W / 2, L.H);
+      } else {
+        g.moveTo(0, L.H / 2);
+        g.lineTo(L.W, L.H / 2);
+      }
+      g.stroke();
+      const zoom = [...new Set(L.cells.filter(Boolean).map((q) => Math.round(q.k * 100)))];
+      E("joinNo").textContent =
+        "第 " + (at + 1) + " / " + sheets.length + " 張 · " +
+        (o.paper === "same" ? Math.round(L.W) + " × " + Math.round(L.H) + " mm" : o.paper + (o.side ? " 橫式" : " 直式")) +
+        " · 每頁縮放 " + zoom.join("、") + "%";
+    }
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () =>
+          preview().catch(() => {
+            if (set.isConnected) E("joinNo").textContent = "無法產生這頁的預覽。";
+          }),
+        120,
+      );
+    };
+    chosen = sidePick((n) => {
+      // 點縮圖時跳到該頁所在的那一張
+      try {
+        const o = read(),
+          k = joinSheets(o, [...chosen()].sort((a, b) => a - b)).findIndex((s) => s.includes(n));
+        if (k >= 0) at = k;
+      } catch {}
+      later();
+    });
+    if (picked.size < 2)
+      E("pickQuick").querySelector("[data-q=all]").click();
+    segment("joinPaper", later);
+    // 橫式頁面多半適合上下排，直式適合左右排；A4 拼 B4、較小的頁面拼 A4
+    const [w, h] = await joinSize(pages[firstPick()]);
+    if (!set.isConnected) return;
+    E("joinDir").value = w > h ? "y" : "x";
+    const first = Math.max(w, h) < 215 ? "A4" : "B4";
+    for (const b of E("joinPaper").children)
+      b.setAttribute("aria-pressed", b.dataset.v === first);
+    set.addEventListener("input", later);
+    E("pickSide").addEventListener("click", () => setTimeout(later, 60));
+    E("pickSide").addEventListener("input", later);
+    E("joinPrev").onclick = () => (at--, later());
+    E("joinNext").onclick = () => (at++, later());
+    later();
+  });
+  const joinSheets = (o, list) => {
+    if (o.twin) return list.map((i) => [i, i]);
+    const out = [];
+    for (let i = 0; i < list.length; i += 2) out.push([list[i], list[i + 1]]);
+    return out;
+  };
+  async function joinMake(o, list) {
+    const { degrees, rgb } = PDFLib,
+      out = await PDF.create(),
+      mm3 = 72 / 25.4,
+      bytes = await make(list.map((i) => pages[i])),
+      src = await PDF.load(bytes),
+      items = new Map(),
+      plain = src.getPages().filter((p) => !p.node.Annots()?.size() && p.node.Contents()),
+      boxes = plain.map((p) => p.getCropBox()),
+      made = plain.length
+        ? await out.embedPages(
+            plain,
+            boxes.map((b) => ({ left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height })),
+          )
+        : [];
+    for (const [n, i] of list.entries()) {
+      await step(n, list.length, "拼第 " + (n + 1) + " / " + list.length + " 頁");
+      const p = src.getPage(n),
+        turn = ((p.getRotation().angle % 360) + 360) % 360,
+        box = p.getCropBox(),
+        side = turn % 180 !== 0,
+        size = [(side ? box.height : box.width) / mm3, (side ? box.width : box.height) / mm3],
+        k = plain.indexOf(p);
+      let flat = null;
+      // 有表單欄位等互動元件的頁面，改用高解析度圖片
+      if (k < 0 && p.node.Contents()) {
+        const one = await PDF.create();
+        one.addPage((await one.copyPages(src, [n]))[0]);
+        const c = await tilePicture(
+          null,
+          Math.min(5000, (Math.max(...size) / 25.4) * 250),
+          new File([await one.save()], "t.pdf", { type: "application/pdf" }),
+        );
+        flat = await out.embedJpg(c.toDataURL("image/jpeg", 0.93));
+        c.width = 0;
+      }
+      items.set(i, { turn, box, side, size, item: made[k], flat });
+    }
+    for (const pair of joinSheets(o, list)) {
+      const q = pair.map((i) => items.get(i)),
+        L = joinPlan(o, q.map((x) => x?.size || null)),
+        pg = out.addPage([L.W * mm3, L.H * mm3]);
+      L.cells.forEach((c, n) => {
+        if (!c) return;
+        const { turn, box, side, item, flat } = q[n],
+          x = c.x * mm3,
+          w = c.w * mm3,
+          h = c.h * mm3,
+          y = (L.H - c.y) * mm3 - h;
+        if (flat) pg.drawImage(flat, { x, y, width: w, height: h });
+        else if (item)
+          pg.drawPage(item, {
+            x: x + ([180, 270].includes(turn) ? w : 0),
+            y: y + ([90, 180].includes(turn) ? h : 0),
+            xScale: (side ? h : w) / box.width,
+            yScale: (side ? w : h) / box.height,
+            rotate: degrees(-turn),
+          });
+      });
+      if (o.line)
+        pg.drawLine({
+          start: o.side ? { x: (L.W * mm3) / 2, y: 0 } : { x: 0, y: (L.H * mm3) / 2 },
+          end: o.side ? { x: (L.W * mm3) / 2, y: L.H * mm3 } : { x: L.W * mm3, y: (L.H * mm3) / 2 },
+          thickness: 0.6,
+          dashArray: [5, 4],
+          color: rgb(0.45, 0.45, 0.45),
+        });
+    }
+    await step(1, 1, "寫入 PDF…");
+    return out.save();
+  }
+
   // ----- 分割列印：把頁面放大，拆成多張紙拼成海報 -----
   const PAPERS = {
       A4: [210, 297],
@@ -8571,6 +8817,7 @@
         viaBtn("另存 PDF", "saveEdit", "Ctrl+S", true),
         ["存可編輯版", saveProject, "Ctrl+Shift+S"],
         viaBtn("列印中心…", "print3", "Ctrl+P"),
+        viaBtn("兩頁拼一頁（A4、B4、A3）…", "join2"),
         viaBtn("分割列印（拼海報）…", "tile3"),
         viaBtn("擷取頁面成新檔…", "extract", "", true),
         viaBtn("拆分成多份…", "split"),
@@ -8632,6 +8879,7 @@
         viaBtn("移動到…", "move3"),
         viaBtn("用其他檔案替換…", "replace3"),
         viaBtn("切成兩頁…", "half"),
+        viaBtn("兩頁拼一頁（A4、B4、A3）…", "join2"),
         viaBtn("奇偶頁分離", "odd"),
         viaBtn("擷取頁面…", "extract", "", true),
         viaBtn("刪除本頁", "cut"),
@@ -9235,8 +9483,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.0 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線或掃描的表格請核對。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 2.1 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4 或 A3，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線或掃描的表格請核對。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)

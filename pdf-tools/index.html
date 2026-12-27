@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><span class="brand">PDF 編輯小幫手　<b>2.0</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><span class="brand">PDF 編輯小幫手　<b>2.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -84,7 +84,7 @@
 <div id="tools3"><div id="opt3"><div id="dots"></div><input type=color id=shade value="#c82d34" aria-label="自訂顏色" title="自訂顏色"><select id=weight aria-label="粗細或字級"></select></div>
 <div class="bar" id="art"><button data-tool="read">閱讀</button><button data-tool="pick">選文字</button><button data-tool="edit">編輯內容</button><button data-tool="select">選取</button><button data-tool="text">文字</button><button data-tool="box">文字方塊</button><button data-tool="note">便利貼</button><button data-tool="pen">畫筆</button><button data-tool="light">螢光筆</button><button id="shapeBtn">圖形 ▾</button><button id="measureBtn">測量 ▾</button><button data-tool="erase">整筆擦</button><button data-tool="rub">局部擦</button><button id="insert">插入圖片</button><button id="sign">簽名</button><button data-tool="form">填表單</button></div>
 <div class="bar" id="draw" hidden><button data-tool="read">閱讀</button><button data-tool="select">選取</button><button data-tool="pen" class="group3">畫筆</button><button data-tool="light">螢光筆</button><button data-tool="brush">毛筆</button><button data-tool="chalk">粉筆</button><button data-tool="neon">霓虹筆</button><button data-tool="fade">消失筆</button><button id="shapeBtn2">圖形 ▾</button><button data-tool="num">編號</button><button id="sealBtn">印章 ▾</button><button data-tool="erase" class="group3">整筆擦</button><button data-tool="rub">局部擦</button><button id="wipeInk">清除筆跡</button><button id="rulerBtn">尺規 ▾</button><button id="geometry" hidden>尺規</button><button id="gridBtn">底紋 ▾</button><button id="boardBtn">白板 ▾</button><button id="white2" hidden>白板</button><button id="black2" hidden>黑板</button><button id="grab" hidden>擷取螢幕</button><button id="project2" hidden>投影</button><button id="palette">筆盒</button></div>
-<div class="bar" id="organize" hidden><button id="insert3">插入頁面</button><button id="copy3">複製頁</button><button id="replace3">替換頁</button><button id="move3">移動到</button><button id="turn3">旋轉</button><button data-tool="crop">裁剪</button><button id="batch">批次裁剪</button><button id="trim">去白邊</button><button id="size31">A4 尺寸</button><button id="half">切成兩頁</button><button id="cut">刪除此頁</button><button id="split">拆分</button><button id="extract">擷取頁面</button><button id="odd">奇偶頁分離</button></div>
+<div class="bar" id="organize" hidden><button id="insert3">插入頁面</button><button id="copy3">複製頁</button><button id="replace3">替換頁</button><button id="move3">移動到</button><button id="turn3">旋轉</button><button data-tool="crop">裁剪</button><button id="batch">批次裁剪</button><button id="trim">去白邊</button><button id="size31">A4 尺寸</button><button id="half">切成兩頁</button><button id="join2">兩頁拼一頁</button><button id="cut">刪除此頁</button><button id="split">拆分</button><button id="extract">擷取頁面</button><button id="odd">奇偶頁分離</button></div>
 <div class="bar" id="classroom" hidden><button id="project">全螢幕投影</button><button data-tool="snip">框選題目</button><button id="autoQ">題號切割</button><button id="bank">題庫與組卷</button><button data-tool="mask">答案遮罩</button><button id="reveal">揭曉一題</button><button id="resetMask">重遮</button><button data-tool="laser">雷射筆</button><button data-tool="fade">消失筆</button><button data-tool="spot">聚光燈</button><button data-tool="magnify">放大鏡</button><button id="measureBtn2">測量 ▾</button><button id="curtain">遮幕</button><button id="freeze">暫停</button><button id="white">白板</button><button id="timer3">倒數</button><button id="random3">抽號</button><button id="penBox">筆盒</button><button id="pair3">雙頁</button><span id="clock"></span></div>
 <div class="bar" id="publish" hidden><button id="project3">存可編輯版</button><button id="ocr3">OCR 辨識</button><button id="print3">列印中心</button><button id="tile3">分割列印</button><button id="stamp">浮水印／頁碼</button><button id="waterPic">圖片浮印</button><button id="pngs">PNG 圖片</button><button id="jpg">JPG 圖片</button><button id="ppt">PowerPoint</button><button id="excel">Excel</button><button id="md">Markdown</button><button data-tool="black">框選塗銷</button><button id="flatten">點陣化另存</button></div>
 </div></div>
@@ -184,7 +184,7 @@
 }
 @media(max-height:500px){#desk #foot{display:none}#desk #tools3 .bar button svg{display:none}#desk #tools3 .bar{min-height:36px}#desk #tools3 .bar button{padding:3px}#desk #docs button{padding:1px 6px}#desk>.strip:first-child{padding:2px 8px}}
 </style><div id="docs" hidden></div>
-<div class="bar" id="selected3" hidden><b id="pickedLabel"></b><button id="all3">全選</button><button id="turnPicked">旋轉</button><button id="half3">切成兩頁</button><button id="take3">擷取所選</button><button id="delete3">刪除所選</button><button id="cancel3">取消</button></div>
+<div class="bar" id="selected3" hidden><b id="pickedLabel"></b><button id="all3">全選</button><button id="turnPicked">旋轉</button><button id="half3">切成兩頁</button><button id="joinPicked">兩頁拼一頁</button><button id="take3">擷取所選</button><button id="delete3">刪除所選</button><button id="cancel3">取消</button></div>
 <style>
 #desk #cropLab{width:min(1020px,97vw);padding:0;max-height:96dvh;background:#fff;overflow:auto}
 #cropLab .labHead,#cropLab .labFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;padding:10px 18px;position:sticky;z-index:1}
@@ -369,6 +369,14 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #turnPage canvas{display:block;width:100%;height:100%}
 #desk #turnNo{display:block;text-align:center;margin:6px 0 12px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){#turnPage{transition:none}}
+/* 兩頁拼一頁 */
+#desk #joinWrap{padding:12px;border-radius:9px;background:#e7ecf3;margin-bottom:12px;text-align:center}
+#desk #joinPic{display:block;max-width:100%;max-height:34vh;margin:0 auto;background:#fff;box-shadow:0 1px 8px #14233930}
+#desk #joinNav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+#desk #joinNav button{min-width:40px;padding:4px 10px;margin:0;font-size:20px;line-height:1.2}
+#desk #joinNo{font-size:14px;font-weight:600;color:var(--ink)}
+#desk #joinSet [hidden]{display:none!important}
+#desk #joinPaper{margin-bottom:12px}
 /* 切成兩頁 */
 #desk #halfNo{display:block;margin:0;color:var(--muted)}
 #desk #halfWrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:9px;background:#e7ecf3;margin-bottom:10px}
