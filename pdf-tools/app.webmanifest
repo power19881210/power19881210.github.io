@@ -24,9 +24,6 @@
       "accept": {
         "application/pdf": [
           ".pdf"
-        ],
-        "application/x-pdfproj": [
-          ".pdfproj"
         ]
       }
     }

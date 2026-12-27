@@ -99,7 +99,7 @@
   E("backEdit").onclick = () => toggle(true);
   toggle(true);
   E("openBtn").onclick = E("startEdit").onclick = () => file.click();
-  // 手機檔案選擇器會把不認得的 .pdfproj 變成灰色，因此不限制類型
+  // 手機檔案選擇器會把舊版專案檔變成灰色，因此不限制類型
   if (/Android|iPhone|iPad/.test(navigator.userAgent)) file.accept = "";
   file.onchange = async () => {
     let fs = [...file.files];
@@ -125,7 +125,7 @@
     let got;
     try {
       await step(0, 0, "讀取 " + f.name);
-      got = (await isProject(f)) ? await readProject(f) : await loadPdf(f);
+      got = (await isProject(f)) ? await readProject(f) : await loadPdf(f, true);
       serial++;
       hold();
       active = docs.length;
@@ -179,8 +179,24 @@
       throw e;
     }
   }
-  async function loadPdf(f) {
+  async function loadPdf(f, editable) {
     const d = await pdfDoc(f);
+    if (editable)
+      try {
+        const box = await until(d.getAttachments()),
+          data = Object.values(box || {}).find((x) => x.filename === DATA);
+        if (data) {
+          const got = await readProject(new Blob([data.content]));
+          d.destroy();
+          return got;
+        }
+      } catch (e) {
+        if (e === STOP) {
+          d.destroy();
+          throw e;
+        }
+        console.warn(e); // 編輯資料無法使用時，當作一般 PDF 開啟
+      }
     return {
       doc: d,
       source: f,
@@ -195,7 +211,9 @@
     };
   }
 
-  // 專案檔 .pdfproj：ZIP 內含 project.json、用到的原始 PDF、插入圖片與題庫圖片
+  // 可編輯版 PDF：一般 PDF 加上附件 DATA（ZIP，內含 project.json、用到的原始 PDF、插入圖片與題庫圖片）。
+  // 舊版 .pdfproj／.yhpdf 是同一份 ZIP，仍可開啟。
+  const DATA = "pdf-helper-edit.zip";
   const PROJECT = 1,
     notice = (s) => Object.assign(Error(s), { notice: s });
   async function isProject(f) {
@@ -257,7 +275,7 @@
       zip.generateAsync(
         { type: "blob", mimeType: "application/x-pdfproj" },
         (m) =>
-          progress(m.percent, 100, "寫入專案檔 " + Math.round(m.percent) + "%"),
+          progress(m.percent, 100, "打包編輯資料 " + Math.round(m.percent) + "%"),
       ),
     );
   }
@@ -268,12 +286,12 @@
       data = JSON.parse(await zip.file("project.json").async("string"));
     } catch (e) {
       if (e === STOP) throw e;
-      throw notice("這不是 PDF 編輯小幫手的專案檔，或檔案已損壞。");
+      throw notice("無法讀取這個檔案，請確認是 PDF 或檔案沒有損壞。");
     }
     if (!["pdf-helper", "yuhung-pdf"].includes(data?.app))
-      throw notice("這不是 PDF 編輯小幫手的專案檔，或檔案已損壞。");
+      throw notice("無法讀取這個檔案，請確認是 PDF 或檔案沒有損壞。");
     if (!(data.version <= PROJECT))
-      throw notice("這個專案檔來自較新的版本，請先更新程式再開啟。");
+      throw notice("這個檔案來自較新的版本，請先更新程式再開啟。");
     const files = [],
       loaded = [],
       images = [],
@@ -283,7 +301,7 @@
     try {
       const part = async (path) => {
         const x = zip.file(path);
-        if (!x) throw notice("專案檔內容不完整，無法開啟。");
+        if (!x) throw notice("檔案內容不完整，無法開啟。");
         return until(x.async("blob"));
       };
       for (const [i, name] of data.files.entries()) {
@@ -309,7 +327,7 @@
         Array.isArray(a) && a.length === k && a.every(Number.isFinite);
       const list = data.pages.map((p) => {
         if (!loaded[p.f] || !(p.i >= 1 && p.i <= loaded[p.f].numPages))
-          throw notice("專案檔內容不完整，無法開啟。");
+          throw notice("檔案內容不完整，無法開啟。");
         const page = {
           i: p.i,
           r: [0, 90, 180, 270].includes(p.r) ? p.r : 0,
@@ -326,7 +344,7 @@
         }
         return page;
       });
-      if (!list.length) throw notice("專案檔內容不完整，無法開啟。");
+      if (!list.length) throw notice("檔案內容不完整，無法開啟。");
       quiz.saved = quiz.slice();
       return {
         doc: loaded[0],
@@ -351,24 +369,27 @@
     const go = () =>
       work(async () => {
         const kept = bank.slice(),
-          blob = await writeProject();
-        download(blob, base() + ".pdfproj");
+          data = await (await writeProject()).arrayBuffer(),
+          out = await until(PDF.load(await make(pages)));
+        await step(0, 0, "寫入可編輯 PDF…");
+        await out.attach(data, DATA, { mimeType: "application/zip" });
+        download(await until(out.save()), base() + "_可編輯.pdf");
         bank.saved = kept;
         dirty = false;
         drawTabs();
-        say("已存成專案檔，下次用「開啟」就能繼續編輯。");
-      }, "儲存專案檔");
+        say("已存成可編輯的 PDF，下次開啟就能繼續修改。");
+      }, "儲存可編輯版");
     let seen;
     try {
-      seen = localStorage.getItem("pdf-project");
+      seen = localStorage.getItem("pdf-editable");
     } catch {}
     if (seen) return go();
     popup(
-      "存成專案檔",
-      "<p>專案檔（.pdfproj）會保留註記、裁剪、頁序和題庫，下次可以繼續修改。要列印或交給別人，請用「另存 PDF」。</p><p><b>專案檔包含完整的原始 PDF</b>，被裁掉或遮住的內容也在裡面。文件有學生個資時，請勿把專案檔傳給別人。</p><small>復原紀錄不會保存。這段說明只出現一次。</small>",
+      "存可編輯版",
+      "<p>存成一般的 PDF，任何軟體都能打開。用本工具再開啟時，註記、裁剪、頁序和題庫都能繼續修改。</p><p><b>檔案內含完整的原始 PDF</b>，被裁掉或遮住的內容也在裡面，檔案也會比較大。要交給別人，請改用「另存 PDF」。</p><small>復原紀錄不會保存。這段說明只出現一次。</small>",
       () => {
         try {
-          localStorage.setItem("pdf-project", "1");
+          localStorage.setItem("pdf-editable", "1");
         } catch {}
         setTimeout(go);
       },
@@ -3313,7 +3334,7 @@
     let t = docs[i];
     if (
       (t.dirty || unsavedBank(t.bank)) &&
-      !confirm("還有編輯或題庫沒有儲存。可先用「存專案檔」保留，下次再繼續。仍要關閉？")
+      !confirm("還有編輯或題庫沒有儲存。可先用「存可編輯版」保留，下次再繼續。仍要關閉？")
     )
       return;
     let next =
@@ -3456,8 +3477,9 @@
     }
     items.push(
       ["另存 PDF", act("saveEdit"), "Ctrl+S", false, true],
-      ["存專案檔（可再編輯）", saveProject, "Ctrl+Shift+S"],
+      ["存可編輯版", saveProject, "Ctrl+Shift+S"],
       ["列印中心", act("print3"), "Ctrl+P"],
+      ["閱讀模式", act("readMode"), "", false, true],
     );
     context(e, items);
   }
@@ -4170,8 +4192,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 3.1 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存專案檔」，會保留註記、裁剪、頁序和題庫，下次從「開啟」繼續。專案檔包含完整的原始 PDF，有學生個資時請勿外傳。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存專案檔。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 3.2 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)
@@ -4190,6 +4212,337 @@
     bc.postMessage("ready");
     window.history.replaceState(null, "", location.pathname);
   }
+  // 閱讀模式：單頁、雙頁或連續捲動，顯示內容含註記與裁剪
+  const reader = E("reader"),
+    rdView = E("rdView"),
+    rd = { mode: "one", zoom: 1, at: 0, cover: false, token: 0, seen: null };
+  try {
+    Object.assign(rd, JSON.parse(localStorage.getItem("pdf-reader") || "{}"));
+  } catch {}
+  if (!["one", "two", "all"].includes(rd.mode)) rd.mode = "one";
+  async function rdSize(p) {
+    const pg = await (p.doc || doc).getPage(p.i),
+      v = pg.getViewport({ scale: 1, rotation: (pg.rotate + p.r) % 360 }),
+      [x, y, u, t] = p.crop
+        ? v.convertToViewportRectangle(p.crop)
+        : [0, 0, v.width, v.height];
+    return {
+      pg,
+      v,
+      dx: Math.min(x, u),
+      dy: Math.min(y, t),
+      w: Math.abs(u - x),
+      h: Math.abs(t - y),
+    };
+  }
+  async function rdDraw(box, p, s, k, token) {
+    const d = Math.min(
+        k * Math.max(1, devicePixelRatio),
+        Math.sqrt(9000000 / (s.w * s.h)),
+        8000 / Math.max(s.w, s.h),
+      ),
+      c = mk(s.w * d, s.h * d);
+    await s.pg.render({
+      canvasContext: c.getContext("2d"),
+      viewport: s.v,
+      transform: [d, 0, 0, d, -s.dx * d, -s.dy * d],
+    }).promise;
+    if (token !== rd.token) return;
+    if (p.marks.length) {
+      const o = mk(c.width, c.height);
+      draw(o, p.marks, s.w, s.h, p.r, {
+        dx: s.dx,
+        dy: s.dy,
+        fullW: s.v.width,
+        fullH: s.v.height,
+      });
+      c.getContext("2d").drawImage(o, 0, 0);
+    }
+    box.replaceChildren(c);
+  }
+  function rdSpread() {
+    if (rd.mode !== "two") return [rd.at];
+    const o = rd.cover ? 1 : 0;
+    if (rd.at < o) return [0];
+    const a = rd.at - ((rd.at - o) % 2);
+    return a + 1 < pages.length ? [a, a + 1] : [a];
+  }
+  function rdBar() {
+    const list = rdSpread(),
+      last = list[list.length - 1];
+    E("rdNo").textContent =
+      list.map((i) => i + 1).join("–") + " / " + pages.length;
+    E("rdPrev").disabled = !list[0];
+    E("rdNext").disabled = last === pages.length - 1;
+    for (const [id, m] of [
+      ["rdOne", "one"],
+      ["rdTwo", "two"],
+      ["rdAll", "all"],
+    ])
+      E(id).setAttribute("aria-pressed", rd.mode === m);
+    E("rdCover").hidden = rd.mode !== "two";
+    E("rdCover").setAttribute("aria-pressed", !!rd.cover);
+    E("rdZoom").textContent = Math.round(rd.zoom * 100) + "%";
+    try {
+      localStorage.setItem(
+        "pdf-reader",
+        JSON.stringify({ mode: rd.mode, cover: !!rd.cover }),
+      );
+    } catch {}
+  }
+  async function rdShow() {
+    const token = ++rd.token,
+      all = rd.mode === "all";
+    rd.seen?.disconnect();
+    rdBar();
+    try {
+      const list = all ? pages.map((_, i) => i) : rdSpread(),
+        sizes = [];
+      for (const i of list) {
+        sizes.push(await rdSize(pages[i]));
+        if (sizes.length % 40 === 0) await rest();
+        if (token !== rd.token) return;
+      }
+      const W = rdView.clientWidth - (all ? 28 : 24),
+        H = rdView.clientHeight - 24,
+        total = sizes.reduce((a, s) => a + s.w, 0),
+        fit = all
+          ? Math.min(W, 900) / Math.max(...sizes.map((s) => s.w))
+          : Math.min(
+              (W - (list.length - 1) * 4) / total,
+              H / Math.max(...sizes.map((s) => s.h)),
+            ),
+        k = fit * rd.zoom,
+        boxes = list.map((i, n) => {
+          const b = document.createElement("div");
+          b.className = "rdPage";
+          b.dataset.page = i;
+          b.setAttribute("role", "img");
+          b.setAttribute("aria-label", "第 " + (i + 1) + " 頁");
+          b.style.width = sizes[n].w * k + "px";
+          b.style.height = sizes[n].h * k + "px";
+          return b;
+        });
+      const inner = document.createElement("div");
+      inner.className = all ? "rdFlow" : "rdSpread";
+      inner.append(...boxes);
+      if (!all) {
+        await Promise.all(
+          boxes.map((b, n) =>
+            rdDraw(b, pages[list[n]], sizes[n], k, token),
+          ),
+        );
+        if (token !== rd.token) return;
+        rdView.replaceChildren(inner);
+        rdView.scrollTop = 0;
+        return;
+      }
+      rdView.replaceChildren(inner);
+      boxes[rd.at]?.scrollIntoView({ block: "start" });
+      rd.seen = new IntersectionObserver(
+        (es) => {
+          for (const e of es) {
+            const n = +e.target.dataset.page;
+            if (!e.isIntersecting) e.target.replaceChildren();
+            else if (!e.target.firstChild)
+              rdDraw(e.target, pages[n], sizes[n], k, token).catch(() => {});
+          }
+        },
+        { root: rdView, rootMargin: "900px 0px" },
+      );
+      boxes.forEach((b) => rd.seen.observe(b));
+    } catch (e) {
+      if (token === rd.token) rdView.textContent = "無法顯示這一頁。";
+    }
+  }
+  function rdGo(i) {
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    if (rd.mode === "all") {
+      rdView
+        .querySelector('[data-page="' + i + '"]')
+        ?.scrollIntoView({ block: "start" });
+      rd.at = i;
+      return rdBar();
+    }
+    if (rdSpread().includes(i)) return;
+    rd.at = i;
+    rdShow();
+  }
+  const rdTurn = (d) => {
+    const list = rdSpread();
+    rdGo(d < 0 ? list[0] - 1 : list[list.length - 1] + 1);
+  };
+  const rdScale = (f) => {
+    const z = Math.max(0.5, Math.min(4, f ? rd.zoom * f : 1));
+    if (z === rd.zoom) return;
+    rd.zoom = z;
+    rdShow();
+  };
+  function rdOpen() {
+    if (!doc || locked) return;
+    rd.at = pos;
+    rd.zoom = 1;
+    const pick = E("rdDoc");
+    pick.replaceChildren(
+      ...docs.map((t, i) => new Option(t.source.name, i, false, i === active)),
+    );
+    pick.disabled = docs.length < 2;
+    reader.hidden = false;
+    rdView.focus();
+    rdShow();
+  }
+  function rdClose() {
+    rd.token++;
+    rd.seen?.disconnect();
+    rdView.replaceChildren();
+    reader.hidden = true;
+    if (document.fullscreenElement === reader) document.exitFullscreen();
+    go(rdSpread().includes(pos) && rd.mode !== "all" ? pos : rd.at);
+    E("readMode").focus();
+  }
+  on("readMode", rdOpen);
+  on("rdClose", rdClose);
+  on("rdPrev", () => rdTurn(-1));
+  on("rdNext", () => rdTurn(1));
+  on("rdIn", () => rdScale(1.25));
+  on("rdOut", () => rdScale(0.8));
+  on("rdZoom", () => rdScale(0));
+  on("rdCover", () => {
+    rd.cover = !rd.cover;
+    rdShow();
+  });
+  for (const [id, m] of [
+    ["rdOne", "one"],
+    ["rdTwo", "two"],
+    ["rdAll", "all"],
+  ])
+    on(id, () => {
+      rd.mode = m;
+      rd.zoom = 1;
+      rdShow();
+      rdView.focus();
+    });
+  on("rdFull", () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : reader.requestFullscreen?.().catch(() => {}),
+  );
+  E("rdDoc").onchange = (e) => {
+    switchTab(+e.target.value);
+    rd.at = pos;
+    rdShow();
+    rdView.focus();
+  };
+  rdView.onscroll = () => {
+    if (rd.mode !== "all") return;
+    const top = rdView.getBoundingClientRect().top + rdView.clientHeight / 3;
+    let lo = 0,
+      list = rdView.querySelectorAll(".rdPage"),
+      hi = list.length - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (list[m].getBoundingClientRect().bottom < top) lo = m + 1;
+      else hi = m;
+    }
+    if (list.length && lo !== rd.at) {
+      rd.at = lo;
+      rdBar();
+    }
+  };
+  const rdWide = () => rdView.scrollWidth > rdView.clientWidth + 2,
+    rdTall = () => rdView.scrollHeight > rdView.clientHeight + 2;
+  let rdWheel = 0,
+    rdTouch = null,
+    rdSwiped = 0;
+  rdView.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.timeStamp - rdWheel < 120) return;
+        rdWheel = e.timeStamp;
+        return rdScale(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+      }
+      if (rd.mode === "all" || rdTall() || Math.abs(e.deltaY) < 4) return;
+      e.preventDefault();
+      if (e.timeStamp - rdWheel < 280) return;
+      rdWheel = e.timeStamp;
+      rdTurn(e.deltaY > 0 ? 1 : -1);
+    },
+    { passive: false },
+  );
+  rdView.addEventListener(
+    "touchstart",
+    (e) => {
+      const t = e.touches[0];
+      rdTouch = e.touches.length === 1 ? [t.clientX, t.clientY] : null;
+    },
+    { passive: true },
+  );
+  rdView.addEventListener("touchend", (e) => {
+    if (!rdTouch || rd.mode === "all" || rdWide()) return;
+    const t = e.changedTouches[0],
+      x = t.clientX - rdTouch[0],
+      y = t.clientY - rdTouch[1];
+    rdTouch = null;
+    if (Math.abs(x) < 45 || Math.abs(x) < Math.abs(y) * 1.4) return;
+    rdSwiped = Date.now();
+    rdTurn(x < 0 ? 1 : -1);
+  });
+  // 點左右兩側翻頁
+  rdView.onclick = (e) => {
+    if (rd.mode === "all" || rdWide() || Date.now() - rdSwiped < 500) return;
+    const r = rdView.getBoundingClientRect(),
+      x = (e.clientX - r.left) / r.width;
+    if (x < 0.3) rdTurn(-1);
+    else if (x > 0.7) rdTurn(1);
+  };
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (reader.hidden) return;
+      e.stopImmediatePropagation();
+      if (e.target.tagName === "SELECT") return;
+      const all = rd.mode === "all",
+        mod = e.ctrlKey || e.metaKey,
+        k = e.key;
+      let act;
+      if (mod)
+        act =
+          k === "+" || k === "="
+            ? () => rdScale(1.25)
+            : k === "-"
+              ? () => rdScale(0.8)
+              : k === "0"
+                ? () => rdScale(0)
+                : "sopf".includes(k.toLowerCase())
+                  ? () => {}
+                  : null;
+      else if (k === "Escape") act = rdClose;
+      else if (k === "ArrowLeft" || (k === "PageUp" && !all))
+        act = () => rdTurn(-1);
+      else if (
+        k === "ArrowRight" ||
+        ((k === "PageDown" || k === " ") &&
+          !all &&
+          e.target.tagName !== "BUTTON")
+      )
+        act = () => rdTurn(1);
+      else if (k === "Home") act = () => rdGo(0);
+      else if (k === "End") act = () => rdGo(pages.length - 1);
+      if (!act) return;
+      e.preventDefault();
+      act();
+    },
+    true,
+  );
+  let rdTimer;
+  window.addEventListener("resize", () => {
+    if (reader.hidden) return;
+    clearTimeout(rdTimer);
+    rdTimer = setTimeout(rdShow, 180);
+  });
   E("pngs").onclick = () => {
     jpg = false;
     ask(false, true);
