@@ -1,4 +1,4 @@
-# PDF 編輯小幫手 5.0
+# PDF 編輯小幫手 5.1
 
 [開啟文件工作室](https://power19881210.github.io/pdf-tools/)
 
@@ -29,6 +29,14 @@ Windows 安裝檔為 PDFHelperSetup.msi，內容與網頁版相同，改版時�
 - index.html 包括介面、樣式、pdf-lib、壓縮器。studio.js 包括閱讀器、文件狀態、畫記與匯出。tools.js 處理獨立轉檔頁。
 - sw.js 使用此工具專屬快取，修改靜態資源後請變更快取版本，維持清單與 app.webmanifest 一致。
 - 相依套件有 pdf-lib 1.17.1、PDF.js 4.10.38、Tesseract.js 6.0.1、core 6.0.0、chi_tra 與 eng 4.0.0_best_int、JSZip 3.10.1、docx-preview 0.3.6、html2canvas 1.4.1、PptxGenJS 3.12.0 及 SheetJS 0.18.5（僅輸出）。請保留 licenses 與原有授權聲明。
+
+## 5.1 新功能
+
+- **多層選單**：☰ 功能選單與右鍵選單共用 MENUS，依頁面、物件、選取文字、原有內容與縮圖顯示對應項目；電腦往旁邊展開，手機為底部面板逐層進入，支援方向鍵。
+
+- **繪圖分頁**：毛筆、粉筆、霓虹筆、星形、五邊形、編號（num）、印章（seal）、三角板、底紋、黑板與擷取螢幕，取自螢幕畫筆小幫手的功能。
+- **分割列印**：tilePlan() 計算排版、tileMake() 輸出，規則與分割列印小幫手一致（字母為列、數字為欄）。原圖模式直接嵌入 PDF 頁面，放大不失真。
+- **OCR**：改用 PP-OCRv6 small 與 ONNX Runtime Web，取代 Tesseract。程式在 ocr/，模型權重以 float16 儲存；含亮度校正、自動轉正、直排、分欄與簡繁校正。
 
 ## 5.0 新功能
 

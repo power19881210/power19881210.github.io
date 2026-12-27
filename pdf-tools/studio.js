@@ -737,6 +737,7 @@
       settings[mode][2] = +weight.value;
     }
     mode = t;
+    if (t !== "select") props.hidden = true;
     buttons.forEach((b) =>
       b.setAttribute(
         "aria-pressed",
@@ -745,11 +746,14 @@
     );
     for (const [id, list] of [
       ["shapeBtn", SHAPES],
+      ["shapeBtn2", SHAPES],
+      ["shapeBtn3", SHAPES],
       ["measureBtn", RULERS],
       ["measureBtn2", RULERS],
     ])
       E(id).setAttribute("aria-pressed", list.some((x) => x[0] === t));
     color.hidden = weight.hidden = E("dots").hidden = !settings[t];
+    E("sealBtn").setAttribute("aria-pressed", t === "seal");
     const over = ["pick", "form"].includes(t);
     ink.style.pointerEvents = over ? "none" : "auto";
     ink.style.touchAction = t === "read" ? "auto" : "none";
@@ -766,7 +770,12 @@
         ...opts.map(
           (n) =>
             new Option(
-              n + (["text", "box", "note"].includes(t) ? " 字級" : " 粗細"),
+              n +
+                (["text", "box", "note"].includes(t)
+                  ? " 字級"
+                  : SPOTS.includes(t)
+                    ? " 大小"
+                    : " 粗細"),
               n,
             ),
         ),
@@ -809,7 +818,7 @@
       [x, y] = m.points[0];
     if (
       e.shiftKey &&
-      ["rect", "ellipse", "triangle", "poly"].includes(m.type)
+      FILLS.includes(m.type)
     ) {
       let d = Math.max(Math.abs(q[0] - x), Math.abs(q[1] - y));
       q = [x + (q[0] < x ? -d : d), y + (q[1] < y ? -d : d)];
@@ -845,6 +854,7 @@
       };
     if (specialDown(e, x, y, m)) return;
     if (mode === "mdist") m.unit = { ...unit };
+    if (SPOTS.includes(mode)) return placeSpot(m, x, y);
     if (["text", "box", "note"].includes(mode)) {
       e.preventDefault();
       const i = hit(x, y);
@@ -1278,7 +1288,7 @@
   }
   function popup(title, html, ok, label = "確定") {
     E("caption3").textContent = title;
-    panel.classList.toggle("wide3", html.includes("pickSide"));
+    panel.classList.toggle("wide3", /pickSide|tileView/.test(html));
     body.innerHTML = html;
     E("warn3").textContent = "";
     const yes = E("accept3");
@@ -2651,6 +2661,11 @@
   function bounds(m) {
     if (m.type === "text") return textBounds(m);
     if (m.im) return [m.x, m.y, m.width, m.height];
+    if (SPOTS.includes(m.type)) {
+      const k = spotR(m),
+        [a, b] = m.points[0];
+      return [a - k, b - k, k * 2, k * 2];
+    }
     let x = Infinity,
       y = x,
       X = -x,
@@ -2691,7 +2706,7 @@
   }
   function special(g, m) {
     if (m.type === "rub") g.strokeStyle = "#ffffff";
-    if (m.hidden || drawExtra(g, m)) return true;
+    if (m.hidden || drawExtra(g, m) || drawInk(g, m)) return true;
     if (m.im) {
       g.globalAlpha = m.opacity ?? 1;
       g.drawImage(m.im, m.x, m.y, m.width, m.height);
@@ -3342,14 +3357,6 @@
   on("penBox", () => (box.hidden = !box.hidden));
   on("turnBox", () => box.classList.toggle("vertical"));
   on("hideBox", () => (box.hidden = true));
-  for (const [id, hex] of [
-    ["red3", "#c92d30"],
-    ["blue3", "#155bc7"],
-  ])
-    on(id, () => {
-      tool("pen");
-      color.value = hex;
-    });
   let grip = E("grip"),
     drag;
   grip.onpointerdown = (e) => {
@@ -3632,13 +3639,12 @@
     popup(
       "列印中心",
       blankSize() +
-        "<label>版面配置<select id=layout3><option value=1>原頁縮放</option><option value=2>每張 2 頁</option><option value=4>每張 4 頁</option><option value=6>每張 6 頁</option><option value=9>每張 9 頁</option><option value=book>小冊子（橫式，短邊翻轉）</option><option value=wide>橫向分割成兩張</option><option value=poster>海報分割 2 × 2</option></select></label><label><input id=grey type=checkbox> 灰階</label><label><input id=saveInk type=checkbox> 淡化省墨</label><label><input id=border3 type=checkbox checked> 裁切框線</label><label>分割重疊（毫米）<input type=number id=overlap min=0 max=25 value=3></label><small>先產生列印版 PDF，請在 PDF 閱讀器預覽並依印表機設定列印。</small>",
+        "<label>版面配置<select id=layout3><option value=1>原頁縮放</option><option value=2>每張 2 頁</option><option value=4>每張 4 頁</option><option value=6>每張 6 頁</option><option value=9>每張 9 頁</option><option value=book>小冊子（橫式，短邊翻轉）</option></select></label><label><input id=grey type=checkbox> 灰階</label><label><input id=saveInk type=checkbox> 淡化省墨</label><label><input id=border3 type=checkbox checked> 裁切框線</label><small>要放大拼成海報，請用旁邊的「分割列印」。先產生列印版 PDF，請在 PDF 閱讀器預覽並依印表機設定列印。</small>",
       async () => {
         let mode = E("layout3").value,
           [W, H] = E("size3").value.split(",").map(Number),
           book = mode === "book",
-          poster = ["poster", "wide"].includes(mode),
-          n = book ? 2 : poster ? 1 : +mode;
+          n = book ? 2 : +mode;
         if (book && W < H) [W, H] = [H, W];
         let cols = n === 1 ? 1 : n === 9 ? 3 : n === 2 && W < H ? 1 : 2,
           rows = n / cols,
@@ -3646,8 +3652,7 @@
           ch = (H - 32) / rows;
         let out = await PDF.create(),
           order = pages.map((_, i) => i),
-          pics = [],
-          margin = Math.min(25, Math.max(0, +E("overlap").value)) * 2.835;
+          pics = [];
         if (book) {
           let N = Math.ceil(pages.length / 4) * 4;
           order = [];
@@ -3671,27 +3676,10 @@
               g.fillStyle = "#ffffff40";
               g.fillRect(0, 0, c.width, c.height);
             }
-            if (poster) {
-              let w = c.width / 2,
-                h = mode === "wide" ? c.height : c.height / 2,
-                d = Math.round((margin * Math.min(w / cw, h / ch)) / 2);
-              for (let y = 0; y < (mode === "wide" ? 1 : 2); y++)
-                for (let x = 0; x < 2; x++) {
-                  let tile = mk(w + d, h + (mode === "wide" ? 0 : d)),
-                    ctx = tile.getContext("2d");
-                  ctx.fillStyle = "white";
-                  ctx.fillRect(0, 0, tile.width, tile.height);
-                  ctx.drawImage(c, -x * (w - d), -y * (h - d));
-                  pics.push(
-                    await out.embedJpg(tile.toDataURL("image/jpeg", 0.95)),
-                  );
-                }
-            } else
               pics.push(await out.embedJpg(c.toDataURL("image/jpeg", 0.94)));
           },
-          poster ? 3 : 2,
+          2,
         );
-        if (poster) order = pics.map((_, i) => i);
         let pg;
         order.forEach((id, i) => {
           if (i % n === 0) pg = out.addPage([W, H]);
@@ -3762,97 +3750,85 @@
       ToUnicode: map,
     });
   }
-  let ocrPage = "";
-  const ocrWorker = () =>
-    until(
-      Tesseract.createWorker(["chi_tra", "eng"], 1, {
-        workerPath: new URL("worker.min.js", location.href).href,
-        corePath: new URL("tesseract-core-lstm.wasm.js", location.href).href,
-        workerBlobURL: false,
-        langPath: new URL(".", location.href).href.slice(0, -1),
-        gzip: false,
-        cacheMethod: "none",
-        logger: (m) => {
-          if (m.status === "recognizing text" && job && !job.off)
-            E("jobText").textContent =
-              ocrPage + "，辨識 " + Math.round(m.progress * 100) + "%";
-        },
-      }),
-    );
-  const ocrTidy = (t) =>
-    t.trim().replace(/([一-鿿，。、？！：；（）]) +(?=[一-鿿，。、？！：；（）])/g, "$1");
-  async function ocrText(list) {
-    const worker = await ocrWorker(),
-      out = [];
+  // 逐頁辨識；fn(辨識結果, 畫布, 頁序, 頁面尺寸)
+  async function ocrEach(list, fn) {
     try {
       await eachCanvas(
-        async (c, i) => {
-          ocrPage = "第 " + (i + 1) + " / " + list.length + " 頁";
-          out.push(ocrTidy((await until(worker.recognize(c))).data.text));
+        async (c, i, v) => {
+          const page = "第 " + (i + 1) + " / " + list.length + " 頁，";
+          await fn(
+            await until(
+              PdfOcr.read(c, (t) => {
+                if (job && !job.off) E("jobText").textContent = page + t;
+              }),
+            ),
+            c,
+            i,
+            v,
+          );
         },
-        2.25,
+        3,
         list,
       );
     } finally {
-      await worker.terminate();
+      PdfOcr.close();
     }
+  }
+  async function ocrText(list) {
+    const out = [];
+    await ocrEach(list, (r) => out.push(r.text));
     return out;
   }
   async function ocrPdf(list) {
     const out = await PDF.create(),
-      fontRef = invisibleFont(out),
-      worker = await ocrWorker();
+      fontRef = invisibleFont(out);
     let count = 0;
-    try {
-      await eachCanvas(async (c, i, v) => {
-        let page = out.addPage([v.width, v.height]);
-        page.drawImage(
-          await out.embedJpg(c.toDataURL("image/jpeg", 0.96)),
-          { width: v.width, height: v.height },
+    await ocrEach(list, async (res, c, i, v) => {
+      const page = out.addPage([v.width, v.height]),
+        k = v.width / c.width;
+      page.drawImage(await out.embedJpg(c.toDataURL("image/jpeg", 0.93)), {
+        width: v.width,
+        height: v.height,
+      });
+      page.node.setFontDictionary(PDFLib.PDFName.of("OCR"), fontRef);
+      let ops = "";
+      for (const l of res.lines) {
+        const t = l.text.replace(/[\uD800-\uDFFF]/g, "");
+        if (!t) continue;
+        const [x0, y0, x1, y1] = l.box.map((n) => n * k),
+          // 文字行進方向：一般 0、直排或頁面右轉往下、左轉往上、顛倒往左
+          turn = l.upright ? (res.turn + 90) % 360 : res.turn,
+          turned = res.turn === 90 ? 270 : res.turn === 270 ? 90 : res.turn,
+          way = l.upright ? turn : turned,
+          long = way % 180 ? y1 - y0 : x1 - x0,
+          high = Math.max(1, way % 180 ? x1 - x0 : y1 - y0),
+          [a, b, x, y] = {
+            0: [1, 0, x0, v.height - y1],
+            90: [0, -1, x0, v.height - y0],
+            270: [0, 1, x1, v.height - y1],
+            180: [-1, 0, x1, v.height - y0],
+          }[way],
+          hex = t
+            .split("")
+            .map((ch) => ch.charCodeAt(0).toString(16).padStart(4, "0"))
+            .join("");
+        ops +=
+          "BT /OCR " +
+          high.toFixed(2) +
+          " Tf 3 Tr " +
+          ((100 * long) / t.length / high).toFixed(2) +
+          " Tz " +
+          [a, b, -b, a, x.toFixed(2), y.toFixed(2)].join(" ") +
+          " Tm <" +
+          hex +
+          "> Tj ET\n";
+        count++;
+      }
+      if (ops)
+        page.node.addContentStream(
+          out.context.register(out.context.flateStream(ops)),
         );
-        let res = await until(
-            worker.recognize(c, {}, { blocks: true, text: true }),
-          ),
-          ops = "";
-        page.node.setFontDictionary(PDFLib.PDFName.of("OCR"), fontRef);
-        for (let block of res.data.blocks || [])
-          for (let para of block.paragraphs)
-            for (let line of para.lines) {
-              let t = line.text
-                .trim()
-                .replace(/([一-鿿]) +(?=[一-鿿])/g, "$1")
-                .replace(/[\uD800-\uDFFF]/g, "");
-              if (!t) continue;
-              let { x0, y0, x1, y1 } = line.bbox,
-                h = Math.max(1, ((y1 - y0) * v.height) / c.height),
-                x = (x0 * v.width) / c.width,
-                y = v.height - (y1 * v.height) / c.height;
-              let hex = t
-                .split("")
-                .map((ch) => ch.charCodeAt(0).toString(16).padStart(4, "0"))
-                .join("");
-              ops +=
-                "BT /OCR " +
-                h +
-                " Tf 3 Tr " +
-                (100 * (x1 - x0) * v.width) / c.width / t.length / h +
-                " Tz 1 0 0 1 " +
-                x +
-                " " +
-                y +
-                " Tm <" +
-                hex +
-                "> Tj ET\n";
-              count++;
-            }
-        if (ops)
-          page.node.addContentStream(
-            out.context.register(out.context.flateStream(ops)),
-          );
-      }, 2.25, list);
-    } finally {
-      await worker.terminate();
-    }
+    });
     if (!count) throw Error("沒有辨識到文字，請換用清晰的掃描檔。");
     download(await out.save(), base() + "_OCR.pdf");
   }
@@ -3864,7 +3840,7 @@
       "OCR 文字辨識",
       "<div class=withSide>" +
         sideHtml +
-        "<div><div id=ocrKind class=seg3><button data-v=text aria-pressed=true>取得文字<small>可複製、下載</small></button><button data-v=pdf aria-pressed=false>可搜尋的 PDF<small>外觀不變，可選字</small></button></div><p>辨識繁體中文和英文，適合掃描檔與照片。手寫字、公式和表格容易出錯，請核對。</p><p>每頁大約需要幾秒到十幾秒，可以中途取消。可搜尋的 PDF 只會包含左邊所選的頁面。</p></div></div>",
+        "<div><div id=ocrKind class=seg3><button data-v=text aria-pressed=true>取得文字<small>可複製、下載</small></button><button data-v=pdf aria-pressed=false>可搜尋的 PDF<small>外觀不變，可選字</small></button></div><p>辨識繁體中文和英文。歪斜、有陰影、橫放、顛倒、直排和左右兩欄的頁面都會自動處理。手寫字、公式和表格容易出錯，請核對。</p><p>第一次使用會下載約 27 MB 的辨識模型，之後可離線使用。每頁約幾秒到十幾秒，可中途取消。可搜尋的 PDF 只包含所選的頁面。</p></div></div>",
       async () => {
         const set = chosen(),
           index = [...set].sort((a, b) => a - b),
@@ -3917,7 +3893,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=5.0.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔（約 8 MB）</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=5.1.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -4081,36 +4057,185 @@
     box.hidden = true;
     say("文件已關閉。");
   }
-  function context(e, items) {
-    e.preventDefault();
-    ctx.scrollTop = 0;
+  // ----- 多層選單：電腦往旁邊展開，手機改成底部面板逐層進入 -----
+  // 項目格式：[名稱, 動作或子選單, 快捷鍵, 停用, 上方分隔線, 圖示, 勾選]
+  let menuTimer,
+    menuFrom = null;
+  const sheetMenu = () => innerWidth < 800;
+  function closeMenu(back = false) {
+    clearTimeout(menuTimer);
+    ctx.hidden = true;
     ctx.replaceChildren();
-    ctx.hidden = false;
-    for (let [title, fn, key, disabled, sep] of items) {
-      let b = document.createElement("button");
-      b.textContent = title;
-      b.disabled = !!disabled;
+    E("menu31").setAttribute("aria-expanded", "false");
+    if (back) menuFrom?.focus({ preventScroll: true });
+    menuFrom = null;
+  }
+  function cutMenus(depth) {
+    clearTimeout(menuTimer);
+    for (const m of [...ctx.children].slice(depth + 1)) m.remove();
+    for (const b of ctx.children[depth]?.querySelectorAll("[aria-expanded]") ||
+      [])
+      b.setAttribute("aria-expanded", "false");
+  }
+  function menuPanel(items, depth, title, back) {
+    const box = document.createElement("div");
+    box.className = "menu3";
+    box.setAttribute("role", "menu");
+    box.setAttribute("aria-label", title || "功能選單");
+    if (title || back) {
+      const h = document.createElement(back ? "button" : "b");
+      h.className = "head3";
+      h.textContent = (back ? "‹　" : "") + title;
+      if (back) {
+        h.setAttribute("aria-label", "返回上一層，" + title);
+        h.onclick = back;
+      }
+      box.append(h);
+    }
+    const pics = items.some((x) => x?.[5]);
+    for (const item of items) {
+      if (!item) continue;
+      const [name, act, key, off, sep, path, checked] = item,
+        b = document.createElement("button"),
+        label = document.createElement("span"),
+        sub = Array.isArray(act);
+      b.setAttribute("role", "menuitem");
+      if (pics)
+        b.insertAdjacentHTML(
+          "beforeend",
+          path ? icon(path) : "<svg aria-hidden=true></svg>",
+        );
+      label.textContent = name;
+      b.append(label);
+      b.disabled = !!off;
       if (sep) b.classList.add("sep");
-      if (key) {
-        let k = document.createElement("kbd");
-        k.textContent = key;
+      if (checked) {
+        b.classList.add("now");
+        b.setAttribute("aria-current", "true");
+      }
+      if (key || sub) {
+        const k = document.createElement("kbd");
+        k.textContent = sub ? "›" : key;
+        if (sub) k.className = "more3";
         b.append(k);
       }
-      b.onclick = () => {
-        ctx.hidden = true;
-        fn();
+      if (sub) {
+        b.setAttribute("aria-haspopup", "menu");
+        b.setAttribute("aria-expanded", "false");
+        const show3 = (focus) => {
+          if (sheetMenu()) {
+            const old = box.scrollTop;
+            ctx.replaceChildren(
+              menuPanel(act, depth + 1, name, () => {
+                ctx.replaceChildren(box);
+                box.scrollTop = old;
+                b.focus({ preventScroll: true });
+              }),
+            );
+            return;
+          }
+          if (b.getAttribute("aria-expanded") !== "true") {
+            cutMenus(depth);
+            b.setAttribute("aria-expanded", "true");
+            const next = menuPanel(act, depth + 1, "");
+            next.setAttribute("aria-label", name);
+            ctx.append(next);
+            const r = b.getBoundingClientRect(),
+              p = box.getBoundingClientRect(),
+              w = next.offsetWidth;
+            next.style.left =
+              Math.max(
+                4,
+                p.right + w - 3 > innerWidth ? p.left - w + 3 : p.right - 3,
+              ) + "px";
+            next.style.top =
+              limit(r.top - 6, 4, Math.max(4, innerHeight - next.offsetHeight - 4)) +
+              "px";
+          }
+          if (focus)
+            ctx.children[depth + 1]
+              ?.querySelector("button:enabled")
+              ?.focus({ preventScroll: true });
+        };
+        b.open3 = show3;
+        b.onclick = () => show3(false);
+      } else
+        b.onclick = () => {
+          closeMenu();
+          act();
+        };
+      // 滑過就展開；稍等一下，斜著移向子選單時才不會被切換
+      b.onpointerenter = (e) => {
+        if (e.pointerType !== "mouse" || sheetMenu()) return;
+        clearTimeout(menuTimer);
+        menuTimer = setTimeout(
+          () => {
+            if (!b.isConnected) return;
+            if (sub && !b.disabled) b.open3(false);
+            else cutMenus(depth);
+          },
+          ctx.children[depth + 1] ? 220 : 90,
+        );
       };
-      ctx.append(b);
+      box.append(b);
     }
-    ctx.style.left =
-      Math.max(0, Math.min(e.clientX, innerWidth - ctx.offsetWidth - 6)) + "px";
-    ctx.style.top =
-      Math.max(0, Math.min(e.clientY, innerHeight - ctx.offsetHeight - 6)) +
+    // 進到子選單後，取消父層尚未執行的切換
+    box.onpointerenter = () => clearTimeout(menuTimer);
+    return box;
+  }
+  function context(e, items, title = "") {
+    e.preventDefault();
+    e.stopPropagation?.();
+    closeMenu();
+    const box = menuPanel(items, 0, title);
+    ctx.hidden = false;
+    ctx.append(box);
+    if (sheetMenu()) return;
+    box.style.left =
+      limit(e.clientX, 4, Math.max(4, innerWidth - box.offsetWidth - 4)) + "px";
+    box.style.top =
+      limit(e.clientY, 4, Math.max(4, innerHeight - box.offsetHeight - 4)) +
       "px";
   }
   document.addEventListener("pointerdown", (e) => {
-    if (!ctx.contains(e.target)) ctx.hidden = true;
+    if (!ctx.hidden && !ctx.contains(e.target) && !e.target.closest("#menu31"))
+      closeMenu();
   });
+  window.addEventListener("resize", () => {
+    if (!ctx.hidden) closeMenu();
+  });
+  // 回傳 true 表示已處理
+  function menuKey(e) {
+    const panels = [...ctx.children],
+      b = document.activeElement,
+      depth = panels.findIndex((m) => m.contains(b)),
+      box = panels[Math.max(0, depth)],
+      bs = [...box.querySelectorAll("button:enabled")],
+      i = bs.indexOf(b),
+      at = (k) => bs[(k + bs.length) % bs.length]?.focus();
+    if (e.key === "Escape" || e.key === "ArrowLeft") {
+      const back = box.querySelector("button.head3");
+      if (back) back.click();
+      else if (depth > 0) {
+        const from = panels[depth - 1].querySelector("[aria-expanded=true]");
+        cutMenus(depth - 1);
+        from?.focus({ preventScroll: true });
+      } else if (e.key === "Escape") closeMenu(true);
+    } else if (e.key === "ArrowRight") b.open3?.(true);
+    else if (e.key === "ArrowDown") at(i + 1);
+    else if (e.key === "ArrowUp") at(i < 0 ? -1 : i - 1);
+    else if (e.key === "Home") at(0);
+    else if (e.key === "End") at(-1);
+    else if (["Enter", " "].includes(e.key) && b.open3) b.open3(true);
+    else if (e.key === "Tab") closeMenu(true);
+    else {
+      if (!["Enter", " ", "Control", "Meta", "Shift", "Alt"].includes(e.key))
+        closeMenu();
+      return false;
+    }
+    return true;
+  }
+
   let clipboard31 = null;
   function copy31(cut = false) {
     if (sel < 0) return;
@@ -4147,69 +4272,6 @@
     copy31();
     paste31();
   }
-  function menu31(e) {
-    if (locked || !doc || !cur().view) return;
-    const r = ink.getBoundingClientRect(),
-      inside =
-        e.clientX >= r.left &&
-        e.clientX <= r.right &&
-        e.clientY >= r.top &&
-        e.clientY <= r.bottom;
-    const xy = inside ? point(e) : null,
-      index = inside ? hit(...xy) : -1;
-    const act = (id) => () => E(id).click(),
-      items = [
-        ["上一步（復原）", act("undoEdit"), "Ctrl+Z", !history.length],
-        ["下一步（重做）", act("redoEdit"), "Ctrl+Y", !future.length],
-      ];
-    if (index >= 0) {
-      tool("select");
-      inspect(index);
-      items.push(
-        ["剪下註記", () => copy31(true), "Ctrl+X", false, true],
-        ["複製註記", () => copy31(), "Ctrl+C"],
-        ["建立副本", duplicate31, "Ctrl+D"],
-        ["貼上註記", () => paste31(xy), "Ctrl+V", !clipboard31],
-        [
-          "修改文字",
-          () => typeOn(index),
-          "雙擊",
-          cur().marks[index].text === undefined,
-        ],
-        ["旋轉 15°", act("rotateObj")],
-        ["移至最上層", act("front")],
-        ["物件屬性", () => inspect(index)],
-        ["刪除註記", act("delObj"), "Delete"],
-      );
-    } else {
-      items.push(
-        ["貼上註記", () => paste31(xy), "Ctrl+V", !clipboard31, true],
-        ["放大", act("plus"), "Ctrl++"],
-        ["縮小", act("minus"), "Ctrl+−"],
-        ["實際大小", actual31, "Ctrl+0"],
-        ["符合頁寬", act("fitEdit")],
-        ["符合整頁", act("whole")],
-        ["去白邊／A4 尺寸", act("trim"), "", false, true],
-        ["向右轉 90°", () => rotate(new Set([pos]), 90)],
-        ["向左轉 90°", () => rotate(new Set([pos]), 270)],
-        ["轉 180°", () => rotate(new Set([pos]), 180)],
-        ["旋轉多頁…", act("turn3")],
-        ["切成兩頁（左右／上下）", act("half")],
-        ["擷取頁面", act("extract")],
-        ["上一頁", act("prevEdit"), "PgUp", !pos],
-        ["下一頁", act("nextEdit"), "PgDn", pos === pages.length - 1],
-      );
-    }
-    items.push(
-      ["另存 PDF", act("saveEdit"), "Ctrl+S", false, true],
-      ["存可編輯版", saveProject, "Ctrl+Shift+S"],
-      ["列印中心", act("print3"), "Ctrl+P"],
-      ["插入頁面／檔案", act("insert3"), "", false, true],
-      ["OCR 文字辨識", act("ocr3")],
-      ["閱讀模式", act("readMode")],
-    );
-    context(e, items);
-  }
   stage.oncontextmenu = menu31;
   function actual31() {
     zoom = 1;
@@ -4218,8 +4280,16 @@
   on("prev31", () => E("undoEdit").click());
   on("next31", () => E("redoEdit").click());
   on("menu31", () => {
-    let b = E("menu31").getBoundingClientRect();
-    menu31({ clientX: b.left, clientY: b.bottom, preventDefault() {} });
+    if (!ctx.hidden) return closeMenu();
+    if (locked || !doc) return;
+    endType();
+    const b = E("menu31").getBoundingClientRect();
+    context(
+      { clientX: b.left, clientY: b.bottom + 3, preventDefault() {} },
+      allMenus(),
+    );
+    menuFrom = E("menu31");
+    menuFrom.setAttribute("aria-expanded", "true");
   });
   on("help31", () =>
     popup(
@@ -4247,24 +4317,11 @@
       )
         return;
       if (!ctx.hidden) {
-        if (e.key === "Escape") {
-          ctx.hidden = true;
+        if (menuKey(e)) {
           e.preventDefault();
           e.stopImmediatePropagation();
           return;
         }
-        if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-          const bs = [...ctx.querySelectorAll("button:enabled")],
-            i = bs.indexOf(document.activeElement);
-          bs[
-            (i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length
-          ]?.focus();
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          return;
-        }
-        if (!["Enter", " ", "Control", "Meta", "Shift"].includes(e.key))
-          ctx.hidden = true;
       }
       if (
         !doc ||
@@ -4326,49 +4383,82 @@
     };
     b.append(cb);
     b.classList.toggle("chosen", picked.has(i));
-    b.oncontextmenu = (e) =>
-      context(e, [
-        ["上一步", () => E("undoEdit").click(), "Ctrl+Z", !history.length],
-        ["下一步", () => E("redoEdit").click(), "Ctrl+Y", !future.length],
-        ["選取／取消此頁", () => choosePage(i, e)],
-        ["向右轉 90°", () => turnPages(target(i), 90), "", false, true],
-        ["向左轉 90°", () => turnPages(target(i), 270)],
-        ["轉 180°", () => turnPages(target(i), 180)],
-        ["複製", () => copyPages3(target(i)), "", false, true],
-        ["在前面插入…", () => insertMenu(e, i)],
-        ["在後面插入…", () => insertMenu(e, i + 1)],
-        ["往前移一頁", () => shiftPages([i], i - 1), "Alt+↑", !i],
+    b.oncontextmenu = (e) => {
+      const list = target(i),
+        many = list.length,
+        put3 = (at) => () => shiftPages(list, at),
+        pick = (fn) => () => {
+          picked.clear();
+          pages.forEach((_, k) => fn(k) && picked.add(k));
+          syncPicked();
+        },
+        at = (id) => () => {
+          pos = i;
+          E(id).click();
+        };
+      context(
+        e,
         [
-          "往後移一頁",
-          () => shiftPages([i], i + 2),
-          "Alt+↓",
-          i === pages.length - 1,
+          ["在前面插入", insertItems(i)],
+          ["在後面插入", insertItems(i + 1)],
+          ["複製", () => copyPages3(list)],
+          ["旋轉", turnItems((d) => turnPages(list, d)), "", false, true],
+          [
+            "移動",
+            [
+              ["往前一頁", put3(list[0] - 1), "Alt+↑", !list[0]],
+              [
+                "往後一頁",
+                put3(list.at(-1) + 2),
+                "Alt+↓",
+                list.at(-1) === pages.length - 1,
+              ],
+              ["移到最前面", put3(0), "", false, true],
+              ["移到最後面", put3(pages.length)],
+              ["移到指定頁…", at("move3"), "", many > 1, true],
+            ],
+          ],
+          [
+            "裁切與分割",
+            [
+              ["去白邊…", at("trim")],
+              ["調整成 A4…", at("size31")],
+              ["切成兩頁…", at("half")],
+            ],
+          ],
+          [
+            "選取頁面",
+            [
+              [picked.has(i) ? "取消選取此頁" : "選取此頁", () => choosePage(i, {})],
+              ["全部", pick(() => true), "", false, true],
+              ["奇數頁", pick((k) => k % 2 === 0)],
+              ["偶數頁", pick((k) => k % 2 === 1)],
+              ["取消選取", cancelPicked, "", !picked.size],
+            ],
+            "",
+            false,
+            true,
+          ],
+          [
+            "擷取成新檔…",
+            () => {
+              ask(false);
+              range.value = list.map((k) => k + 1).join(",");
+            },
+          ],
+          viaBtn("上一步", "undoEdit", "Ctrl+Z", true, ""),
+          viaBtn("下一步", "redoEdit", "Ctrl+Y", false, ""),
+          [
+            many > 1 ? "刪除 " + many + " 頁" : "刪除此頁",
+            () => dropPages(list),
+            "Delete",
+            many >= pages.length,
+            true,
+          ],
         ],
-        [
-          "切成兩頁…",
-          () => {
-            pos = i;
-            E("half").click();
-          },
-          "",
-          false,
-          true,
-        ],
-        [
-          "擷取成新檔…",
-          () => {
-            const list = target(i);
-            ask(false);
-            range.value = list.map((k) => k + 1).join(",");
-          },
-        ],
-        [
-          "刪除",
-          () => dropPages(target(i)),
-          "Delete",
-          target(i).length >= pages.length,
-        ],
-      ]);
+        many > 1 ? "已選 " + many + " 頁" : "第 " + (i + 1) + " 頁",
+      );
+    };
   }
   function cancelPicked() {
     picked.clear();
@@ -4422,7 +4512,7 @@
     )
       return;
     if (e.key === "Escape") {
-      ctx.hidden = true;
+      closeMenu();
       tool("read");
       paint();
       return;
@@ -4529,6 +4619,10 @@
     "half",
     "cut",
     "split",
+    "shapeBtn2",
+    "wipeInk",
+    "rulerBtn",
+    "boardBtn",
     "snip",
     "mask",
     "laser",
@@ -4628,7 +4722,7 @@
   const LINES = ["hl", "ul", "st"],
     MEASURE = ["mdist", "mperi", "marea", "mang"],
     PLOT = ["mperi", "marea", "mang"],
-    FILLS = ["rect", "ellipse", "triangle", "poly"];
+    FILLS = ["rect", "ellipse", "triangle", "poly", "star", "penta"];
   function drawExtra(g, m) {
     if (LINES.includes(m.type)) {
       const a = m.opacity ?? 1;
@@ -5046,6 +5140,13 @@
             mperi: "周長",
             marea: "面積",
             mang: "角度",
+            brush: "毛筆",
+            chalk: "粉筆",
+            neon: "霓虹筆",
+            star: "星形",
+            penta: "五邊形",
+            num: "編號",
+            seal: "印章",
           }[m.type] ?? "物件");
   const icon = (d) =>
       '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + d + '"/></svg>',
@@ -5119,6 +5220,9 @@
                   (m.text !== undefined ? "字級" : "粗細") +
                   '" id=inkSize type=number min=0.5 max=240 step=0.5>'),
           )) +
+      (m.type === "num" && !many
+        ? row("編號", "<input id=numNo type=number min=0 max=999>")
+        : "") +
       (shape || (m.box && !many)
         ? row(
             "填滿",
@@ -5251,6 +5355,11 @@
       E("edgeColor").value = m.box.stroke || "#1c2b40";
       E("edgeColor").onchange = (e) => put(e.target.value);
       on("edgeOff", () => put(null));
+    }
+    if (E("numNo")) {
+      E("numNo").value = m.no;
+      E("numNo").onchange = (e) =>
+        updateMark({ no: limit(Math.round(+e.target.value) || 0, 0, 999) });
     }
     if (E("swapObj")) on("swapObj", swapImage);
     if (E("newText")) {
@@ -6084,7 +6193,9 @@
       ["rect", "矩形", "M3 5h18v14H3Z"],
       ["ellipse", "橢圓", "M12 5c13 0 13 14 0 14S-1 5 12 5Z"],
       ["triangle", "三角形", "M12 4 21 20H3Z"],
+      ["penta", "五邊形", "M12 3l9 7-3.500 11h-11L3 10Z"],
       ["poly", "六邊形", "M12 3l8 4.5v9L12 21l-8-4.5v-9Z"],
+      ["star", "星形", "M12 3l2.700 6 6.300.600-4.800 4.300 1.500 6.300-5.700-3.400-5.700 3.400 1.500-6.300L3 9.600 9.300 9Z"],
     ],
     RULERS = [
       ["mdist", "距離", "M3 12h18M3 7v10M21 7v10"],
@@ -7213,8 +7324,9 @@
     if (next.every((p, i) => p === pages[i])) return;
     putPages(next, k);
   }
-  function insertMenu(e, at) {
-    context(e, [
+  const insertMenu = (e, at) => context(e, insertItems(at));
+  function insertItems(at) {
+    return [
       [
         "插入空白頁",
         () =>
@@ -7235,7 +7347,7 @@
           E("insert3").click();
         },
       ],
-    ]);
+    ];
   }
   async function insertFiles(fs, at) {
     const list = [];
@@ -7367,6 +7479,1464 @@
     btn.prepend(c);
   }
 
+  // ----- 繪圖：毛筆、粉筆、霓虹筆、星形、五邊形、編號與印章 -----
+  Object.assign(settings, {
+    brush: ["#162a48", [3, 5, 8, 12, 18], 8],
+    chalk: ["#2b8a3e", [3, 4, 6, 8, 12], 6],
+    neon: ["#e6399b", [2, 3, 4, 6, 8], 4],
+    num: ["#c82d34", [8, 10, 12, 16, 20], 12],
+    seal: ["#c82d34", [18, 24, 32, 42], 24],
+    star: ["#e8590c", [1, 2, 3, 5, 8], 3],
+    penta: ["#1955cc", [1, 2, 3, 5, 8], 3],
+  });
+  Object.assign(messages, {
+    brush: "按住拖曳書寫，筆畫粗細會隨方向改變。",
+    chalk: "按住拖曳書寫，適合黑板頁面。",
+    neon: "按住拖曳書寫。",
+    num: "每點一下加一個編號，會自動往下數。",
+    seal: "點一下要蓋印章的位置。",
+    star: "拖曳繪製。按住 Shift 可固定比例。",
+    penta: "拖曳繪製。按住 Shift 可固定比例。",
+  });
+  const INK = ["pen", "light", "brush", "chalk", "neon"],
+    SPOTS = ["num", "seal"];
+  let sealText = "讚";
+  const spotR = (m) =>
+    m.type === "num" ? m.size : m.size * (m.text3.length > 2 ? 1.12 : 1);
+  const pale = (c) => {
+    const n = parseInt(c.slice(1), 16);
+    return ((n >> 16) * 3 + ((n >> 8) & 255) * 6 + (n & 255)) / 10 > 180;
+  };
+  const noise = (n) => {
+    n = (n << 13) ^ n;
+    return (
+      ((Math.imul(n, Math.imul(Math.imul(n, n), 15731) + 789221) + 1376312589) &
+        0x7fffffff) /
+      2147483647
+    );
+  };
+  const dust = new WeakMap(); // 粉筆的顆粒只算一次
+  function chalkPath(m) {
+    if (dust.has(m.points) && dust.get(m.points).n === m.points.length)
+      return dust.get(m.points).path;
+    const path = new Path2D(),
+      w = m.size,
+      dot = Math.max(0.6, w * 0.16);
+    let seed = 1;
+    const dab = (x, y) => {
+      for (let k = 0; k < 4; k++) {
+        const a = (noise(seed++) - 0.5) * w,
+          b = (noise(seed++) - 0.5) * w,
+          r = dot * (0.6 + noise(seed++) * 0.7);
+        if (a * a + b * b > w * w * 0.25) continue;
+        path.moveTo(x + a + r, y + b);
+        path.arc(x + a, y + b, r, 0, 7);
+      }
+    };
+    dab(...m.points[0]);
+    for (let i = 1; i < m.points.length; i++) {
+      const [x, y] = m.points[i - 1],
+        [u, v] = m.points[i],
+        n = Math.max(1, Math.floor(Math.hypot(u - x, v - y) / Math.max(0.8, w * 0.3)));
+      for (let j = 1; j <= n; j++) dab(x + ((u - x) * j) / n, y + ((v - y) * j) / n);
+    }
+    dust.set(m.points, { n: m.points.length, path });
+    return path;
+  }
+  function drawInk(g, m) {
+    const P = m.points,
+      a = m.opacity ?? 1;
+    if (m.type === "brush") {
+      const d = m.size * 0.36;
+      g.beginPath();
+      for (let i = 0; i < P.length; i++) {
+        const [x, y] = P[Math.max(0, i - 1)],
+          [u, v] = P[i],
+          e = i ? 0 : 0.8;
+        g.moveTo(x - d, y + d);
+        g.lineTo(x + d, y - d);
+        g.lineTo(u + d + e, v - d);
+        g.lineTo(u - d + e, v + d);
+        g.closePath();
+        // 細線補滿轉折處的縫隙
+        g.moveTo(u - d, v + d);
+        g.lineTo(u + d, v - d);
+      }
+      g.fill("nonzero");
+      g.lineWidth = Math.max(0.5, m.size * 0.09);
+      g.lineJoin = "round";
+      g.stroke();
+      return true;
+    }
+    if (m.type === "chalk") {
+      g.globalAlpha = 0.75 * a;
+      g.fill(chalkPath(m));
+      return true;
+    }
+    if (m.type === "neon") {
+      g.lineCap = g.lineJoin = "round";
+      for (const [k, o, white] of [
+        [3.2, 0.16],
+        [2, 0.35],
+        [1, 1],
+        [0.4, 0.9, true],
+      ]) {
+        g.globalAlpha = o * a;
+        g.strokeStyle = white ? "#ffffff" : m.color;
+        g.lineWidth = Math.max(0.4, m.size * k);
+        g.beginPath();
+        g.moveTo(...P[0]);
+        g.lineTo(P[0][0] + 0.01, P[0][1]);
+        for (const q of P) g.lineTo(...q);
+        g.stroke();
+      }
+      return true;
+    }
+    if (m.type === "star" || m.type === "penta") {
+      const [x, y, w, h] = bounds(m),
+        n = m.type === "star" ? 10 : 5,
+        q = Array.from({ length: n }, (_, i) => {
+          const t = -Math.PI / 2 + (i * 2 * Math.PI) / n,
+            r = m.type === "star" && i % 2 ? 0.4 : 1;
+          return [Math.cos(t) * r, Math.sin(t) * r];
+        }),
+        X = q.map((o) => o[0]),
+        Y = q.map((o) => o[1]),
+        [l, r, t, b] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)];
+      g.lineWidth = m.size;
+      g.lineJoin = "round";
+      g.beginPath();
+      for (const [i, k] of q)
+        g.lineTo(x + ((i - l) / (r - l)) * w, y + ((k - t) / (b - t)) * h);
+      g.closePath();
+      if (m.fill) {
+        g.save();
+        g.fillStyle = m.fill;
+        g.fill();
+        g.restore();
+      }
+      g.stroke();
+      return true;
+    }
+    if (m.type === "num") {
+      const [x, y] = P[0],
+        r = m.size,
+        s = String(m.no),
+        light = pale(m.color);
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fill();
+      g.lineWidth = r * 0.1;
+      g.strokeStyle = light ? "#5a5a5a" : "#ffffff";
+      g.stroke();
+      g.fillStyle = light ? "#141414" : "#ffffff";
+      g.font = "700 " + r * (s.length > 1 ? 1 : 1.3) + "px system-ui, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(s, x, y + r * 0.06);
+      return true;
+    }
+    if (m.type === "seal") {
+      const [x, y] = P[0],
+        r = spotR(m) * 0.96,
+        s = m.text3;
+      g.lineWidth = r * 0.09;
+      if (!/[✓✗★]/.test(s)) {
+        g.beginPath();
+        g.arc(x, y, r - g.lineWidth / 2, 0, 7);
+        g.stroke();
+        g.lineWidth = r * 0.03;
+        g.beginPath();
+        g.arc(x, y, r * 0.83, 0, 7);
+        g.stroke();
+      }
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      const size = /[✓✗★]/.test(s) ? 1.9 : [0, 1.05, 0.72, 0.5, 0.4][s.length] || 0.36;
+      g.font =
+        "700 " +
+        r * size +
+        'px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", system-ui, sans-serif';
+      g.fillText(s, x, y + r * 0.04);
+      return true;
+    }
+    return false;
+  }
+  function placeSpot(m, x, y) {
+    const { type, r, color, size } = m;
+    add({
+      type,
+      r,
+      color,
+      size,
+      points: [[x, y]],
+      ...(type === "num"
+        ? {
+            no:
+              cur().marks.reduce(
+                (n, o) => (o.type === "num" ? Math.max(n, o.no) : n),
+                0,
+              ) + 1,
+          }
+        : { text3: sealText }),
+    });
+    say(hint());
+  }
+  const PENS = [
+      ["pen", "畫筆", paths.pen],
+      ["light", "螢光筆", paths.light],
+      ["brush", "毛筆", "M4 20q1-6 6-6l3 3q0 5-9 3ZM11 14l8-11 2 2-8 11"],
+      ["chalk", "粉筆", "M4 20l2-5L16 5l3 3L9 18ZM3 22h3m3 0h2m4 0h1m3 0h2"],
+      ["neon", "霓虹筆", "M3 15q4-12 7-4t5 1 6-6M3 20q4-6 8-3t10-6"],
+      ["fade", "消失筆", paths.fade],
+    ],
+    SEALS = ["讚", "優", "很棒", "甲上", "再加油", "訂正", "已閱", "✓", "✗", "★"].map(
+      (s) => [
+        "",
+        s,
+        "M12 3a9 9 0 1 0 .1 0M8 12h8M12 8v8",
+        () => {
+          sealText = s;
+          tool("seal");
+        },
+      ],
+    );
+  for (const [k, , p] of PENS) paths[k] = p;
+  Object.assign(paths, {
+    num: "M12 3a9 9 0 1 0 .1 0M10 9l2-1v8",
+    sealBtn: "M3 18h18v3H3ZM5 15q0-4 5-4L8 5q4-5 8 0l-2 6q5 0 5 4Z",
+    shapeBtn2: paths.shapeBtn,
+    penBtn: paths.pen,
+    wipeInk: "M4 15 14 5l6 6-9 9H7ZM3 21h18M15 14l5 5m0-5-5 5",
+    gridBtn: "M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18",
+    black2: "M2 3h20v15H2ZM7 21l3-3m7 3-3-3M6 8q4 6 6 1t6 2",
+    white2: paths.white,
+    boardBtn: paths.white,
+    rulerBtn: paths.geometry,
+    grab: "M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M8 9h8v6H8Z",
+    project2: paths.project,
+    readMode: "M2 5h7l3 2 3-2h7v15h-7l-3 2-3-2H2ZM12 7v15",
+    tile3: "M3 3h8v8H3ZM13 3h8v8h-8ZM3 13h8v8H3ZM13 13h8v8h-8Z",
+  });
+  const RULE = [
+      ["ruler", "直尺", "M2 16 16 2l6 6L8 22ZM7 11l3 3m1-7 3 3"],
+      ["set45", "三角板 45°", "M4 4v16h16ZM8 14v2h2Z"],
+      ["set30", "三角板 30°", "M3 6v13h19ZM7 14v2h4Z"],
+      ["protractor", "量角器", "M2 18a10 10 0 0 1 20 0ZM12 18l5-7"],
+      ["circle", "圓規畫圓", "M12 3a9 9 0 1 0 .1 0M12 12h9"],
+    ].map(([k, n, p]) => [
+      "",
+      n,
+      p,
+      () => {
+        E("geometry").click();
+        E("geomType").value = k;
+      },
+    ]),
+    PAPER = [
+      ["cm", "方格 1 公分", "M3 3h18v18H3ZM12 3v18M3 12h18"],
+      ["half", "方格 0.5 公分", "M3 3h18v18H3ZM8 3v18M13 3v18M18 3v18M3 8h18M3 13h18M3 18h18"],
+      ["line", "橫線", "M3 6h18M3 11h18M3 16h18M3 21h18"],
+      ["dot", "點陣", "M6 6h.1M12 6h.1M18 6h.1M6 12h.1M12 12h.1M18 12h.1M6 18h.1M12 18h.1M18 18h.1"],
+      ["axis", "座標平面", "M12 2v20M2 12h20M9 5l3-3 3 3M19 9l3 3-3 3"],
+    ].map(([k, n, p]) => ["", n, p, () => layPaper(k)]);
+  function layPaper(kind) {
+    const p = cur(),
+      k = 2.5,
+      cm = 72 / 2.54,
+      c = mk(p.w * k, p.h * k),
+      g = c.getContext("2d"),
+      cx = Math.round(p.w / 2 / cm) * cm,
+      cy = Math.round(p.h / 2 / cm) * cm;
+    g.scale(k, k);
+    g.strokeStyle = g.fillStyle = "#7fa8bd";
+    g.lineWidth = 0.4;
+    const step = { half: cm / 2, dot: cm / 2, line: cm * 0.9 }[kind] || cm;
+    if (kind === "dot")
+      for (let y = step; y < p.h; y += step)
+        for (let x = step; x < p.w; x += step) {
+          g.beginPath();
+          g.arc(x, y, 0.8, 0, 7);
+          g.fill();
+        }
+    else {
+      g.beginPath();
+      for (let y = step; y < p.h; y += step) {
+        g.moveTo(0, y);
+        g.lineTo(p.w, y);
+      }
+      if (kind !== "line")
+        for (let x = step; x < p.w; x += step) {
+          g.moveTo(x, 0);
+          g.lineTo(x, p.h);
+        }
+      g.stroke();
+    }
+    if (kind === "axis") {
+      g.strokeStyle = g.fillStyle = "#12394a";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(0, cy);
+      g.lineTo(p.w - 6, cy);
+      g.moveTo(cx, p.h);
+      g.lineTo(cx, 6);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(p.w - 1, cy);
+      g.lineTo(p.w - 9, cy - 4);
+      g.lineTo(p.w - 9, cy + 4);
+      g.moveTo(cx, 1);
+      g.lineTo(cx - 4, 9);
+      g.lineTo(cx + 4, 9);
+      g.fill();
+      g.font = "8px system-ui, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "top";
+      for (let i = -40; i <= 40; i++) {
+        const x = cx + i * cm,
+          y = cy - i * cm;
+        if (i && x > 8 && x < p.w - 14) g.fillText(i, x, cy + 3);
+        if (i && y > 14 && y < p.h - 8) g.fillText(i, cx - 8, y - 4);
+      }
+      g.fillText("0", cx - 6, cy + 3);
+    }
+    const m = {
+      type: "image",
+      im: c,
+      width: p.w,
+      height: p.h,
+      x: p.dx,
+      y: p.dy,
+      r: p.r,
+      locked: true,
+    };
+    clearSelection();
+    change({ ...p, marks: [m, ...p.marks] });
+    paint();
+    controls();
+    say("已加上底紋並鎖定。要移除可按上一步，或從「物件」清單刪除。");
+  }
+  on("wipeInk", () => {
+    const p = cur(),
+      marks = p.marks.filter((m) => m.locked || !INK.includes(m.type));
+    if (marks.length === p.marks.length) return say("這頁沒有手繪筆跡。");
+    change({ ...p, marks });
+    clearSelection();
+    paint();
+    controls();
+    say("已清除這頁的手繪筆跡，文字和圖形都保留。可按上一步復原。");
+  });
+  async function colorPage(w, h, rgb, im) {
+    const out = await PDF.create(),
+      pg = out.addPage([w, h]);
+    if (rgb)
+      pg.drawRectangle({ x: 0, y: 0, width: w, height: h, color: PDFLib.rgb(...rgb) });
+    if (im) pg.drawImage(await out.embedPng(im), { x: 0, y: 0, width: w, height: h });
+    return new File([await out.save()], "page.pdf", { type: "application/pdf" });
+  }
+  on("white2", () => E("white").click());
+  on("black2", () =>
+    work(async () => {
+      await append([await colorPage(960, 540, [0.11, 0.19, 0.15])], pos + 1);
+      settings.chalk[0] = "#ffffff";
+      tool("chalk");
+    }),
+  );
+  on("project2", () => E("project").click());
+  // 擷取其他視窗的畫面，放到頁面上繼續畫
+  on("grab", async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia)
+      return say("這台裝置的瀏覽器不能擷取螢幕，請改用截圖後按 Ctrl + V 貼上。");
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 5 },
+        audio: false,
+      });
+      const v = document.createElement("video");
+      v.muted = true;
+      v.srcObject = stream;
+      await v.play();
+      await new Promise((r) => setTimeout(r, 350));
+      const c = mk(v.videoWidth, v.videoHeight);
+      c.getContext("2d").drawImage(v, 0, 0);
+      let where = "page";
+      popup(
+        "擷取的畫面",
+        "<img id=grabPic alt=擷取的畫面 style='width:100%;border-radius:8px'><div id=grabTo class=seg3><button data-v=page aria-pressed=true>新增一頁來畫</button><button data-v=here aria-pressed=false>放到本頁</button></div>",
+        async () => {
+          if (where === "here") return putImage(c);
+          const png = await (await new Promise((r) => c.toBlob(r))).arrayBuffer(),
+            k = 960 / Math.max(c.width, c.height);
+          await append([await colorPage(c.width * k, c.height * k, null, png)], pos + 1);
+          tool("pen");
+        },
+        "加入",
+      );
+      E("grabPic").src = c.toDataURL("image/jpeg", 0.85);
+      segment("grabTo", (x) => (where = x));
+    } catch (e) {
+      if (e.name !== "NotAllowedError") console.warn(e);
+      say("沒有擷取畫面。要再試一次，請選擇一個視窗或分頁。");
+    } finally {
+      stream?.getTracks().forEach((t) => t.stop());
+    }
+  });
+  // 浮動筆盒
+  E("penDots").append(
+    ...["#c82d34", "#e8590c", "#ffdc00", "#2b8a3e", "#1955cc", "#7b2cbf", "#111111", "#ffffff"].map(
+      (c) => {
+        const b = document.createElement("button");
+        b.className = "dot3";
+        b.style.setProperty("--dot", c);
+        b.setAttribute("aria-label", "顏色 " + c);
+        b.onclick = () => {
+          if (!settings[mode]) tool("pen");
+          color.value = c;
+          settings[mode][0] = c;
+          markDots();
+        };
+        return b;
+      },
+    ),
+  );
+  const thick = (d) => {
+    if (!settings[mode]) tool("pen");
+    weight.selectedIndex = limit(weight.selectedIndex + d, 0, weight.options.length - 1);
+    settings[mode][2] = +weight.value;
+    say(weight.selectedOptions[0].textContent);
+  };
+  on("thin3", () => thick(-1));
+  on("thick3", () => thick(1));
+  on("penUndo", () => E("undoEdit").click());
+  on("wipe3", () => E("wipeInk").click());
+  flyout("shapeBtn2", SHAPES);
+  flyout("shapeBtn3", SHAPES);
+  flyout("penMore", PENS.slice(2));
+  flyout("sealBtn", SEALS);
+  flyout("rulerBtn", RULE);
+  flyout("gridBtn", PAPER);
+  flyout(
+    "boardBtn",
+    [
+      ["white2", "白板"],
+      ["black2", "黑板"],
+      ["grab", "擷取螢幕"],
+      ["project2", "投影來畫"],
+    ].map(([id, name]) => ["", name, paths[id], () => E(id).click()]),
+  );
+
+  // ----- 分割列印：把頁面放大，拆成多張紙拼成海報 -----
+  const PAPERS = {
+      A4: [210, 297],
+      A3: [297, 420],
+      B4: [257, 364],
+      B5: [182, 257],
+      A5: [148, 210],
+      Letter: [215.9, 279.4],
+    },
+    ORANGE = "#ad4510",
+    BLUE = "#12528c";
+  const rowName = (j) => {
+      let s = "";
+      for (j++; j > 0; j = Math.floor((j - 1) / 26))
+        s = String.fromCharCode(65 + ((j - 1) % 26)) + s;
+      return s;
+    },
+    tileName = (t) => rowName(t.j) + (t.i + 1);
+  // aspect：頁面寬高比。長度單位皆為毫米
+  function tilePlan(o, aspect) {
+    const plan = (land) => {
+      let [pw, ph] = PAPERS[o.paper];
+      if (land) [pw, ph] = [ph, pw];
+      const m = o.margin,
+        cw = pw - m * 2,
+        ch = ph - m * 2,
+        ov = Math.min(o.overlap, cw * 0.45, ch * 0.45),
+        sx = cw - ov,
+        sy = ch - ov;
+      let cols, rows, w, h;
+      if (o.by === "grid") {
+        cols = o.cols;
+        rows = o.rows;
+        const W = cols * sx + ov,
+          H = rows * sy + ov;
+        w = (o.fill ? Math.max : Math.min)(W, H * aspect);
+        h = w / aspect;
+      } else {
+        w = o.by === "size" ? Math.min(o.w, o.h * aspect) : o.w;
+        h = w / aspect;
+        cols = Math.max(1, Math.ceil((w - ov) / sx - 1e-6));
+        rows = Math.max(1, Math.ceil((h - ov) / sy - 1e-6));
+      }
+      const W = cols * sx + ov,
+        H = rows * sy + ov,
+        ox = (W - w) / 2,
+        oy = (H - h) / 2,
+        tiles = [];
+      for (let j = 0; j < rows; j++)
+        for (let i = 0; i < cols; i++) {
+          const x = i * sx,
+            y = j * sy;
+          if (
+            Math.min(x + cw, ox + w) - Math.max(x, ox) > 0.5 &&
+            Math.min(y + ch, oy + h) - Math.max(y, oy) > 0.5
+          )
+            tiles.push({ i, j, x, y });
+        }
+      return { pw, ph, m, cw, ch, ov, sx, sy, cols, rows, w, h, W, H, ox, oy, tiles, land };
+    };
+    if (o.dir !== "auto") return plan(o.dir === "l");
+    const p = plan(false),
+      l = plan(true);
+    return o.by === "grid"
+      ? l.w * l.h > p.w * p.h * 1.001
+        ? l
+        : p
+      : l.tiles.length < p.tiles.length
+        ? l
+        : p;
+  }
+  // 每張紙要畫的線與標示，座標為紙張左上原點
+  function tileMarks(L, t) {
+    const has = (i, j) => L.tiles.some((q) => q.i === i && q.j === j),
+      l = L.m,
+      r = L.pw - L.m,
+      a = L.m,
+      b = L.ph - L.m,
+      lines = [],
+      labels = [],
+      cut = (...v) => lines.push([ORANGE, 0.23, ...v]),
+      glue = (...v) => lines.push([BLUE, 0.14, ...v]);
+    if (has(t.i - 1, t.j)) {
+      cut(l - 0.25, a - 2, l - 0.25, b + 2);
+      labels.push(["cut", l - 1.7, a + L.ch * 0.45, true]);
+    }
+    if (has(t.i, t.j - 1)) {
+      cut(l - 2, a - 0.25, r + 2, a - 0.25);
+      labels.push(["cut", l + L.cw * 0.65, a - 1.7, false]);
+    }
+    if (has(t.i + 1, t.j)) {
+      if (!L.ov) {
+        cut(r + 0.25, a - 2, r + 0.25, b + 2);
+        labels.push(["cut", r + 1.7, a + L.ch * 0.45, true]);
+      } else {
+        glue(r - L.ov + 0.4, a + 3, r - 0.4, a + 3);
+        glue(r - L.ov + 0.4, b - 3, r - 0.4, b - 3);
+        glue(r - L.ov + 0.4, a + 3, r - L.ov + 0.4, b - 3);
+        if (L.ov >= 4) labels.push(["glue", r - L.ov / 2, a + L.ch * 0.55, true]);
+      }
+    }
+    if (has(t.i, t.j + 1)) {
+      if (!L.ov) {
+        cut(l - 2, b + 0.25, r + 2, b + 0.25);
+        labels.push(["cut", l + L.cw * 0.65, b + 1.7, false]);
+      } else {
+        glue(l + 3, b - L.ov + 0.4, l + 3, b - 0.4);
+        glue(r - 3, b - L.ov + 0.4, r - 3, b - 0.4);
+        glue(l + 3, b - L.ov + 0.4, r - 3, b - L.ov + 0.4);
+        if (L.ov >= 4) labels.push(["glue", l + L.cw / 2, b - L.ov / 2, false]);
+      }
+    }
+    return { lines, labels };
+  }
+  function tileEffect(c, kind) {
+    if (kind === "none") return c;
+    const w = c.width,
+      h = c.height,
+      g = c.getContext("2d"),
+      a = g.getImageData(0, 0, w, h),
+      d = a.data,
+      n = w * h;
+    if (kind === "gray" || kind === "pale")
+      for (let k = 0; k < d.length; k += 4) {
+        if (kind === "gray")
+          d[k] = d[k + 1] = d[k + 2] = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+        else for (let i = 0; i < 3; i++) d[k + i] = 255 - (255 - d[k + i]) * 0.3;
+      }
+    else {
+      // 線稿：先縮小模糊去雜訊，再找邊緣並加粗
+      const blur = mk(w, h),
+        q = blur.getContext("2d");
+      q.filter = "blur(" + Math.max(0.6, Math.max(w, h) / 1400) + "px)";
+      q.drawImage(c, 0, 0);
+      const s = q.getImageData(0, 0, w, h).data,
+        y = new Float32Array(n),
+        e = new Float32Array(n),
+        count = new Uint32Array(256);
+      for (let i = 0; i < n; i++)
+        y[i] = 0.299 * s[i * 4] + 0.587 * s[i * 4 + 1] + 0.114 * s[i * 4 + 2];
+      for (let v = 1; v < h - 1; v++)
+        for (let u = 1; u < w - 1; u++) {
+          const i = v * w + u,
+            gx =
+              y[i - w + 1] + 2 * y[i + 1] + y[i + w + 1] - y[i - w - 1] - 2 * y[i - 1] - y[i + w - 1],
+            gy =
+              y[i + w - 1] + 2 * y[i + w] + y[i + w + 1] - y[i - w - 1] - 2 * y[i - w] - y[i - w + 1];
+          e[i] = Math.min(255, Math.hypot(gx, gy) / 4);
+          count[e[i] | 0]++;
+        }
+      let sum = 0,
+        limit3 = 14;
+      for (let v = 0; v < 256; v++) {
+        sum += count[v];
+        if (sum >= n * 0.86) {
+          limit3 = Math.max(14, v);
+          break;
+        }
+      }
+      const r = Math.max(1, Math.round(Math.max(w, h) / 1100));
+      d.fill(255);
+      for (let i = 0; i < n; i++)
+        if (e[i] > limit3) {
+          const u = i % w;
+          for (let b = 0; b < r; b++)
+            for (let x = 0; x < r && u + x < w; x++) {
+              const k = (i + b * w + x) * 4;
+              if (k < d.length) d[k] = d[k + 1] = d[k + 2] = 0;
+            }
+        }
+    }
+    g.putImageData(a, 0, 0);
+    return c;
+  }
+  function tag3(text, color, k = 6) {
+    const c = mk(1, 1),
+      f = '700 20px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif';
+    let g = c.getContext("2d");
+    g.font = f;
+    c.width = Math.ceil(g.measureText(text).width) + k;
+    c.height = 26;
+    g = c.getContext("2d");
+    g.font = f;
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = color;
+    g.textBaseline = "middle";
+    g.fillText(text, k / 2, 14);
+    return c;
+  }
+  const TAGS = { cut: ["要剪掉", ORANGE], glue: ["要塗膠", BLUE] };
+  on("tile3", () => {
+    const num = (id, d, v) => Math.min(v[1], Math.max(v[0], +E(id).value || d));
+    popup(
+      "分割列印",
+      '<div class=withSide><div id=tileSet><label>哪些頁<select id=tileWhich><option value=one>本頁</option><option value=all>全部頁面</option><option value=some>指定頁…</option></select></label><label id=tileTextBox hidden>頁碼<input id=tileText placeholder="例如 1, 3, 5-8" autocomplete=off></label><div class=cols3><label>紙張<select id=tilePaper>' +
+        Object.keys(PAPERS)
+          .map((k) => "<option>" + k + "</option>")
+          .join("") +
+        '</select></label><label>方向<select id=tileDir><option value=auto>自動</option><option value=p>直向</option><option value=l>橫向</option></select></label></div><label>成品大小<select id=tileBy><option value=grid>指定張數</option><option value=width>指定寬度</option><option value="297,420">A3</option><option value="420,594">A2</option><option value="594,841">A1</option><option value="841,1189">A0</option><option value="393,545">四開</option><option value="545,787">對開</option><option value="787,1092">全開</option></select></label><div id=tileGrid class=cols3><label>橫排幾張<input id=tileCols type=number min=1 max=20 value=2></label><label>直排幾張<input id=tileRows type=number min=1 max=20 value=2></label></div><label id=tileWide hidden>成品寬度（公分）<input id=tileW type=number min=10 max=600 value=100></label><div class=cols3><label>四周白邊（mm）<input id=tileM type=number min=3 max=30 value=8></label><label>重疊（mm）<input id=tileO type=number min=0 max=40 value=10></label></div><label>效果<select id=tileFx><option value=none>原圖</option><option value=gray>黑白</option><option value=line>線稿（分組著色）</option><option value=pale>淡色（描圖、省墨）</option></select></label><label class=chk3><input id=tileFill type=checkbox> 裁切滿版，不留空白</label><label class=chk3><input id=tileMark type=checkbox checked> 剪裁與塗膠標示</label><label class=chk3><input id=tileNo type=checkbox checked> 每張印上位置（A1、B2…）</label><label class=chk3><input id=tileGuide type=checkbox checked> 附拼貼說明頁</label></div><div><div id=tileView class=seg3><button data-v=all aria-pressed=true>拼好的樣子</button><button data-v=each aria-pressed=false>逐張檢視</button></div><canvas id=tilePic></canvas><p id=tileInfo role=status></p><small>列印時請選「實際大小」或「100%」，不要選「符合紙張」。要做布條、加標題或拼圖，可用<a href="https://power19881210.github.io/split-print/online.html" target=_blank rel=noopener>完整版分割列印</a>。</small></div></div>',
+      async () => {
+        const o = read(),
+          list = which();
+        if (!list.length) throw Error("頁碼格式不正確，例如 1, 3, 5-8。");
+        await tileMake(o, list);
+      },
+      "產生分割 PDF",
+    );
+    let view3 = "all",
+      token = 0,
+      timer,
+      src = null;
+    const read = () => {
+        const by = E("tileBy").value,
+          [w, h] = by.includes(",") ? by.split(",").map(Number) : [0, 0];
+        return {
+          paper: E("tilePaper").value,
+          dir: E("tileDir").value,
+          by: by.includes(",") ? "size" : by,
+          w: w || num("tileW", 100, [10, 600]) * 10,
+          h,
+          cols: Math.round(num("tileCols", 2, [1, 20])),
+          rows: Math.round(num("tileRows", 2, [1, 20])),
+          margin: num("tileM", 8, [3, 30]),
+          overlap: E("tileO").value === "" ? 10 : num("tileO", 0, [0, 40]),
+          fx: E("tileFx").value,
+          fill: E("tileFill").checked && by === "grid",
+          mark: E("tileMark").checked,
+          no: E("tileNo").checked,
+          guide: E("tileGuide").checked,
+        };
+      },
+      which = () => {
+        const v = E("tileWhich").value;
+        if (v === "one") return picked.size ? [...picked].sort((a, b) => a - b) : [pos];
+        if (v === "all") return pages.map((_, i) => i);
+        return [...(pageSet(E("tileText").value) || [])].sort((a, b) => a - b);
+      };
+    if (picked.size)
+      E("tileWhich").options[0].textContent = "已勾選的 " + picked.size + " 頁";
+    try {
+      const old = JSON.parse(localStorage.getItem("pdf-tile") || "{}");
+      for (const [k, v] of Object.entries(old))
+        if (/^tile/.test(k) && E(k))
+          E(k).type === "checkbox" ? (E(k).checked = v) : (E(k).value = v);
+    } catch {}
+    async function preview() {
+      const t = ++token,
+        o = read(),
+        list = which(),
+        size = o.by === "size" ? [o.w, o.h] : null;
+      E("tileTextBox").hidden = E("tileWhich").value !== "some";
+      E("tileGrid").hidden = E("tileFill").parentNode.hidden = o.by !== "grid";
+      E("tileWide").hidden = o.by !== "width";
+      const i = list[0] ?? pos;
+      try {
+        if (src?.i !== i || src.fx !== o.fx) {
+          E("tileInfo").textContent = "準備預覽…";
+          const c = await tilePicture(pages[i], 1100);
+          if (t !== token) return;
+          src = { i, fx: o.fx, c: tileEffect(c, o.fx) };
+        }
+      } catch {
+        if (t === token) E("tileInfo").textContent = "無法產生這頁的預覽。";
+        return;
+      }
+      if (!E("tilePic")) return;
+      const c = src.c,
+        a = c.width / c.height;
+      if (size && a > 1) [o.w, o.h] = [size[1], size[0]];
+      const L = tilePlan(o, a);
+      tilePreview(E("tilePic"), L, c, o, view3);
+      E("tileInfo").textContent =
+        "每頁 " +
+        L.tiles.length +
+        " 張 " +
+        o.paper +
+        (L.land ? " 橫向" : " 直向") +
+        "，成品約 " +
+        (Math.min(L.w, L.W) / 10).toFixed(1) +
+        " × " +
+        (Math.min(L.h, L.H) / 10).toFixed(1) +
+        " 公分" +
+        (list.length > 1 ? "，共 " + list.length + " 頁" : "") +
+        "。";
+    }
+    E("tileSet").oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(preview, 160);
+    };
+    segment("tileView", (v) => {
+      view3 = v;
+      preview();
+    });
+    preview();
+  });
+  // 取得頁面成品的樣子（含註記與裁剪）
+  async function tilePicture(p, side, file) {
+    const d = await pdfDoc(
+      file || new File([await make([p])], "t.pdf", { type: "application/pdf" }),
+    );
+    try {
+      const pg = await d.getPage(1),
+        v = pg.getViewport({ scale: 1 }),
+        k = Math.min(
+          side / Math.max(v.width, v.height),
+          Math.sqrt((narrow() ? 9e6 : 28e6) / (v.width * v.height)),
+        ),
+        c = mk(v.width * k, v.height * k),
+        g = c.getContext("2d");
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: g, viewport: pg.getViewport({ scale: k }) })
+        .promise;
+      return c;
+    } finally {
+      d.destroy();
+    }
+  }
+  function tilePreview(c, L, pic, o, view) {
+    const gap = view === "each" ? Math.max(L.pw, L.ph) * 0.06 : 0,
+      W = gap ? L.cols * (L.pw + gap) - gap : L.W,
+      H = gap ? L.rows * (L.ph + gap) - gap : L.H,
+      k = Math.min(1100 / W, 900 / H);
+    c.width = Math.round(W * k);
+    c.height = Math.round(H * k);
+    const g = c.getContext("2d");
+    g.scale(k, k);
+    if (!gap) {
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, W, H);
+      g.drawImage(pic, L.ox, L.oy, L.w, L.h);
+      g.lineWidth = 1.6 / k;
+      g.strokeStyle = "#e4572e";
+      g.setLineDash([9 / k, 6 / k]);
+      g.beginPath();
+      for (let i = 1; i < L.cols; i++) {
+        g.moveTo(i * L.sx, 0);
+        g.lineTo(i * L.sx, H);
+      }
+      for (let j = 1; j < L.rows; j++) {
+        g.moveTo(0, j * L.sy);
+        g.lineTo(W, j * L.sy);
+      }
+      g.stroke();
+      g.setLineDash([]);
+      for (const t of L.tiles) badge(t, t.x + 12 / k, t.y + 12 / k);
+      return;
+    }
+    for (const t of L.tiles) {
+      g.save();
+      g.translate(t.i * (L.pw + gap), t.j * (L.ph + gap));
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, L.pw, L.ph);
+      g.beginPath();
+      g.rect(L.m, L.m, L.cw, L.ch);
+      g.save();
+      g.clip();
+      g.drawImage(pic, L.m - t.x + L.ox, L.m - t.y + L.oy, L.w, L.h);
+      g.restore();
+      if (o.mark) {
+        const q = tileMarks(L, t);
+        for (const [color, w, x, y, u, v] of q.lines) {
+          g.strokeStyle = color;
+          g.lineWidth = Math.max(w, 1.4 / k);
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(u, v);
+          g.stroke();
+        }
+      }
+      badge(t, 10 / k, 10 / k);
+      g.restore();
+    }
+    function badge(t, x, y) {
+      const s = 24 / k;
+      g.fillStyle = "#12394a";
+      g.beginPath();
+      g.roundRect(x, y, s * 1.7, s, 4 / k);
+      g.fill();
+      g.fillStyle = "#fff";
+      g.font = "700 " + s * 0.66 + "px system-ui, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(tileName(t), x + s * 0.85, y + s * 0.54);
+    }
+  }
+  async function tileMake(o, list) {
+    const {
+        pushGraphicsState,
+        popGraphicsState,
+        rectangle,
+        clip,
+        endPath,
+        degrees,
+        rgb,
+        StandardFonts,
+      } = PDFLib,
+      out = await PDF.create(),
+      face = await out.embedFont(StandardFonts.HelveticaBold),
+      mm3 = 72 / 25.4,
+      hex = (c) =>
+        rgb(...[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)),
+      tags = {};
+    for (const [k, v] of Object.entries(TAGS)) {
+      const c = tag3(...v);
+      tags[k] = {
+        im: await out.embedPng(c.toDataURL("image/png")),
+        w: (2.3 * c.width) / c.height,
+        h: 2.3,
+      };
+    }
+    let total = 0,
+      guide = null;
+    for (const [n, i] of list.entries()) {
+      await step(n, list.length, "分割第 " + (i + 1) + " 頁");
+      const bytes = await make([pages[i]]),
+        one = await PDF.load(bytes),
+        pg0 = one.getPage(0),
+        turn = ((pg0.getRotation().angle % 360) + 360) % 360,
+        box = pg0.getCropBox(),
+        side = turn % 180 !== 0,
+        a = side ? box.height / box.width : box.width / box.height,
+        q = { ...o };
+      if (o.by === "size" && a > 1) [q.w, q.h] = [o.h, o.w];
+      const L = tilePlan(q, a);
+      total += L.tiles.length;
+      if (total > 400) throw Error("張數超過 400 張，請縮小成品或減少頁數。");
+      let item,
+        flat = null;
+      // 原圖直接嵌入，文字和線條放大後仍清楚；有表單元件或效果時改用圖片
+      if (o.fx === "none" && !pg0.node.Annots()?.size())
+        [item] = await out.embedPages([pg0], [
+          {
+            left: box.x,
+            bottom: box.y,
+            right: box.x + box.width,
+            top: box.y + box.height,
+          },
+        ]);
+      else {
+        const c = tileEffect(
+          await tilePicture(
+            null,
+            Math.min(7000, (Math.max(L.w, L.h) / 25.4) * 200),
+            new File([bytes], "t.pdf", { type: "application/pdf" }),
+          ),
+          o.fx,
+        );
+        flat = await out.embedJpg(c.toDataURL("image/jpeg", 0.92));
+      }
+      if (n === 0 && o.guide)
+        guide = { L, c: tileEffect(await tilePicture(pages[i], 900), o.fx) };
+      for (const [k, t] of L.tiles.entries()) {
+        const pg = out.addPage([L.pw * mm3, L.ph * mm3]),
+          X = (L.m - t.x + L.ox) * mm3,
+          W = L.w * mm3,
+          H = L.h * mm3,
+          Y = (L.ph - (L.m - t.y + L.oy)) * mm3 - H;
+        pg.pushOperators(
+          pushGraphicsState(),
+          rectangle(L.m * mm3, L.m * mm3, L.cw * mm3, L.ch * mm3),
+          clip(),
+          endPath(),
+        );
+        if (flat) pg.drawImage(flat, { x: X, y: Y, width: W, height: H });
+        else
+          pg.drawPage(item, {
+            x: X + ([180, 270].includes(turn) ? W : 0),
+            y: Y + ([90, 180].includes(turn) ? H : 0),
+            xScale: (side ? H : W) / box.width,
+            yScale: (side ? W : H) / box.height,
+            rotate: degrees(-turn),
+          });
+        pg.pushOperators(popGraphicsState());
+        if (o.mark) {
+          const marks = tileMarks(L, t),
+            at = (x, y) => ({ x: x * mm3, y: (L.ph - y) * mm3 });
+          for (const [color, w, x, y, u, v] of marks.lines)
+            pg.drawLine({
+              start: at(x, y),
+              end: at(u, v),
+              thickness: w * mm3,
+              color: hex(color),
+            });
+          for (const [kind, x, y, up] of marks.labels) {
+            const { im, w, h } = tags[kind],
+              p = up ? at(x + h / 2, y + w / 2) : at(x - w / 2, y + h / 2);
+            pg.drawImage(im, {
+              ...p,
+              width: w * mm3,
+              height: h * mm3,
+              rotate: degrees(up ? 90 : 0),
+            });
+          }
+        }
+        if (o.no)
+          pg.drawText(
+            (list.length > 1 ? "P" + (i + 1) + "  " : "") +
+              tileName(t) +
+              "   " +
+              (k + 1) +
+              "/" +
+              L.tiles.length,
+            {
+              x: (L.m + 2) * mm3,
+              y: Math.max(1.2, L.m - 3.6) * mm3,
+              size: 7,
+              font: face,
+              color: rgb(0.35, 0.4, 0.45),
+            },
+          );
+      }
+    }
+    if (guide) {
+      const c = tileHelp(guide.L, guide.c, o),
+        pg = out.addPage([595, 842]);
+      pg.drawImage(await out.embedPng(c.toDataURL("image/png")), {
+        x: 0,
+        y: 0,
+        width: 595,
+        height: 842,
+      });
+    }
+    await step(1, 1, "寫入 PDF…");
+    download(await out.save(), base() + "_分割列印.pdf");
+    try {
+      const keep = {};
+      for (const e of E("tileSet").querySelectorAll("input,select"))
+        if (!["tileWhich", "tileText"].includes(e.id))
+          keep[e.id] = e.type === "checkbox" ? e.checked : e.value;
+      localStorage.setItem("pdf-tile", JSON.stringify(keep));
+    } catch {}
+    say("已產生 " + total + " 張分割列印檔。列印時請選「實際大小」。");
+  }
+  function tileHelp(L, pic, o) {
+    const c = mk(1190, 1684),
+      g = c.getContext("2d"),
+      k = Math.min(1000 / L.W, 820 / L.H),
+      x = (1190 - L.W * k) / 2,
+      f = (s, b) =>
+        (b ? "700 " : "") +
+        s +
+        'px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif';
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#12394a";
+    g.font = f(44, true);
+    g.textBaseline = "top";
+    g.fillText("拼貼說明（這張不用貼）", 95, 80);
+    g.save();
+    g.translate(x, 170);
+    g.beginPath();
+    g.rect(0, 0, L.W * k, L.H * k);
+    g.clip();
+    g.globalAlpha = 0.4;
+    g.drawImage(pic, L.ox * k, L.oy * k, L.w * k, L.h * k);
+    g.restore();
+    g.strokeStyle = "#12394a";
+    g.lineWidth = 3;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = f(Math.min(60, L.sx * k * 0.3), true);
+    for (const t of L.tiles) {
+      const w = t.i === L.cols - 1 ? L.cw : L.sx,
+        h = t.j === L.rows - 1 ? L.ch : L.sy;
+      g.strokeRect(x + t.x * k, 170 + t.y * k, w * k, h * k);
+      g.fillText(tileName(t), x + (t.x + w / 2) * k, 170 + (t.y + h / 2) * k);
+    }
+    g.textAlign = "left";
+    g.textBaseline = "top";
+    let y = 170 + L.H * k + 50;
+    const list = [
+      "1. 先照上圖排好：字母往下是 A、B、C，數字往右是 1、2、3。",
+      ...(L.ov
+        ? [
+            o.mark
+              ? "2. 沿橘色線剪掉標示「要剪掉」的白邊（左邊和上邊）。"
+              : "2. 每張剪掉左邊和上邊的白邊，最左排和最上排除外。",
+            o.mark
+              ? "3. 在標示「要塗膠」的地方塗膠，把下一張蓋上去，對齊藍線。"
+              : "3. 右邊和下邊有 " + +L.ov.toFixed(1) + " 毫米重疊，在這裡塗膠再蓋上下一張。",
+          ]
+        : [
+            "2. 沿橘色線剪掉相鄰兩邊的白邊，讓圖案接在一起。",
+            "3. 對齊後翻到背面，用膠帶或接紙貼住接縫。",
+          ]),
+      "4. 先把同一排貼成長條，再把各排由上往下貼起來。",
+      "成品約 " +
+        (Math.min(L.w, L.W) / 10).toFixed(1) +
+        " × " +
+        (Math.min(L.h, L.H) / 10).toFixed(1) +
+        " 公分，共 " +
+        L.tiles.length +
+        " 張 " +
+        o.paper +
+        "。",
+    ];
+    g.fillStyle = "#22313c";
+    g.font = f(29);
+    for (const s of list) {
+      g.fillText(s, 95, y);
+      y += 58;
+    }
+    return c;
+  }
+
+  // ----- 選單內容 -----
+  const viaBtn = (name, id, key, sep, path = paths[id]) => [
+      name,
+      () => E(id).click(),
+      key,
+      E(id).disabled,
+      sep,
+      path,
+    ],
+    viaTool = (name, t, sep) => [
+      name,
+      () =>
+        document.querySelector('#tools3 [data-tool="' + t + '"]')
+          ? document.querySelector('#tools3 [data-tool="' + t + '"]').click()
+          : tool(t),
+      "",
+      false,
+      sep,
+      paths[t],
+      mode === t ? t !== "select" || !content : t === "edit" && content,
+    ],
+    fromList = (list) =>
+      list.map(([key, name, path, act], i) => [
+        name,
+        act || (() => tool(key)),
+        "",
+        false,
+        !!act && i > 0,
+        path,
+        !!key && mode === key,
+      ]),
+    MENUS = {
+      file: () => [
+        viaBtn("開啟 PDF…", "openBtn", "Ctrl+O"),
+        viaBtn("開新視窗", "newTab"),
+        viaBtn("另存 PDF", "saveEdit", "Ctrl+S", true),
+        ["存可編輯版", saveProject, "Ctrl+Shift+S"],
+        viaBtn("列印中心…", "print3", "Ctrl+P"),
+        viaBtn("分割列印（拼海報）…", "tile3"),
+        viaBtn("擷取頁面成新檔…", "extract", "", true),
+        viaBtn("拆分成多份…", "split"),
+        ["關閉這份文件", () => closeTab(active), "", false, true],
+      ],
+      edit: () => [
+        viaBtn("上一步", "undoEdit", "Ctrl+Z"),
+        viaBtn("下一步", "redoEdit", "Ctrl+Y"),
+        ["剪下", () => copy31(true), "Ctrl+X", sel < 0, true],
+        ["複製", () => copy31(), "Ctrl+C", sel < 0],
+        ["貼上", () => paste31(), "Ctrl+V", !clipboard31],
+        ["建立副本", duplicate31, "Ctrl+D", sel < 0],
+        ["刪除", removeSelected, "Delete", sel < 0],
+        viaBtn("搜尋文字…", "find3", "Ctrl+F", true),
+        viaBtn("本頁物件清單", "layers"),
+      ],
+      view: () => [
+        viaBtn("閱讀模式", "readMode"),
+        viaBtn("全螢幕投影", "project"),
+        ["放大", () => E("plus").click(), "Ctrl++", false, true],
+        ["縮小", () => E("minus").click(), "Ctrl+−"],
+        ["實際大小", actual31, "Ctrl+0"],
+        ["符合頁寬", () => E("fitEdit").click()],
+        ["符合整頁", () => E("whole").click()],
+        [
+          rail.hidden ? "顯示頁面縮圖" : "隱藏頁面縮圖",
+          () => E("railBtn").click(),
+          "",
+          false,
+          true,
+        ],
+        [
+          tocBox.hidden ? "顯示書籤" : "隱藏書籤",
+          () => E("bookmarks").click(),
+        ],
+        ["上一頁", () => go(pos - 1), "PgUp", !pos, true],
+        ["下一頁", () => go(pos + 1), "PgDn", pos === pages.length - 1],
+      ],
+      insert: () => [
+        viaTool("文字", "text"),
+        viaTool("文字方塊", "box"),
+        viaTool("便利貼", "note"),
+        viaBtn("圖片…", "insert", "", true),
+        viaBtn("簽名…", "sign"),
+        ["圖形", fromList(SHAPES), "", false, false, paths.shapeBtn],
+        viaTool("編號", "num"),
+        ["印章", fromList(SEALS).map((x) => [x[0], x[1]]), "", false, false, paths.sealBtn],
+        ["底紋", fromList(PAPER).map((x) => [...x.slice(0, 4), false, x[5]]), "", false, false, paths.gridBtn],
+        viaBtn("擷取螢幕畫面…", "grab"),
+        viaBtn("浮水印與頁碼…", "stamp", "", true),
+        viaBtn("圖片浮印…", "waterPic"),
+        viaBtn("頁面或檔案…", "insert3", "", true),
+      ],
+      page: () => [
+        ["插入", insertItems(pos + 1), "", false, false, paths.insert3],
+        ["旋轉", turnItems((d) => rotate(new Set([pos]), d)), "", false, false, paths.turn3],
+        ["裁切與尺寸", cropItems(), "", false, false, paths.crop],
+        viaBtn("複製本頁", "copy3", "", true),
+        viaBtn("移動到…", "move3"),
+        viaBtn("用其他檔案替換…", "replace3"),
+        viaBtn("切成兩頁…", "half"),
+        viaBtn("奇偶頁分離", "odd"),
+        viaBtn("擷取頁面…", "extract", "", true),
+        viaBtn("刪除本頁", "cut"),
+      ],
+      tools: () => [
+        viaTool("閱讀", "read"),
+        viaTool("選文字", "pick"),
+        viaTool("編輯內容", "edit"),
+        viaTool("選取", "select"),
+        ["畫筆", fromList(PENS), "", false, true, paths.pen],
+        viaTool("整筆擦", "erase"),
+        viaTool("局部擦", "rub"),
+        ["圖形", fromList(SHAPES), "", false, true, paths.shapeBtn],
+        ["測量", fromList(RULERS), "", false, false, paths.measureBtn],
+        viaTool("填表單", "form", true),
+        ["尺規", fromList(RULE).map((x) => [...x.slice(0, 4), false, x[5]]), "", false, false, paths.geometry],
+        viaTool("框選塗銷", "black"),
+        viaBtn("浮動筆盒", "palette"),
+      ],
+      teach: () => [
+        viaBtn("全螢幕投影", "project"),
+        viaBtn("白板", "white"),
+        viaBtn("黑板", "black2"),
+        viaBtn("雙頁對照", "pair3"),
+        [
+          "投影工具",
+          [
+            viaTool("雷射筆", "laser"),
+            viaTool("聚光燈", "spot"),
+            viaTool("放大鏡", "magnify"),
+            viaTool("消失筆", "fade"),
+            viaBtn("遮幕", "curtain", "", true),
+            viaBtn("暫停畫面", "freeze"),
+          ],
+          "",
+          false,
+          true,
+          paths.laser,
+        ],
+        [
+          "答案遮罩",
+          [
+            viaTool("加上遮罩", "mask"),
+            viaBtn("揭曉一題", "reveal"),
+            viaBtn("全部重遮", "resetMask"),
+          ],
+          "",
+          false,
+          false,
+          paths.mask,
+        ],
+        [
+          "題庫",
+          [
+            viaTool("框選題目", "snip"),
+            viaBtn("依題號切割…", "autoQ"),
+            viaBtn("題庫與組卷…", "bank"),
+          ],
+          "",
+          false,
+          false,
+          paths.bank,
+        ],
+        viaBtn("倒數計時…", "timer3", "", true),
+        viaBtn("抽號…", "random3"),
+      ],
+      convert: () => [
+        viaBtn("OCR 文字辨識…", "ocr3"),
+        viaBtn("PNG 圖片…", "pngs", "", true),
+        viaBtn("JPG 圖片…", "jpg"),
+        viaBtn("PowerPoint", "ppt"),
+        viaBtn("Excel", "excel"),
+        viaBtn("Markdown", "md"),
+        viaBtn("點陣化另存", "flatten", "", true),
+        viaBtn("壓縮與轉 Word", "other"),
+      ],
+    },
+    group = (name, key, path, sep) => [
+      name,
+      MENUS[key](),
+      "",
+      false,
+      sep,
+      path,
+    ];
+  function turnItems(act) {
+    return [
+      ["向右轉 90°", () => act(90)],
+      ["向左轉 90°", () => act(270)],
+      ["轉 180°", () => act(180)],
+      ["選擇多頁旋轉…", () => E("turn3").click(), "", false, true],
+    ];
+  }
+  const cropItems = () => [
+    viaTool("框選裁剪", "crop"),
+    viaBtn("去白邊…", "trim"),
+    viaBtn("調整成 A4…", "size31"),
+    viaBtn("批次裁剪…", "batch"),
+  ];
+  const allMenus = () => [
+    group("檔案", "file", "M5 2h10l4 4v16H5ZM14 2v5h5"),
+    group("編輯", "edit", paths.edit),
+    group("檢視", "view", "M2 12q10-13 20 0-10 13-20 0ZM12 9.500a2.500 2.500 0 1 1-.1 0"),
+    group("插入", "insert", "M12 5v14M5 12h14", true),
+    group("頁面", "page", "M4 4h11v13H4ZM9 20h11V8"),
+    group("工具", "tools", paths.pen),
+    group("教學", "teach", "M3 4h18v12H3ZM8 21l4-5 4 5"),
+    group("轉檔與匯出", "convert", "M4 8h14l-4-4M20 16H6l4 4"),
+    viaBtn("OCR 文字辨識", "ocr3", "", true),
+    viaBtn("閱讀模式", "readMode"),
+    ["快捷鍵", () => E("help31").click(), "", false, true],
+    ["操作說明", () => E("deskhelp").click()],
+  ];
+  function menu31(e) {
+    if (locked || !doc || !cur().view) return;
+    endType();
+    const r = ink.getBoundingClientRect(),
+      inside =
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom,
+      xy = inside ? point(e) : null,
+      index = inside ? hit(...xy) : -1,
+      undo = [
+        viaBtn("上一步", "undoEdit", "Ctrl+Z", true),
+        viaBtn("下一步", "redoEdit", "Ctrl+Y"),
+      ],
+      more = ["全部功能", allMenus(), "", false, true, ""];
+    if (mode === "pick" && pickedText().trim()) {
+      const press = (q) => () => pickBar.querySelector(q).click();
+      return context(e, [
+        ["複製文字", press("[data-do=copy]"), "Ctrl+C"],
+        [
+          "螢光標示",
+          [...pickBar.querySelectorAll(".dot3")].map((b) => [
+            b.getAttribute("aria-label"),
+            () => b.click(),
+          ]),
+          "",
+          false,
+          true,
+        ],
+        ["底線", press("[data-do=ul]")],
+        ["刪除線", press("[data-do=st]")],
+        more,
+      ]);
+    }
+    if (index >= 0) {
+      tool("select");
+      if (index !== sel && !extra.has(index)) inspect(index);
+      const m = cur().marks[index],
+        many = extra.size,
+        spin = (d) => () => updateMark((o) => ({ turn: (o.turn || 0) + d }), true);
+      return context(
+        e,
+        [
+          !many && m.text !== undefined
+            ? ["修改文字", () => typeOn(index), "雙擊"]
+            : null,
+          !many && m.im ? ["更換圖片…", swapImage] : null,
+          ["剪下", () => copy31(true), "Ctrl+X", false, !many && (m.im || m.text !== undefined)],
+          ["複製", () => copy31(), "Ctrl+C"],
+          ["貼上", () => paste31(xy), "Ctrl+V", !clipboard31],
+          ["建立副本", duplicate31, "Ctrl+D"],
+          [
+            "順序",
+            [
+              ["移到最上層", () => E("front").click()],
+              ["移到最下層", () => E("backObj").click()],
+            ],
+            "",
+            false,
+            true,
+          ],
+          [
+            "旋轉",
+            [
+              ["向右 15°", spin(15)],
+              ["向左 15°", spin(-15)],
+              ["向右 90°", spin(90), "", false, true],
+              ["向左 90°", spin(-90)],
+              ["180°", spin(180)],
+              ["恢復水平", () => updateMark({ turn: 0 }, true), "", false, true],
+            ],
+          ],
+          [
+            many ? "對齊所選物件" : "對齊頁面",
+            [
+              ["left", "靠左"],
+              ["center", "水平置中"],
+              ["right", "靠右"],
+              ["top", "靠上"],
+              ["middle", "垂直置中"],
+              ["bottom", "靠下"],
+              ...(many > 1
+                ? [
+                    ["hgap", "水平平均分布"],
+                    ["vgap", "垂直平均分布"],
+                  ]
+                : []),
+            ].map(([k, n]) => [
+              n,
+              () => align(k),
+              "",
+              false,
+              k === "top" || k === "hgap",
+              PINS[k],
+            ]),
+          ],
+          [
+            "透明度",
+            [100, 75, 50, 25].map((v) => [
+              v + "%",
+              () => {
+                updateMark({ opacity: v / 100 }, true);
+                inspect(sel, true);
+              },
+              "",
+              false,
+              false,
+              "",
+              Math.round((m.opacity ?? 1) * 100) === v,
+            ]),
+          ],
+          [m.locked ? "解除鎖定" : "鎖定", () => E("lockObj").click(), "", false, true],
+          ["隱藏", () => E("hiddenMark").click()],
+          ["刪除", removeSelected, "Delete", false, true],
+          more,
+        ],
+        many ? "已選 " + (many + 1) + " 個物件" : markName(m),
+      );
+    }
+    const b = xy && content ? blockAt(...xy) : null,
+      place = (type) => () => {
+        const [color, , size] = settings[type];
+        newText({ type, x: xy[0], y: xy[1], r: cur().r, color, size });
+      },
+      take = async (next) => {
+        const before = await lift(b);
+        if (!before) return;
+        const i = cur().marks.length - 1;
+        next(i, before);
+      };
+    context(e, [
+      b?.kind === "text"
+        ? ["修改這段文字", () => take((i, was) => typeOn(i, was, "lift"))]
+        : null,
+      b
+        ? [
+            b.kind === "text" ? "刪除這段文字" : "刪除這張圖片",
+            () =>
+              take((i, was) => {
+                const p = cur();
+                pages[pos] = { ...p, marks: p.marks.filter((_, k) => k !== i) };
+                record(was);
+                paint();
+                say("已刪除，可按上一步復原。");
+              }),
+          ]
+        : null,
+      b?.kind === "image"
+        ? [
+            "更換這張圖片…",
+            () =>
+              take((i, was) => {
+                record(was);
+                inspect(i);
+                swapImage();
+              }),
+          ]
+        : null,
+      xy
+        ? [
+            "在這裡加入",
+            [
+              ["文字", place("text"), "", false, false, paths.text],
+              ["文字方塊", place("box"), "", false, false, paths.box],
+              ["便利貼", place("note"), "", false, false, paths.note],
+              [
+                "圖片…",
+                () => askFiles("image/*", (fs) => dropImages(fs, xy), true),
+                "",
+                false,
+                true,
+                paths.insert,
+              ],
+            ],
+            "",
+            false,
+            !!b,
+          ]
+        : null,
+      ["貼上", () => paste31(xy), "Ctrl+V", !clipboard31],
+      ...undo,
+      group("工具", "tools", "", true),
+      group("頁面", "page"),
+      group("檢視", "view"),
+      viaBtn("另存 PDF", "saveEdit", "Ctrl+S", true, ""),
+      viaBtn("列印中心…", "print3", "Ctrl+P", false, ""),
+      viaBtn("分割列印…", "tile3", "", false, ""),
+      more,
+    ].map((x) => x && [...x.slice(0, 5), "", x[6]]));
+  }
+
   let allTools = [...E("tools3").querySelectorAll(".bar button")];
   for (const b of allTools) {
     let id = b.dataset.tool || b.id,
@@ -7398,7 +8968,7 @@
   on("geometry", () => {
     popup(
       "尺規工具",
-      '<label>選擇工具<select id=geomType><option value="ruler">直尺</option><option value="protractor">量角器</option><option value="circle">圓規（指定半徑）</option></select></label><label>直尺長度或圓半徑（公分）<input id=geomLen type=number min=1 max=30 value=5></label><small>依 PDF 紙張尺寸繪製。印出時請使用原尺寸。移動後仍可用物件面板轉動。</small>',
+      '<label>選擇工具<select id=geomType><option value="ruler">直尺</option><option value="set45">三角板 45°</option><option value="set30">三角板 30°、60°</option><option value="protractor">量角器</option><option value="circle">圓規（指定半徑）</option></select></label><label>直尺、三角板底邊或圓半徑的長度（公分）<input id=geomLen type=number min=1 max=30 value=5></label><small>依 PDF 紙張尺寸繪製。印出時請使用原尺寸。移動後仍可用物件面板轉動。</small>',
       () => {
         let type = E("geomType").value,
           length = Math.min(30, Math.max(1, Number(E("geomLen").value))),
@@ -7407,7 +8977,14 @@
             type === "protractor"
               ? 290
               : ((length * 72) / 2.54) * (type === "circle" ? 2 : 1),
-          h = type === "ruler" ? 45 : type === "circle" ? w : 165;
+          h =
+            type === "ruler"
+              ? 45
+              : type === "circle" || type === "set45"
+                ? w
+                : type === "set30"
+                  ? w / Math.sqrt(3)
+                  : 165;
         let c = mk(w * 3, h * 3),
           g = c.getContext("2d");
         g.scale(3, 3);
@@ -7423,6 +9000,29 @@
             g.fillRect(x, 0, 0.7, i % 10 === 0 ? 17 : i % 5 === 0 ? 12 : 7);
             if (i % 10 === 0)
               g.fillText(String(i / 10), Math.min(x, w - 12), 29);
+          }
+        } else if (type.startsWith("set")) {
+          // 直角在左下，兩股都有刻度
+          const cm = 72 / 2.54;
+          g.beginPath();
+          g.moveTo(0.5, 0.5);
+          g.lineTo(0.5, h - 0.5);
+          g.lineTo(w - 0.5, h - 0.5);
+          g.closePath();
+          g.moveTo(w * 0.2, h * 0.5);
+          g.lineTo(w * 0.2, h * 0.8);
+          g.lineTo(w * 0.5, h * 0.8);
+          g.closePath();
+          g.fillStyle = "#aaddff66";
+          g.fill("evenodd");
+          g.stroke();
+          g.fillStyle = "#18408b";
+          for (let i = 1; i <= length * 10; i++) {
+            const d = (i * cm) / 10,
+              n = i % 10 === 0 ? 11 : i % 5 === 0 ? 8 : 5;
+            if (d < w - 14) g.fillRect(d, h - n, 0.6, n);
+            if (d < h - 14) g.fillRect(0, h - d, n, 0.6);
+            if (i % 10 === 0 && d < w * 0.9 - 14) g.fillText(i / 10, d - 3, h - 14);
           }
         } else if (type === "circle") {
           g.beginPath();
@@ -7562,7 +9162,7 @@
     const p = cur(),
       marks = [];
     for (const a of p.marks) {
-      if (!["pen", "light"].includes(a.type) || a.hidden) {
+      if (!INK.includes(a.type) || a.hidden || a.locked) {
         marks.push(a);
         continue;
       }
@@ -7635,8 +9235,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 5.0 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 5.1 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)

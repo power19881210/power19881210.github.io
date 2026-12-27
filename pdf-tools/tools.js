@@ -14,8 +14,7 @@
   const until = (p) => Promise.race([p, halted]);
   let tool = 0,
     base = "",
-    stage = "",
-    worker;
+    busyOcr = false;
   const url = (b) => {
     let u = URL.createObjectURL(b);
     urls.push(u);
@@ -124,27 +123,12 @@
   el("txt").onclick = () =>
     save(new Blob(["\ufeff", words.value], { type: "text/plain" }), ".txt");
   async function read(image, label) {
-    stage = label;
-    status.textContent = label + " · 載入辨識模型…";
-    if (!worker)
-      worker = await Tesseract.createWorker(["chi_tra", "eng"], 1, {
-        workerPath: new URL(".", location.href).href + "worker.min.js",
-        workerBlobURL: false,
-        corePath:
-          new URL(".", location.href).href + "tesseract-core-lstm.wasm.js",
-        langPath: new URL(".", location.href).href.slice(0, -1),
-        gzip: false,
-        cacheMethod: "none",
-        logger: (m) => {
-          if (m.status === "recognizing text")
-            status.textContent =
-              stage + " · 正在辨識 " + Math.round(m.progress * 100) + "%";
-        },
-      });
+    busyOcr = true;
     status.textContent = label;
-    return (await until(worker.recognize(image))).data.text
-      .trim()
-      .replace(/([一-鿿])[ \t]+(?=[一-鿿])/g, "$1");
+    const r = await until(
+      PdfOcr.read(image, (t) => (status.textContent = label + " · " + t)),
+    );
+    return r.text.trim();
   }
   async function pdfText(file) {
     const pdf = await import("./pdf.min.mjs");
@@ -302,9 +286,9 @@
       el("halt").hidden = true;
       controls.forEach((c) => (c.disabled = false));
       render.replaceChildren();
-      if (worker) {
-        worker.terminate();
-        worker = null;
+      if (busyOcr) {
+        PdfOcr.close();
+        busyOcr = false;
       }
     }
   };

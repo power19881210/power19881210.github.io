@@ -1,4 +1,4 @@
-const id = "pdf-helper-5.0.0",
+const id = "pdf-helper-5.1.0",
   files = [
     "./",
     "./index.html",
@@ -6,17 +6,14 @@ const id = "pdf-helper-5.0.0",
     "./icon192.png",
     "./icon512.png",
     "./studio.js",
-    "./tools.js?v=31",
+    "./tools.js?v=51",
+    "./ocr/client.js",
+    "./ocr/worker.js",
     "./pdf.min.mjs",
     "./pdf.worker.min.mjs",
     "./html2canvas.min.js",
     "./jszip.min.js",
     "./docx-preview.min.js",
-    "./tesseract.min.js",
-    "./worker.min.js",
-    "./tesseract-core-lstm.wasm.js",
-    "./eng.traineddata",
-    "./chi_tra.traineddata",
     "./xlsx.mini.min.js",
     "./pptxgen.min.js",
   ];
@@ -44,6 +41,19 @@ self.onfetch = (e) => {
   let u = new URL(e.request.url);
   if (e.request.method !== "GET" || !u.href.startsWith(self.registration.scope))
     return;
+  // 辨識模型較大，第一次用到才下載，之後留在這台裝置
+  if (/\/ocr\/(?!client|worker)/.test(u.pathname)) {
+    e.respondWith(
+      caches.open("ocr-v6-small").then(async (c) => {
+        const old = await c.match(e.request);
+        if (old) return old;
+        const r = await fetch(e.request);
+        if (r.ok) await c.put(e.request, r.clone());
+        return r;
+      }),
+    );
+    return;
+  }
   e.respondWith(
     (async () => {
       const c = await caches.open(id),
