@@ -458,7 +458,7 @@ async function read(bitmap, id) {
     col /= n || 1;
     const right = await sample(src, tall, 90),
       left = await sample(src, tall, 270);
-    if (Math.max(right, left) > col + 0.01) turn = right > left ? 90 : 270;
+    if (Math.max(right, left) > col + 0.02) turn = right > left ? 90 : 270;
   } else if (boxes.length > 1) {
     const up = await sample(src, boxes, 0);
     if (up < 0.82 && (await sample(src, boxes, 180)) > up + 0.08) turn = 180;

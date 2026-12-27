@@ -23,10 +23,30 @@
   function reset() {
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     images.replaceChildren();
-    el("export").hidden = true;
+    el("export").hidden = el("ready").hidden = true;
     words.value = status.textContent = "";
     start.disabled = !source.files.length;
   }
+  const look = el("look"),
+    HINTS = {
+      layout:
+        "保留表格、直排、圖片、字級與對齊，每頁對應一頁。圖形會變成圖片。沒有框線的表格、掃描檔裡的表格和複雜版面，請開啟後核對。",
+      image: "每頁變成一張圖片放進 Word，外觀不變，但文字不能修改或搜尋。",
+      plain: "只取出段落文字，可在下方校對後再下載。不保留表格與圖片。",
+    };
+  function show() {
+    const word = tool === 2,
+      way = word ? look.value : "plain";
+    el("lookBox").hidden = !word;
+    el("strategy").hidden = way === "image";
+    el("hint").textContent = word
+      ? HINTS[way]
+      : "繁體中文與英文。若同頁混有文字與掃描圖，請選每頁都用 OCR。公式、手寫字與表格需人工核對。";
+  }
+  look.onchange = () => {
+    reset();
+    show();
+  };
   tabs.forEach(
     (b, i) =>
       (b.onclick = () => {
@@ -47,9 +67,12 @@
         el("intro").lastElementChild.textContent =
           i === 3
             ? "選擇 .docx，可下載圖片版 PDF。預覽後下載 PNG。字型及自動分頁可能與 Word 不同，長頁可在原檔插入分頁符號。"
-            : "支援 PDF、JPG、PNG、WebP。輸出可編輯的段落文字，不保留原始圖表與排版。";
+            : i === 2
+              ? "支援 PDF、JPG、PNG、WebP。"
+              : "支援 PDF、JPG、PNG、WebP。輸出可編輯的段落文字，不保留原始圖表與排版。";
         el("options").hidden = i === 3;
         el("strategy").value = i === 1 ? "ocr" : "auto";
+        show();
         start.textContent = ["", "開始辨識", "轉換成 Word", "產生 PNG 圖片"][i];
       }),
   );
@@ -70,17 +93,18 @@
   const pages = () => words.value.split(/\n---\n/);
   async function wordBlob() {
     const z = new JSZip(),
+      add = (name, data) => z.file(name, data, { createFolders: false }),
       esc = (s) =>
         s
           .replace(/[\x00-\x08\x0b-\x1f]/g, "")
           .replaceAll("&", "&amp;")
           .replaceAll("<", "&lt;")
           .replaceAll(">", "&gt;");
-    z.file(
+    add(
       "[Content_Types].xml",
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
     );
-    z.file(
+    add(
       "_rels/.rels",
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
     );
@@ -97,7 +121,7 @@
           .join(""),
       )
       .join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
-    z.file(
+    add(
       "word/document.xml",
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
         body +
@@ -254,7 +278,7 @@
     if (!f) return;
     reset();
     base = f.name.replace(/\.[^.]+$/, "");
-    const controls = [source, start, el("strategy"), ...tabs];
+    const controls = [source, start, look, el("strategy"), ...tabs];
     controls.forEach((c) => (c.disabled = true));
     status.textContent = "正在讀取…";
     halted = new Promise((_, no) => (stop = () => no(HALT)));
@@ -262,6 +286,32 @@
     el("halt").hidden = false;
     try {
       if (tool === 3) return await pictures(f);
+      if (tool === 2 && look.value !== "plain") {
+        const r = await PdfWord.make(f, {
+            look: look.value,
+            how: el("strategy").value,
+            say: (t) => (status.textContent = "正在轉換" + t),
+            until,
+            read: (image, label) => {
+              busyOcr = true;
+              return until(
+                PdfOcr.read(image, (t) => (status.textContent = label + " · " + t)),
+              );
+            },
+          }),
+          a = el("docx");
+        a.href = url(r.blob);
+        a.download = base + ".docx";
+        el("ready").hidden = false;
+        status.textContent =
+          "已轉換 " +
+          r.pages +
+          " 頁" +
+          (r.tables ? "，其中有 " + r.tables + " 個表格" : "") +
+          (r.ocr ? "，" + r.ocr + " 頁用 OCR 辨識，請核對文字" : "") +
+          "。";
+        return;
+      }
       const rows = /\.pdf$/i.test(f.name)
         ? await pdfText(f)
         : [await read(f, "圖片辨識")];
