@@ -2770,6 +2770,8 @@
     if (m.hidden || drawExtra(g, m) || drawInk(g, m)) return true;
     if (m.im) {
       g.globalAlpha = m.opacity ?? 1;
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high"; // 大圖縮小時筆畫才不會斷裂
       g.drawImage(m.im, m.x, m.y, m.width, m.height);
       return true;
     }
