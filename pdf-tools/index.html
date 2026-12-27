@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><span class="brand">PDF 編輯小幫手　<b>3.3</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><span class="brand">PDF 編輯小幫手　<b>3.4</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -180,7 +180,7 @@
 }
 @media(max-height:500px){#desk #foot{display:none}#desk #tools3 .bar button svg{display:none}#desk #tools3 .bar{min-height:36px}#desk #tools3 .bar button{padding:3px}#desk #docs button{padding:1px 6px}#desk>.strip:first-child{padding:2px 8px}}
 </style><div id="docs" hidden></div>
-<div class="bar" id="selected3" hidden><b id="pickedLabel"></b><button id="all3">全選</button><button id="spin3">旋轉所選</button><button id="take3">擷取所選</button><button id="delete3">刪除所選</button><button id="cancel3">取消</button></div>
+<div class="bar" id="selected3" hidden><b id="pickedLabel"></b><button id="all3">全選</button><button id="spin3">向右轉 90°</button><button id="turnPicked">更多旋轉</button><button id="half3">切成兩頁</button><button id="take3">擷取所選</button><button id="delete3">刪除所選</button><button id="cancel3">取消</button></div>
 <style>
 #desk #ctx3{min-width:215px;max-height:calc(100dvh - 18px);overflow:auto;z-index:50}
 #desk #ctx3 button{display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:500}
@@ -343,8 +343,34 @@
 #desk #ctx3 button:hover:not(:disabled){background:var(--sel)}
 #desk #float3{border:1px solid var(--line);padding:6px;border-radius:12px;gap:4px}
 #desk #float3 button{min-width:40px;min-height:40px}
+/* 視窗側面板 */
+#desk #panel3.wide3{width:min(860px,96vw);max-width:none}
+#desk .withSide{display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;align-items:start}
+#desk #pickSide{display:flex;flex-direction:column;gap:8px;height:min(520px,calc(100dvh - 230px));min-height:260px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+#desk #pickSide b{font-size:15px;font-weight:600}
+#desk #pickCount{color:var(--blue)}
+#desk #pickText{width:100%;height:36px;margin:0;box-sizing:border-box}
+#desk #pickText[aria-invalid=true]{border-color:#c0392b;background:#fff3f1}
+#desk #pickQuick{display:flex;flex-wrap:wrap;gap:4px}
+#desk #pickQuick button{padding:4px 9px;font-size:13px;border-radius:6px;background:#fff}
+#desk #pickList{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;scrollbar-width:thin}
+#desk .pick{position:relative;border:2px solid transparent;border-radius:8px;background:#fff;content-visibility:auto;contain-intrinsic-size:96px 124px}
+#desk .pick.on{border-color:var(--blue);background:var(--sel)}
+#desk .pick.view{box-shadow:inset 0 0 0 2px #f0a030}
+#desk .pick button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:100%;height:120px;padding:4px;border:0;background:transparent;font-size:13px}
+#desk .pick button i{font-style:normal}
+#desk .pick button span{display:block;background:#fff;box-shadow:0 0 0 1px #d5dde8;margin:auto}
+#desk .pick canvas{display:block;width:100%;height:100%}
+#desk .pick input{position:absolute;left:5px;top:5px;width:20px;height:20px;margin:0;z-index:1;accent-color:var(--blue)}
+@media(max-width:700px){#desk .withSide{grid-template-columns:minmax(0,1fr);gap:12px}#desk #pickSide{height:auto;min-height:0;padding:10px}#desk #pickList{display:flex;overflow-x:auto;padding-bottom:4px}#desk .pick{flex:0 0 92px}#desk .pick input{width:26px;height:26px}#desk #pickQuick button{min-height:38px;padding:4px 10px}}
+#desk #turnWrap{display:flex;align-items:center;justify-content:center;height:244px;border-radius:9px;background:#e7ecf3}
+#turnPage{background:#fff;box-shadow:0 1px 8px #14233930;transition:transform .2s}
+#turnPage canvas{display:block;width:100%;height:100%}
+#desk #turnNo{display:block;text-align:center;margin:6px 0 12px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){#turnPage{transition:none}}
 /* 切成兩頁 */
-#desk #halfWrap{display:flex;justify-content:center;padding:12px;border-radius:9px;background:#e7ecf3;margin-bottom:10px}
+#desk #halfNo{display:block;margin:0;color:var(--muted)}
+#desk #halfWrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:9px;background:#e7ecf3;margin-bottom:10px}
 #desk #halfBox{position:relative;background:#fff;box-shadow:0 1px 8px #14233930;touch-action:none;cursor:crosshair;overflow:hidden}
 #halfPage{width:100%;height:100%}
 #halfPage canvas{display:block;width:100%;height:100%}

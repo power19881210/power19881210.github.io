@@ -1111,6 +1111,7 @@
   }
   function popup(title, html, ok, label = "確定") {
     E("caption3").textContent = title;
+    panel.classList.toggle("wide3", html.includes("pickSide"));
     body.innerHTML = html;
     E("warn3").textContent = "";
     const yes = E("accept3");
@@ -1395,35 +1396,150 @@
       ],
     };
   }
-  // 套用範圍：本頁、勾選、全部、奇偶頁、橫直頁
-  const scopeBox = (id) =>
-    "<label>套用範圍<select id=" +
-    id +
-    "><option value=one>本頁（第 " +
-    (pos + 1) +
-    " 頁）</option>" +
-    (picked.size
-      ? "<option value=picked selected>勾選的 " + picked.size + " 頁</option>"
-      : "") +
-    "<option value=all>全部頁面</option><option value=odd>奇數頁</option><option value=even>偶數頁</option><option value=wide>橫式頁面</option><option value=tall>直式頁面</option></select></label>";
-  async function inScope(scope) {
-    const list = [];
-    for (const [i, p] of pages.entries()) {
-      let ok =
-        scope === "all" ||
-        (scope === "one" && i === pos) ||
-        (scope === "picked" && picked.has(i)) ||
-        (scope === "odd" && i % 2 === 0) ||
-        (scope === "even" && i % 2 === 1);
-      if (scope === "wide" || scope === "tall") {
-        await step(i, pages.length, "檢查第 " + (i + 1) + " 頁");
-        const s = await rdSize(p);
-        ok = scope === "wide" ? s.w > s.h : s.w <= s.h;
-      }
-      if (ok) list.push(i);
+  // 視窗側面板：縮圖多選、頁碼輸入與快選。onView(i) 在點縮圖時預覽該頁
+  const sideHtml =
+    '<aside id=pickSide><b>套用頁面　<span id=pickCount></span></b><input id=pickText placeholder="例如 1, 3, 5-8" aria-label="輸入頁碼" autocomplete=off><div id=pickQuick><button data-q=one>本頁</button><button data-q=all>全部</button><button data-q=odd>奇數</button><button data-q=even>偶數</button><button data-q=wide>橫式</button><button data-q=tall>直式</button><button data-q=none>清除</button></div><div id=pickList></div></aside>';
+  function pageText(set) {
+    const a = [...set].sort((x, y) => x - y),
+      out = [];
+    for (let i = 0; i < a.length; i++) {
+      const from = a[i];
+      while (a[i + 1] === a[i] + 1) i++;
+      out.push(from === a[i] ? from + 1 : from + 1 + "-" + (a[i] + 1));
     }
-    if (!list.length) throw Error("沒有符合範圍的頁面。");
-    return new Set(list);
+    return out.join(", ");
+  }
+  function pageSet(text) {
+    const set = new Set();
+    text = text
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
+      .replace(/\s*[-－–—~～至到]\s*/g, "-");
+    for (const part of text.split(/[,，、;；\s]+/).filter(Boolean)) {
+      const m = part.match(/^(\d+)(?:-(\d+))?$/);
+      if (!m) return null;
+      const a = +m[1],
+        b = +(m[2] || m[1]);
+      if (a < 1 || b < a || b > pages.length) return null;
+      for (let i = a; i <= b; i++) set.add(i - 1);
+    }
+    return set;
+  }
+  const firstPick = () =>
+    picked.size && !picked.has(pos) ? Math.min(...picked) : pos;
+  function sidePick(onView) {
+    let set = picked.size ? new Set(picked) : new Set([pos]),
+      view = firstPick(),
+      last = view,
+      bad = false;
+    const list = E("pickList"),
+      text = E("pickText"),
+      token = {},
+      items = pages.map((p, i) => {
+        const row = document.createElement("div"),
+          box = document.createElement("input"),
+          b = document.createElement("button"),
+          pic = document.createElement("span"),
+          no = document.createElement("i");
+        row.className = "pick";
+        box.type = "checkbox";
+        box.setAttribute("aria-label", "選取第 " + (i + 1) + " 頁");
+        b.setAttribute("aria-label", "預覽第 " + (i + 1) + " 頁");
+        no.textContent = i + 1;
+        b.append(pic, no);
+        box.onclick = (e) => {
+          const on = box.checked;
+          if (e.shiftKey)
+            for (let n = Math.min(i, last); n <= Math.max(i, last); n++)
+              on ? set.add(n) : set.delete(n);
+          else on ? set.add(i) : set.delete(i);
+          last = i;
+          sync();
+        };
+        b.onclick = () => {
+          if (onView) {
+            view = i;
+            onView(i);
+            sync();
+          } else box.click();
+        };
+        row.append(box, b);
+        row.dataset.n = i;
+        return { row, box, pic };
+      });
+    function sync(typing) {
+      items.forEach((x, i) => {
+        x.box.checked = set.has(i);
+        x.row.classList.toggle("on", set.has(i));
+        x.row.classList.toggle("view", !!onView && i === view);
+      });
+      E("pickCount").textContent = "已選 " + set.size + " 頁";
+      if (!typing) {
+        text.value = pageText(set);
+        bad = false;
+      }
+      text.setAttribute("aria-invalid", bad);
+    }
+    text.oninput = () => {
+      const s = pageSet(text.value);
+      bad = !s;
+      if (s) set = s;
+      sync(true);
+    };
+    text.onkeydown = (e) => {
+      if (e.key === "Enter") e.preventDefault();
+    };
+    for (const b of E("pickQuick").children)
+      b.onclick = async () => {
+        const q = b.dataset.q,
+          next = new Set();
+        for (const [i, p] of pages.entries()) {
+          let ok =
+            q === "all" ||
+            (q === "one" && i === pos) ||
+            (q === "odd" && i % 2 === 0) ||
+            (q === "even" && i % 2 === 1);
+          if (q === "wide" || q === "tall") {
+            const s = await rdSize(p);
+            ok = q === "wide" ? s.w > s.h : s.w <= s.h;
+          }
+          if (ok) next.add(i);
+        }
+        if (E("pickList") !== list) return;
+        set = next;
+        sync();
+      };
+    list.replaceChildren(...items.map((x) => x.row));
+    const seen = new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (e.isIntersecting) {
+            seen.unobserve(e.target);
+            const n = +e.target.dataset.n;
+            rdSize(pages[n])
+              .then((s) => {
+                const k = Math.min(76 / s.w, 92 / s.h),
+                  pic = items[n].pic;
+                pic.style.width = s.w * k + "px";
+                pic.style.height = s.h * k + "px";
+                return rdDraw(pic, pages[n], s, k, rd.token);
+              })
+              .catch(() => {});
+          }
+      },
+      { root: list, rootMargin: "200px" },
+    );
+    items.forEach((x) => seen.observe(x.row));
+    sync();
+    // 避免手機一打開就跳出鍵盤
+    if (document.activeElement === text) text.blur();
+    const row = items[view].row;
+    list.scrollTop = row.offsetTop - list.offsetTop - 40;
+    list.scrollLeft = row.offsetLeft - list.offsetLeft - 40;
+    return () => {
+      if (bad) throw Error("頁碼格式不正確，請輸入 1 到 " + pages.length + "，例如 1, 3, 5-8。");
+      if (!set.size) throw Error("請先選擇要處理的頁面。");
+      return new Set(set);
+    };
   }
   function rotate(list, deg) {
     const next = pages.map((p, i) =>
@@ -1433,33 +1549,53 @@
     pages = next;
     show();
   }
-  on("turn3", () =>
+  on("turn3", () => {
+    let chosen;
     popup(
       "旋轉頁面",
-      "<label>方向<select id=turnBy><option value=90>向右轉 90°（順時針）</option><option value=270>向左轉 90°（逆時針）</option><option value=180>轉 180°（上下顛倒）</option></select></label>" +
-        scopeBox("turnIn"),
-      async () => {
-        const deg = +E("turnBy").value;
-        rotate(await inScope(E("turnIn").value), deg);
-      },
+      "<div class=withSide>" +
+        sideHtml +
+        "<div><div id=turnWrap><div id=turnPage></div></div><small id=turnNo></small><label>方向<select id=turnBy><option value=90>向右轉 90°（順時針）</option><option value=270>向左轉 90°（逆時針）</option><option value=180>轉 180°（上下顛倒）</option></select></label></div></div>",
+      () => rotate(chosen(), +E("turnBy").value),
       "旋轉",
-    ),
-  );
+    );
+    const page = E("turnPage"),
+      spinIt = () =>
+        (page.style.transform = "rotate(" + E("turnBy").value + "deg)");
+    let shown = 0;
+    async function preview(n) {
+      const turn = ++shown,
+        s = await rdSize(pages[n]),
+        k = 220 / Math.max(s.w, s.h),
+        next = document.createElement("div");
+      await rdDraw(next, pages[n], s, k, rd.token);
+      if (turn !== shown || E("turnPage") !== page) return;
+      page.style.width = s.w * k + "px";
+      page.style.height = s.h * k + "px";
+      page.replaceChildren(...next.childNodes);
+      E("turnNo").textContent = "第 " + (n + 1) + " 頁旋轉後的樣子";
+      spinIt();
+    }
+    E("turnBy").onchange = spinIt;
+    chosen = sidePick((n) => preview(n).catch(() => {}));
+    preview(firstPick()).catch(() => {});
+  });
   // 切成兩頁：左右或上下，可調切線、重疊、順序與紙張
   on("half", async () => {
     if (!cur().view) return;
+    let chosen;
     popup(
       "切成兩頁",
-      '<div id=halfWrap><div id=halfBox><div id=halfPage></div><div id=halfLine></div></div></div><div class=cols3><label>切割方向<select id=halfDir><option value=x>左右兩頁</option><option value=y>上下兩頁</option></select></label><label>切線位置　<output id=halfOut>50%</output><input id=halfAt type=range min=10 max=90 step=0.5 value=50></label><label>重疊（毫米）<input id=halfLap type=number min=0 max=30 value=0></label></div><label class=line3><input id=halfSwap type=checkbox> <span id=halfSwapText></span></label><div class=cols3><label>切開後的紙張<select id=halfPaper><option value=fit>依切開後的大小</option><option value=a4>放到 A4（自動選直式或橫式）</option></select></label>' +
-        scopeBox("halfIn") +
-        "</div>",
+      "<div class=withSide>" +
+        sideHtml +
+        '<div><div id=halfWrap><div id=halfBox><div id=halfPage></div><div id=halfLine></div></div><small id=halfNo></small></div><div class=cols3><label>切割方向<select id=halfDir><option value=x>左右兩頁</option><option value=y>上下兩頁</option></select></label><label>切線位置　<output id=halfOut>50%</output><input id=halfAt type=range min=10 max=90 step=0.5 value=50></label><label>重疊（毫米）<input id=halfLap type=number min=0 max=30 value=0></label></div><label class=line3><input id=halfSwap type=checkbox> <span id=halfSwapText></span></label><div class=cols3><label>切開後的紙張<select id=halfPaper><option value=fit>依切開後的大小</option><option value=a4>放到 A4（自動選直式或橫式）</option></select></label></div></div></div>',
       async () => {
         const x = E("halfDir").value === "x",
           at = +E("halfAt").value / 100,
           lap = Math.max(0, Math.min(30, +E("halfLap").value || 0)) / mm / 2,
           swap = E("halfSwap").checked,
           a4 = E("halfPaper").value === "a4",
-          list = await inScope(E("halfIn").value),
+          list = chosen(),
           next = [];
         let here = 0;
         for (const [i, p] of pages.entries()) {
@@ -1530,15 +1666,24 @@
           : ((e.clientY - r.top) / r.height) * 100;
       update();
     };
-    const p = cur(),
-      s = await rdSize(p),
-      k = Math.min(300 / s.w, 230 / s.h);
-    // 直式頁面多半要切上下，橫式跨頁多半要切左右
-    E("halfDir").value = s.w > s.h ? "x" : "y";
-    update();
-    box.style.width = s.w * k + "px";
-    box.style.height = s.h * k + "px";
-    rdDraw(E("halfPage"), p, s, k, rd.token).catch(() => {});
+    let shown = 0;
+    async function preview(n, first) {
+      const turn = ++shown,
+        s = await rdSize(pages[n]);
+      if (turn !== shown || E("halfBox") !== box) return;
+      // 直式頁面多半要切上下，橫式跨頁多半要切左右
+      if (first) E("halfDir").value = s.w > s.h ? "x" : "y";
+      update();
+      const k = Math.min(300 / s.w, 230 / s.h);
+      box.style.width = s.w * k + "px";
+      box.style.height = s.h * k + "px";
+      E("halfNo").textContent = "預覽第 " + (n + 1) + " 頁";
+      const page = document.createElement("div");
+      await rdDraw(page, pages[n], s, k, rd.token);
+      if (turn === shown) E("halfPage")?.replaceChildren(...page.childNodes);
+    }
+    chosen = sidePick((n) => preview(n).catch(() => {}));
+    await preview(firstPick(), true).catch(() => {});
   });
   const lab = E("cropLab"),
     frame = E("frameCanvas"),
@@ -3780,6 +3925,8 @@
     syncPicked();
   });
   on("cancel3", cancelPicked);
+  on("half3", () => E("half").click());
+  on("turnPicked", () => E("turn3").click());
   on("spin3", () => {
     let a = pages.map((p, i) =>
       picked.has(i) ? { ...p, r: (p.r + 90) % 360 } : p,
@@ -4326,8 +4473,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 3.3 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 3.4 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「切成兩頁」與「旋轉多頁」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)
