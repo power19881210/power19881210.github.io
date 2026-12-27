@@ -778,11 +778,6 @@
     pages.splice(pos, 1);
     go(Math.min(pos, pages.length - 1));
   };
-  E("spin").onclick = () => {
-    let p = cur();
-    change({ ...p, r: (p.r + 90) % 360 });
-    show();
-  };
   window.addEventListener("keydown", (e) => {
     if (
       !doc ||
@@ -1187,7 +1182,41 @@
   }
   document
     .querySelectorAll("[data-panel]")
-    .forEach((b) => (b.onclick = () => pickTab(b.dataset.panel)));
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          const folded = desk.classList.contains("fold");
+          if (b.classList.contains("active")) return fold(!folded);
+          if (folded) fold(false);
+          pickTab(b.dataset.panel);
+        }),
+    );
+  // 收合工具列，讓文件區更大
+  function fold(on, quiet) {
+    desk.classList.toggle("fold", on);
+    const b = E("fold3");
+    b.setAttribute("aria-expanded", !on);
+    b.title = on ? "展開工具列" : "收合工具列";
+    b.setAttribute("aria-label", b.title);
+    if (quiet) return;
+    try {
+      localStorage.setItem("pdf-fold", on ? "1" : "");
+    } catch {}
+    if (doc) show();
+  }
+  on("fold3", () => fold(!desk.classList.contains("fold")));
+  try {
+    fold(!!localStorage.getItem("pdf-fold"), true);
+  } catch {}
+  // 寬螢幕把文件分頁放進頂端列，省下一整列
+  const wideTop = matchMedia("(min-width:1000px)"),
+    placeDocs = () =>
+      E(wideTop.matches ? "titleFile" : "editTools").after(E("docs"));
+  wideTop.onchange = () => {
+    placeDocs();
+    if (doc) show();
+  };
+  placeDocs();
   pickTab("art");
   on("newTab", () => window.open("./", "_blank", "noopener"));
   on("quickConvert", () => E("other").click());
@@ -1286,23 +1315,19 @@
   function blankSize() {
     return '<select id="size3"><option value="595,842">A4 直式</option><option value="842,595">A4 橫式</option><option value="960,540">16:9 白板</option><option value="729,1032">B4（JIS）</option><option value="842,1191">A3</option></select>';
   }
-  async function emptyFile(size) {
+  async function emptyFile(size, count = 1) {
     let out = await PDF.create();
-    out.addPage(size);
+    for (let i = 0; i < count; i++) out.addPage(size);
     return new File([await out.save()], "空白文件.pdf", {
       type: "application/pdf",
     });
   }
-  function blankAction(newdoc) {
+  on("newBlank", () =>
     popup("選擇紙張", blankSize(), async () => {
-      let f = await emptyFile(E("size3").value.split(",").map(Number));
-      if (newdoc) await open(f);
-      else await append([f], pos + 1);
-    });
-  }
-  on("newBlank", () => blankAction(true));
-  on("blank", () => blankAction(false));
-  async function append(files, at, replace = 0) {
+      await open(await emptyFile(E("size3").value.split(",").map(Number)));
+    }),
+  );
+  async function append(files, at, replace = 0, only = "") {
     const arr = [],
       added = [];
     try {
@@ -1310,8 +1335,13 @@
         await step(k, files.length, "讀取 " + f.name);
         const d = await pdfDoc(f);
         added.push(d);
+        const want = only ? pageSet(only, d.numPages) : null;
+        if (only && !want?.size)
+          throw Error(
+            "頁碼不正確，這份 PDF 共 " + d.numPages + " 頁，例如 1, 3, 5-8。",
+          );
         for (let i = 1; i <= d.numPages; i++)
-          arr.push({ doc: d, file: f, i, r: 0, marks: [] });
+          if (!want || want.has(i - 1)) arr.push({ doc: d, file: f, i, r: 0, marks: [] });
       }
     } catch (e) {
       added.forEach((d) => d.destroy());
@@ -1322,7 +1352,74 @@
     pages.splice(at, replace, ...arr);
     go(at);
   }
-  on("merge", () => askFiles(".pdf", (fs) => append(fs, pages.length), true));
+  // 插入頁面：PDF、圖片或空白頁，可指定位置與頁碼
+  on("insert3", () => {
+    let kind = "file",
+      files = [];
+    popup(
+      "插入頁面",
+      '<div id=insKind class=seg3><button data-v=file aria-pressed=true>PDF 或圖片檔案</button><button data-v=blank aria-pressed=false>空白頁</button></div><div id=insFileBox><input id=insFile type=file multiple hidden><button id=insPick class=primary>選擇檔案</button><p id=insNames>可一次選多個 PDF 或照片，照片會放到 A4。</p><label id=insOnlyBox hidden>只插入這些頁（留空就是全部）<input id=insOnly placeholder="例如 1, 3, 5-8" autocomplete=off></label></div><div id=insBlankBox class=cols3 hidden><label>紙張<select id=insSize><option value=same>和本頁一樣大</option>' +
+        blankSize().replace(/<\/?select[^>]*>/g, "") +
+        '</select></label><label>頁數<input id=insCount type=number min=1 max=100 value=1></label></div><label>插入位置<select id=insAt><option value=after>本頁之後（第 ' +
+        (pos + 1) +
+        " 頁後面）</option><option value=before>本頁之前</option><option value=end>整份最後面</option><option value=start>整份最前面</option><option value=page>指定頁之後…</option></select></label><label id=insPageBox hidden>第幾頁之後<input id=insPage type=number min=0 max=" +
+        pages.length +
+        " value=" +
+        (pos + 1) +
+        "></label>",
+      async () => {
+        const where = E("insAt").value,
+          n = Math.floor(+E("insPage").value);
+        if (where === "page" && !(n >= 0 && n <= pages.length))
+          throw Error("請輸入 0 到 " + pages.length + " 的頁碼。");
+        const at = {
+          after: pos + 1,
+          before: pos,
+          end: pages.length,
+          start: 0,
+          page: n,
+        }[where];
+        if (kind === "blank") {
+          const count = Math.max(1, Math.min(100, +E("insCount").value || 1));
+          let size = E("insSize").value;
+          if (size === "same") {
+            const s = await rdSize(cur());
+            size = [s.w, s.h];
+          } else size = size.split(",").map(Number);
+          return append([await emptyFile(size, count)], at);
+        }
+        if (!files.length) throw Error("請先選擇檔案。");
+        const only = files.length === 1 ? E("insOnly").value.trim() : "",
+          list = [];
+        for (const f of files)
+          list.push(isPicture(f) ? await photosPdf([f]) : f);
+        await append(list, at, 0, only);
+      },
+      "插入",
+    );
+    segment("insKind", (v) => {
+      kind = v;
+      E("insFileBox").hidden = v !== "file";
+      E("insBlankBox").hidden = v !== "blank";
+    });
+    const input = E("insFile");
+    if (!/Android|iPhone|iPad/.test(navigator.userAgent))
+      input.accept = ".pdf,image/*";
+    E("insPick").onclick = () => input.click();
+    input.onchange = () => {
+      if (!input.files.length) return;
+      files = [...input.files];
+      E("warn3").textContent = "";
+      E("insNames").textContent =
+        "已選 " + files.length + " 個：" + files.map((f) => f.name).join("、");
+      E("insPick").textContent = "重新選擇";
+      E("insOnlyBox").hidden = files.length !== 1 || isPicture(files[0]);
+    };
+    E("insAt").onchange = () =>
+      (E("insPageBox").hidden = E("insAt").value !== "page");
+  });
+  const isPicture = (f) =>
+    f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name);
   on("replace3", () => askFiles(".pdf", (fs) => append(fs, pos, 1)));
   on("copy3", () => {
     change(cur());
@@ -1409,7 +1506,7 @@
     }
     return out.join(", ");
   }
-  function pageSet(text) {
+  function pageSet(text, max = pages.length) {
     const set = new Set();
     text = text
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248))
@@ -1419,7 +1516,7 @@
       if (!m) return null;
       const a = +m[1],
         b = +(m[2] || m[1]);
-      if (a < 1 || b < a || b > pages.length) return null;
+      if (a < 1 || b < a || b > max) return null;
       for (let i = a; i <= b; i++) set.add(i - 1);
     }
     return set;
@@ -1549,19 +1646,29 @@
     pages = next;
     show();
   }
+  // 一排按鈕擇一，回傳目前值給 onPick
+  function segment(id, onPick) {
+    const list = [...E(id).children];
+    for (const b of list)
+      b.onclick = () => {
+        list.forEach((x) => x.setAttribute("aria-pressed", x === b));
+        onPick(b.dataset.v);
+      };
+  }
   on("turn3", () => {
-    let chosen;
+    let chosen,
+      deg = 90;
     popup(
       "旋轉頁面",
       "<div class=withSide>" +
         sideHtml +
-        "<div><div id=turnWrap><div id=turnPage></div></div><small id=turnNo></small><label>方向<select id=turnBy><option value=90>向右轉 90°（順時針）</option><option value=270>向左轉 90°（逆時針）</option><option value=180>轉 180°（上下顛倒）</option></select></label></div></div>",
-      () => rotate(chosen(), +E("turnBy").value),
+        "<div><div id=turnWrap><div id=turnPage></div></div><small id=turnNo></small><div id=turnBy class=seg3><button data-v=270 aria-pressed=false><b>↺</b>向左轉 90°<small>逆時針</small></button><button data-v=90 aria-pressed=true><b>↻</b>向右轉 90°<small>順時針</small></button><button data-v=180 aria-pressed=false><b>⇅</b>轉 180°<small>上下顛倒</small></button></div></div></div>",
+      () => rotate(chosen(), deg),
       "旋轉",
     );
     const page = E("turnPage"),
       spinIt = () =>
-        (page.style.transform = "rotate(" + E("turnBy").value + "deg)");
+        (page.style.transform = "rotate(" + (deg === 270 ? -90 : deg) + "deg)");
     let shown = 0;
     async function preview(n) {
       const turn = ++shown,
@@ -1576,7 +1683,10 @@
       E("turnNo").textContent = "第 " + (n + 1) + " 頁旋轉後的樣子";
       spinIt();
     }
-    E("turnBy").onchange = spinIt;
+    segment("turnBy", (v) => {
+      deg = +v;
+      spinIt();
+    });
     chosen = sidePick((n) => preview(n).catch(() => {}));
     preview(firstPick()).catch(() => {});
   });
@@ -2315,36 +2425,36 @@
     im.blob = f;
     return im;
   }
+  async function photosPdf(files, name = files[0].name + ".pdf") {
+    let out = await PDF.create();
+    for (const [n, f] of files.entries()) {
+      await step(n, files.length, "加入照片 " + (n + 1) + " / " + files.length);
+      let im = await img(f),
+        k = Math.min(1, 3200 / Math.max(im.width, im.height)),
+        c = mk(im.width * k, im.height * k),
+        g = c.getContext("2d");
+      g.fillStyle = "white";
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(im, 0, 0, c.width, c.height);
+      let pic = await out.embedJpg(c.toDataURL("image/jpeg", 0.94)),
+        p = out.addPage(c.width > c.height ? [842, 595] : [595, 842]),
+        { width, height } = pic.scaleToFit(p.getWidth(), p.getHeight());
+      p.drawImage(pic, {
+        width,
+        height,
+        x: (p.getWidth() - width) / 2,
+        y: (p.getHeight() - height) / 2,
+      });
+    }
+    return new File([await out.save()], name, { type: "application/pdf" });
+  }
   on("imgPdf", () =>
     askFiles(
       "image/*",
       async (files) => {
-        let out = await PDF.create();
-        for (const [n, f] of files.entries()) {
-          await step(n, files.length, "加入照片 " + (n + 1) + " / " + files.length);
-          let im = await img(f),
-            k = Math.min(1, 3200 / Math.max(im.width, im.height)),
-            c = mk(im.width * k, im.height * k),
-            g = c.getContext("2d");
-          g.fillStyle = "white";
-          g.fillRect(0, 0, c.width, c.height);
-          g.drawImage(im, 0, 0, c.width, c.height);
-          let pic = await out.embedJpg(c.toDataURL("image/jpeg", 0.94)),
-            p = out.addPage(c.width > c.height ? [842, 595] : [595, 842]),
-            { width, height } = pic.scaleToFit(p.getWidth(), p.getHeight());
-          p.drawImage(pic, {
-            width,
-            height,
-            x: (p.getWidth() - width) / 2,
-            y: (p.getHeight() - height) / 2,
-          });
-        }
+        const f = await photosPdf(files, "照片合併.pdf");
         locked = false;
-        await open(
-          new File([await out.save()], "照片合併.pdf", {
-            type: "application/pdf",
-          }),
-        );
+        await open(f);
       },
       true,
     ),
@@ -3422,78 +3532,149 @@
       ToUnicode: map,
     });
   }
-  on("searchPdf", () => {
-    if (
-      confirm(
-        "逐頁辨識繁中、英文，輸出圖片和隱藏文字層。辨識需要時間，文字可能有誤。",
-      )
-    )
-      work(async () => {
-        let out = await PDF.create(),
-          fontRef = invisibleFont(out),
-          worker = await Tesseract.createWorker(["chi_tra", "eng"], 1, {
-            workerPath: new URL("worker.min.js", location.href).href,
-            corePath: new URL("tesseract-core-lstm.wasm.js", location.href)
-              .href,
-            workerBlobURL: false,
-            langPath: new URL(".", location.href).href.slice(0, -1),
-            gzip: false,
-            cacheMethod: "none",
-          });
-        let count = 0;
-        try {
-          await eachCanvas(async (c, i, v) => {
-            let page = out.addPage([v.width, v.height]);
-            page.drawImage(
-              await out.embedJpg(c.toDataURL("image/jpeg", 0.96)),
-              { width: v.width, height: v.height },
-            );
-            let res = await until(
-                worker.recognize(c, {}, { blocks: true, text: true }),
-              ),
-              ops = "";
-            page.node.setFontDictionary(PDFLib.PDFName.of("OCR"), fontRef);
-            for (let block of res.data.blocks || [])
-              for (let para of block.paragraphs)
-                for (let line of para.lines) {
-                  let t = line.text
-                    .trim()
-                    .replace(/([一-鿿]) +(?=[一-鿿])/g, "$1")
-                    .replace(/[\uD800-\uDFFF]/g, "");
-                  if (!t) continue;
-                  let { x0, y0, x1, y1 } = line.bbox,
-                    h = Math.max(1, ((y1 - y0) * v.height) / c.height),
-                    x = (x0 * v.width) / c.width,
-                    y = v.height - (y1 * v.height) / c.height;
-                  let hex = t
-                    .split("")
-                    .map((ch) => ch.charCodeAt(0).toString(16).padStart(4, "0"))
-                    .join("");
-                  ops +=
-                    "BT /OCR " +
-                    h +
-                    " Tf 3 Tr " +
-                    (100 * (x1 - x0) * v.width) / c.width / t.length / h +
-                    " Tz 1 0 0 1 " +
-                    x +
-                    " " +
-                    y +
-                    " Tm <" +
-                    hex +
-                    "> Tj ET\n";
-                  count++;
-                }
-            if (ops)
-              page.node.addContentStream(
-                out.context.register(out.context.flateStream(ops)),
-              );
-          }, 2.25);
-        } finally {
-          await worker.terminate();
-        }
-        if (count) download(await out.save(), base() + "_OCR.pdf");
-        else say("沒有辨識到文字，請換用清晰的掃描檔。");
-      });
+  let ocrPage = "";
+  const ocrWorker = () =>
+    until(
+      Tesseract.createWorker(["chi_tra", "eng"], 1, {
+        workerPath: new URL("worker.min.js", location.href).href,
+        corePath: new URL("tesseract-core-lstm.wasm.js", location.href).href,
+        workerBlobURL: false,
+        langPath: new URL(".", location.href).href.slice(0, -1),
+        gzip: false,
+        cacheMethod: "none",
+        logger: (m) => {
+          if (m.status === "recognizing text" && job && !job.off)
+            E("jobText").textContent =
+              ocrPage + "，辨識 " + Math.round(m.progress * 100) + "%";
+        },
+      }),
+    );
+  const ocrTidy = (t) =>
+    t.trim().replace(/([一-鿿，。、？！：；（）]) +(?=[一-鿿，。、？！：；（）])/g, "$1");
+  async function ocrText(list) {
+    const worker = await ocrWorker(),
+      out = [];
+    try {
+      await eachCanvas(
+        async (c, i) => {
+          ocrPage = "第 " + (i + 1) + " / " + list.length + " 頁";
+          out.push(ocrTidy((await until(worker.recognize(c))).data.text));
+        },
+        2.25,
+        list,
+      );
+    } finally {
+      await worker.terminate();
+    }
+    return out;
+  }
+  async function ocrPdf(list) {
+    const out = await PDF.create(),
+      fontRef = invisibleFont(out),
+      worker = await ocrWorker();
+    let count = 0;
+    try {
+      await eachCanvas(async (c, i, v) => {
+        let page = out.addPage([v.width, v.height]);
+        page.drawImage(
+          await out.embedJpg(c.toDataURL("image/jpeg", 0.96)),
+          { width: v.width, height: v.height },
+        );
+        let res = await until(
+            worker.recognize(c, {}, { blocks: true, text: true }),
+          ),
+          ops = "";
+        page.node.setFontDictionary(PDFLib.PDFName.of("OCR"), fontRef);
+        for (let block of res.data.blocks || [])
+          for (let para of block.paragraphs)
+            for (let line of para.lines) {
+              let t = line.text
+                .trim()
+                .replace(/([一-鿿]) +(?=[一-鿿])/g, "$1")
+                .replace(/[\uD800-\uDFFF]/g, "");
+              if (!t) continue;
+              let { x0, y0, x1, y1 } = line.bbox,
+                h = Math.max(1, ((y1 - y0) * v.height) / c.height),
+                x = (x0 * v.width) / c.width,
+                y = v.height - (y1 * v.height) / c.height;
+              let hex = t
+                .split("")
+                .map((ch) => ch.charCodeAt(0).toString(16).padStart(4, "0"))
+                .join("");
+              ops +=
+                "BT /OCR " +
+                h +
+                " Tf 3 Tr " +
+                (100 * (x1 - x0) * v.width) / c.width / t.length / h +
+                " Tz 1 0 0 1 " +
+                x +
+                " " +
+                y +
+                " Tm <" +
+                hex +
+                "> Tj ET\n";
+              count++;
+            }
+        if (ops)
+          page.node.addContentStream(
+            out.context.register(out.context.flateStream(ops)),
+          );
+      }, 2.25, list);
+    } finally {
+      await worker.terminate();
+    }
+    if (!count) throw Error("沒有辨識到文字，請換用清晰的掃描檔。");
+    download(await out.save(), base() + "_OCR.pdf");
+  }
+  on("ocr3", () => {
+    if (!doc) return;
+    let chosen,
+      kind = "text";
+    popup(
+      "OCR 文字辨識",
+      "<div class=withSide>" +
+        sideHtml +
+        "<div><div id=ocrKind class=seg3><button data-v=text aria-pressed=true>取得文字<small>可複製、下載</small></button><button data-v=pdf aria-pressed=false>可搜尋的 PDF<small>外觀不變，可選字</small></button></div><p>辨識繁體中文和英文，適合掃描檔與照片。手寫字、公式和表格容易出錯，請核對。</p><p>每頁大約需要幾秒到十幾秒，可以中途取消。可搜尋的 PDF 只會包含左邊所選的頁面。</p></div></div>",
+      async () => {
+        const set = chosen(),
+          index = [...set].sort((a, b) => a - b),
+          list = index.map((i) => pages[i]);
+        if (kind === "pdf") return ocrPdf(list);
+        const text = await ocrText(list);
+        if (!text.some(Boolean))
+          throw Error("沒有辨識到文字，請換用清晰的掃描檔。");
+        popup(
+          "辨識結果",
+          "<textarea id=ocrOut rows=14 aria-label=辨識結果></textarea><div class=line3><button id=ocrCopy class=primary>複製全部</button><button id=ocrSave>下載文字檔</button><span id=ocrNote role=status></span></div><small>可直接在這裡修改，再複製或下載。</small>",
+        );
+        E("ocrOut").value =
+          list.length > 1
+            ? text
+                .map((t, n) => "【第 " + (index[n] + 1) + " 頁】\n" + t)
+                .join("\n\n")
+            : text[0];
+        E("ocrCopy").onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(E("ocrOut").value);
+          } catch {
+            E("ocrOut").select();
+            document.execCommand("copy");
+          }
+          E("ocrNote").textContent = "已複製";
+        };
+        E("ocrSave").onclick = () =>
+          download("\ufeff" + E("ocrOut").value, base() + "_文字.txt", "text/plain;charset=utf-8");
+        return false;
+      },
+      "開始辨識",
+    );
+    segment("ocrKind", (v) => (kind = v));
+    chosen = sidePick();
+  });
+  on("ocrBar", () => E("ocr3").click());
+  on("quickOcr", () => {
+    E("other").click();
+    document.querySelectorAll("nav button")[1].click();
   });
   let installer;
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -3506,7 +3687,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.4.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔（約 8 MB）</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.5.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔（約 8 MB）</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -3751,9 +3932,10 @@
         ["符合頁寬", act("fitEdit")],
         ["符合整頁", act("whole")],
         ["去白邊／A4 尺寸", act("trim"), "", false, true],
-        ["向右轉 90°", act("spin")],
+        ["向右轉 90°", () => rotate(new Set([pos]), 90)],
         ["向左轉 90°", () => rotate(new Set([pos]), 270)],
-        ["旋轉更多頁…", act("turn3")],
+        ["轉 180°", () => rotate(new Set([pos]), 180)],
+        ["旋轉多頁…", act("turn3")],
         ["切成兩頁（左右／上下）", act("half")],
         ["擷取頁面", act("extract")],
         ["上一頁", act("prevEdit"), "PgUp", !pos],
@@ -3764,7 +3946,9 @@
       ["另存 PDF", act("saveEdit"), "Ctrl+S", false, true],
       ["存可編輯版", saveProject, "Ctrl+Shift+S"],
       ["列印中心", act("print3"), "Ctrl+P"],
-      ["閱讀模式", act("readMode"), "", false, true],
+      ["插入頁面／檔案", act("insert3"), "", false, true],
+      ["OCR 文字辨識", act("ocr3")],
+      ["閱讀模式", act("readMode")],
     );
     context(e, items);
   }
@@ -3894,7 +4078,7 @@
           "旋轉此頁",
           () => {
             pos = i;
-            E("spin").click();
+            rotate(new Set([pos]), 90);
           },
         ],
         [
@@ -3934,15 +4118,6 @@
   on("cancel3", cancelPicked);
   on("half3", () => E("half").click());
   on("turnPicked", () => E("turn3").click());
-  on("spin3", () => {
-    let a = pages.map((p, i) =>
-      picked.has(i) ? { ...p, r: (p.r + 90) % 360 } : p,
-    );
-    change(cur());
-    pages = a;
-    cancelPicked();
-    show();
-  });
   on("delete3", () => {
     if (picked.size >= pages.length) return say("至少需保留一頁。");
     let a = pages.filter((_, i) => !picked.has(i));
@@ -4108,6 +4283,7 @@
     batch: "M3 6h15v15M6 2v16h16M10 2v12h12",
     trim: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M7 7h10v10H7Z",
     half: "M2 5h20v14H2ZM12 2v4m0 3v6m0 3v4",
+    insert3: "M5 3h9l5 5v13H5ZM14 3v5h5M12 11v7M8.5 14.5h7",
     turn3: "M5 9a8 8 0 0 1 14-1M19 3v5h-5M19 15a8 8 0 0 1-14 1M5 21v-5h5",
     replace3: "M3 7h17l-4-4m4 14H3l4 4",
     move3: "M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5",
@@ -4120,7 +4296,7 @@
     ppt: paths.project,
     excel: "M3 4h18v16H3ZM3 9h18M3 14h18M9 4v16M15 4v16",
     md: "M2 5h20v14H2ZM5 15V9l3 3 3-3v6m6-6v6m-2-2 2 2 2-2",
-    searchPdf: paths.autoQ,
+    ocr3: "M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9",
     flatten: "M2 9l10-5 10 5-10 5ZM2 13l10 5 10-5M2 17l10 5 10-5",
     penBox: paths.palette,
   });
@@ -4130,7 +4306,7 @@
     "erase",
     "insert",
     "geometry",
-    "spin",
+    "turn3",
     "half",
     "cut",
     "split",
@@ -4139,10 +4315,10 @@
     "laser",
     "curtain",
     "timer3",
+    "ocr3",
     "print3",
     "stamp",
     "pngs",
-    "searchPdf",
     "black",
   ]) {
     let b = E(k) || desk.querySelector("[data-tool=" + k + "]");
@@ -4161,6 +4337,8 @@
         '"/></svg>',
     );
   }
+  E("insert3").title = "插入頁面／檔案（合併 PDF、空白頁）";
+  E("ocr3").title = "OCR 文字辨識（取得文字、可搜尋的 PDF）";
   E("toolSearch").onkeydown = (e) => {
     if (e.key !== "Enter") return;
     let q = e.target.value.trim(),
@@ -4480,8 +4658,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 3.4 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「切成兩頁」與「旋轉多頁」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 3.5 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)
