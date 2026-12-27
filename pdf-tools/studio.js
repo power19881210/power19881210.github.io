@@ -1395,20 +1395,150 @@
       ],
     };
   }
-  on("half", () => {
-    let p = cur(),
-      x = p.dx,
-      y = p.dy,
-      w = p.w,
-      h = p.h;
-    change(p);
-    pages.splice(
-      pos,
-      1,
-      cropped(p, x, y, x + w / 2, y + h),
-      cropped(p, x + w / 2, y, x + w, y + h),
+  // 套用範圍：本頁、勾選、全部、奇偶頁、橫直頁
+  const scopeBox = (id) =>
+    "<label>套用範圍<select id=" +
+    id +
+    "><option value=one>本頁（第 " +
+    (pos + 1) +
+    " 頁）</option>" +
+    (picked.size
+      ? "<option value=picked selected>勾選的 " + picked.size + " 頁</option>"
+      : "") +
+    "<option value=all>全部頁面</option><option value=odd>奇數頁</option><option value=even>偶數頁</option><option value=wide>橫式頁面</option><option value=tall>直式頁面</option></select></label>";
+  async function inScope(scope) {
+    const list = [];
+    for (const [i, p] of pages.entries()) {
+      let ok =
+        scope === "all" ||
+        (scope === "one" && i === pos) ||
+        (scope === "picked" && picked.has(i)) ||
+        (scope === "odd" && i % 2 === 0) ||
+        (scope === "even" && i % 2 === 1);
+      if (scope === "wide" || scope === "tall") {
+        await step(i, pages.length, "檢查第 " + (i + 1) + " 頁");
+        const s = await rdSize(p);
+        ok = scope === "wide" ? s.w > s.h : s.w <= s.h;
+      }
+      if (ok) list.push(i);
+    }
+    if (!list.length) throw Error("沒有符合範圍的頁面。");
+    return new Set(list);
+  }
+  function rotate(list, deg) {
+    const next = pages.map((p, i) =>
+      list.has(i) ? { ...p, r: (p.r + deg) % 360 } : p,
     );
+    change(cur());
+    pages = next;
     show();
+  }
+  on("turn3", () =>
+    popup(
+      "旋轉頁面",
+      "<label>方向<select id=turnBy><option value=90>向右轉 90°（順時針）</option><option value=270>向左轉 90°（逆時針）</option><option value=180>轉 180°（上下顛倒）</option></select></label>" +
+        scopeBox("turnIn"),
+      async () => {
+        const deg = +E("turnBy").value;
+        rotate(await inScope(E("turnIn").value), deg);
+      },
+      "旋轉",
+    ),
+  );
+  // 切成兩頁：左右或上下，可調切線、重疊、順序與紙張
+  on("half", async () => {
+    if (!cur().view) return;
+    popup(
+      "切成兩頁",
+      '<div id=halfWrap><div id=halfBox><div id=halfPage></div><div id=halfLine></div></div></div><div class=cols3><label>切割方向<select id=halfDir><option value=x>左右兩頁</option><option value=y>上下兩頁</option></select></label><label>切線位置　<output id=halfOut>50%</output><input id=halfAt type=range min=10 max=90 step=0.5 value=50></label><label>重疊（毫米）<input id=halfLap type=number min=0 max=30 value=0></label></div><label class=line3><input id=halfSwap type=checkbox> <span id=halfSwapText></span></label><div class=cols3><label>切開後的紙張<select id=halfPaper><option value=fit>依切開後的大小</option><option value=a4>放到 A4（自動選直式或橫式）</option></select></label>' +
+        scopeBox("halfIn") +
+        "</div>",
+      async () => {
+        const x = E("halfDir").value === "x",
+          at = +E("halfAt").value / 100,
+          lap = Math.max(0, Math.min(30, +E("halfLap").value || 0)) / mm / 2,
+          swap = E("halfSwap").checked,
+          a4 = E("halfPaper").value === "a4",
+          list = await inScope(E("halfIn").value),
+          next = [];
+        let here = 0;
+        for (const [i, p] of pages.entries()) {
+          if (i === pos) here = next.length;
+          if (!list.has(i)) {
+            next.push(p);
+            continue;
+          }
+          await step(i, pages.length, "切割第 " + (i + 1) + " 頁");
+          const s = await rdSize(p),
+            len = x ? s.w : s.h,
+            cut = len * at,
+            one = Math.min(len, cut + lap),
+            two = Math.max(0, cut - lap),
+            part = (a, b) => {
+              const w = x ? b - a : s.w,
+                h = x ? s.h : b - a;
+              return {
+                ...cropped(
+                  { ...p, view: s.v },
+                  s.dx + (x ? a : 0),
+                  s.dy + (x ? 0 : a),
+                  s.dx + (x ? b : s.w),
+                  s.dy + (x ? s.h : b),
+                ),
+                stock: a4
+                  ? w > h
+                    ? { w: 297, h: 210, r: p.r }
+                    : { w: 210, h: 297, r: p.r }
+                  : null,
+              };
+            },
+            pair = [part(0, one), part(two, len)];
+          next.push(...(swap ? pair.reverse() : pair));
+        }
+        change(cur());
+        pages = next;
+        pos = here;
+        show();
+      },
+      "切割",
+    );
+    const box = E("halfBox"),
+      line = E("halfLine"),
+      update = () => {
+        const x = E("halfDir").value === "x",
+          v = E("halfAt").value + "%";
+        line.style.cssText = x
+          ? "left:" + v + ";top:0;bottom:0;border-left:2px dashed #d2342b"
+          : "top:" + v + ";left:0;right:0;border-top:2px dashed #d2342b";
+        E("halfOut").textContent = v;
+        E("halfSwapText").textContent = x
+          ? "右半頁排在前面（直書、由右往左讀）"
+          : "下半頁排在前面";
+      };
+    E("halfDir").onchange = () => {
+      E("halfAt").value = 50;
+      update();
+    };
+    E("halfAt").oninput = update;
+    box.onpointerdown = box.onpointermove = (e) => {
+      if (e.type === "pointerdown") box.setPointerCapture(e.pointerId);
+      else if (!box.hasPointerCapture(e.pointerId)) return;
+      const r = box.getBoundingClientRect();
+      E("halfAt").value =
+        E("halfDir").value === "x"
+          ? ((e.clientX - r.left) / r.width) * 100
+          : ((e.clientY - r.top) / r.height) * 100;
+      update();
+    };
+    const p = cur(),
+      s = await rdSize(p),
+      k = Math.min(300 / s.w, 230 / s.h);
+    // 直式頁面多半要切上下，橫式跨頁多半要切左右
+    E("halfDir").value = s.w > s.h ? "x" : "y";
+    update();
+    box.style.width = s.w * k + "px";
+    box.style.height = s.h * k + "px";
+    rdDraw(E("halfPage"), p, s, k, rd.token).catch(() => {});
   });
   const lab = E("cropLab"),
     frame = E("frameCanvas"),
@@ -3469,7 +3599,10 @@
         ["符合頁寬", act("fitEdit")],
         ["符合整頁", act("whole")],
         ["去白邊／A4 尺寸", act("trim"), "", false, true],
-        ["順時針旋轉", act("spin")],
+        ["向右轉 90°", act("spin")],
+        ["向左轉 90°", () => rotate(new Set([pos]), 270)],
+        ["旋轉更多頁…", act("turn3")],
+        ["切成兩頁（左右／上下）", act("half")],
         ["擷取頁面", act("extract")],
         ["上一頁", act("prevEdit"), "PgUp", !pos],
         ["下一頁", act("nextEdit"), "PgDn", pos === pages.length - 1],
@@ -3821,6 +3954,7 @@
     batch: "M3 6h15v15M6 2v16h16M10 2v12h12",
     trim: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M7 7h10v10H7Z",
     half: "M2 5h20v14H2ZM12 2v4m0 3v6m0 3v4",
+    turn3: "M5 9a8 8 0 0 1 14-1M19 3v5h-5M19 15a8 8 0 0 1-14 1M5 21v-5h5",
     replace3: "M3 7h17l-4-4m4 14H3l4 4",
     move3: "M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5",
     extract: "M4 3h8M4 3v18h16V11M10 14 21 3M14 3h7v7",
@@ -4192,7 +4326,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 3.2 操作說明",
+      "PDF 編輯小幫手 3.3 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
