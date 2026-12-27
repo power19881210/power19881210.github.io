@@ -27,6 +27,68 @@
   const cur = () => pages[pos],
     say = (s) => (foot.textContent = s),
     buttons = [...desk.querySelectorAll("[data-tool]")];
+  // 進度視窗：耗時工作共用。begin() 開始，step() 回報並讓畫面更新，按取消會丟出 STOP。
+  const jobBox = E("job3"),
+    STOP = Symbol("stop");
+  let job = null,
+    lastRest = 0;
+  function begin(title = "處理中") {
+    if (job) return () => {};
+    const t = (job = { off: false });
+    t.stopped = new Promise((_, no) => {
+      t.stop = () => {
+        t.off = true;
+        E("jobStop").disabled = true;
+        E("jobText").textContent = "正在取消…";
+        no(STOP);
+      };
+    });
+    t.stopped.catch(() => {});
+    E("jobTitle").textContent = title;
+    E("jobText").textContent = "準備中…";
+    E("jobStop").disabled = false;
+    E("jobBar").removeAttribute("value");
+    const timer = setTimeout(() => job === t && jobBox.showModal(), 450);
+    return () => {
+      clearTimeout(timer);
+      if (job !== t) return;
+      job = null;
+      if (jobBox.open) jobBox.close();
+    };
+  }
+  E("jobStop").onclick = () => job?.stop();
+  jobBox.oncancel = (e) => {
+    e.preventDefault();
+    job?.stop();
+  };
+  const until = (p) => (job ? Promise.race([p, job.stopped]) : p);
+  const rest = () =>
+    new Promise((ok) => {
+      const c = new MessageChannel();
+      c.port1.onmessage = () => {
+        c.port1.close();
+        ok();
+      };
+      c.port2.postMessage(0);
+    });
+  function progress(n, total, text) {
+    if (!job || job.off) return;
+    E("jobText").textContent = text;
+    if (total) {
+      E("jobBar").max = total;
+      E("jobBar").value = n;
+    } else E("jobBar").removeAttribute("value");
+  }
+  async function step(n, total, text) {
+    if (job?.off) throw STOP;
+    progress(n, total, text);
+    if (job) say(text);
+    if (performance.now() - lastRest > 50) {
+      await rest();
+      lastRest = performance.now();
+    }
+    if (job?.off) throw STOP;
+  }
   function toggle(on) {
     desk.hidden = !on;
     main.hidden = on;
@@ -37,15 +99,18 @@
   E("backEdit").onclick = () => toggle(true);
   toggle(true);
   E("openBtn").onclick = E("startEdit").onclick = () => file.click();
+  // 手機檔案選擇器會把不認得的 .yhpdf 變成灰色，因此不限制類型
+  if (/Android|iPhone|iPad/.test(navigator.userAgent)) file.accept = "";
   file.onchange = async () => {
     let fs = [...file.files];
     file.value = "";
-    for (let f of fs) await open(f);
+    for (let f of fs) if ((await open(f)) === false) break;
   };
   desk.ondrop = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    for (let f of [...e.dataTransfer.files]) await open(f);
+    for (let f of [...e.dataTransfer.files])
+      if ((await open(f)) === false) break;
   };
   desk.ondragover = (e) => {
     e.preventDefault();
@@ -56,53 +121,262 @@
     locked = true;
     desk.inert = true;
     say("讀取中…");
+    const end = begin("開啟文件");
+    let got;
     try {
-      const lib = await import("./pdf.min.mjs");
-      lib.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
-      const next = await lib.getDocument({
-        data: await f.arrayBuffer(),
-        isEvalSupported: false,
-        useSystemFonts: true,
-      }).promise;
-      if (!next.numPages) throw Error();
+      await step(0, 0, "讀取 " + f.name);
+      got = (await isProject(f)) ? await readProject(f) : await loadPdf(f);
       serial++;
       hold();
       active = docs.length;
-      extras = [];
-      bank = [];
-      doc = next;
-      source = f;
-      pos = 0;
+      ({ doc, source, pages, pos, extras, bank } = got);
+      got = null;
       history = [];
       future = [];
       dirty = false;
       zoom = "page";
-      pages = Array.from({ length: doc.numPages }, (_, i) => ({
-        i: i + 1,
-        r: 0,
-        marks: [],
-      }));
       hold();
       resetUI();
       drawTabs();
       E("viewbar").hidden = E("workspace").hidden = false;
       rail.hidden = innerWidth < 800;
-      E("titleFile").textContent = f.name;
+      E("titleFile").textContent = source.name;
       E("introEdit").hidden = true;
       stage.hidden = E("editTools").hidden = E("saveEdit").disabled = false;
+      E("saveProj").disabled = false;
       tool("read");
+      end();
       await show();
     } catch (e) {
+      if (e === STOP) {
+        say("已取消開啟。");
+        return false;
+      }
+      console.error(e);
       say(
         e.name === "PasswordException"
           ? "請使用未加密的 PDF。"
-          : "無法讀取，請確認是有效的 PDF 或重新整理網頁。",
+          : e.notice || "無法讀取，請確認是有效的 PDF 或重新整理網頁。",
       );
     } finally {
+      end();
       locked = false;
       desk.inert = false;
     }
   }
+  async function pdfDoc(f) {
+    const lib = await import("./pdf.min.mjs");
+    lib.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
+    const task = lib.getDocument({
+      data: await until(f.arrayBuffer()),
+      isEvalSupported: false,
+      useSystemFonts: true,
+    });
+    try {
+      return await until(task.promise);
+    } catch (e) {
+      task.destroy();
+      throw e;
+    }
+  }
+  async function loadPdf(f) {
+    const d = await pdfDoc(f);
+    return {
+      doc: d,
+      source: f,
+      pages: Array.from({ length: d.numPages }, (_, i) => ({
+        i: i + 1,
+        r: 0,
+        marks: [],
+      })),
+      pos: 0,
+      extras: [],
+      bank: [],
+    };
+  }
+
+  // 專案檔 .yhpdf：ZIP 內含 project.json、用到的原始 PDF、插入圖片與題庫圖片
+  const PROJECT = 1,
+    notice = (s) => Object.assign(Error(s), { notice: s });
+  async function isProject(f) {
+    const b = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+    return b[0] === 80 && b[1] === 75 && b[2] === 3 && b[3] === 4;
+  }
+  const pngOf = async (im) => {
+    if (im.blob) return im.blob;
+    let c = im;
+    if (!(im instanceof HTMLCanvasElement)) {
+      c = mk(im.naturalWidth || im.width, im.naturalHeight || im.height);
+      c.getContext("2d").drawImage(im, 0, 0);
+    }
+    const b = await new Promise((r) => c.toBlob(r));
+    if (!b) throw Error("PNG");
+    return b;
+  };
+  async function writeProject() {
+    const zip = new JSZip(),
+      files = [],
+      images = [],
+      index = (list, x) =>
+        list.includes(x) ? list.indexOf(x) : list.push(x) - 1;
+    const data = {
+      app: "yuhung-pdf",
+      version: PROJECT,
+      name: source.name,
+      pos,
+      pages: pages.map((p) => ({
+        f: index(files, p.file || source),
+        i: p.i,
+        r: p.r,
+        crop: p.crop || null,
+        stock: p.stock || null,
+        marks: p.marks.map((m) =>
+          m.im ? { ...m, im: index(images, m.im) } : m,
+        ),
+      })),
+      files: files.map((f) => f.name),
+      images: images.length,
+      bank: bank.length,
+    };
+    const total = files.length + images.length + bank.length;
+    let n = 0;
+    for (const [i, f] of files.entries()) {
+      await step(n++, total, "加入原始文件 " + f.name);
+      zip.file("source/" + i + ".pdf", f);
+    }
+    for (const [dir, list] of [
+      ["image/", images],
+      ["bank/", bank],
+    ])
+      for (const [i, im] of list.entries()) {
+        await step(n++, total, "加入圖片 " + (n - files.length));
+        zip.file(dir + i, await pngOf(im));
+      }
+    zip.file("project.json", JSON.stringify(data));
+    return until(
+      zip.generateAsync(
+        { type: "blob", mimeType: "application/x-yhpdf" },
+        (m) =>
+          progress(m.percent, 100, "寫入專案檔 " + Math.round(m.percent) + "%"),
+      ),
+    );
+  }
+  async function readProject(f) {
+    let zip, data;
+    try {
+      zip = await until(JSZip.loadAsync(f));
+      data = JSON.parse(await zip.file("project.json").async("string"));
+    } catch (e) {
+      if (e === STOP) throw e;
+      throw notice("這不是育宏 PDF 專案檔，或檔案已損壞。");
+    }
+    if (data?.app !== "yuhung-pdf")
+      throw notice("這不是育宏 PDF 專案檔，或檔案已損壞。");
+    if (!(data.version <= PROJECT))
+      throw notice("這個專案檔來自較新的版本，請先更新程式再開啟。");
+    const files = [],
+      loaded = [],
+      images = [],
+      quiz = [],
+      total = data.files.length + data.images + data.bank;
+    let n = 0;
+    try {
+      const part = async (path) => {
+        const x = zip.file(path);
+        if (!x) throw notice("專案檔內容不完整，無法開啟。");
+        return until(x.async("blob"));
+      };
+      for (const [i, name] of data.files.entries()) {
+        await step(n++, total, "讀取 " + name);
+        const file = new File([await part("source/" + i + ".pdf")], name, {
+          type: "application/pdf",
+        });
+        files.push(file);
+        loaded.push(await pdfDoc(file));
+      }
+      for (let i = 0; i < data.images; i++) {
+        await step(n++, total, "讀取圖片 " + (i + 1));
+        images.push(await img(await part("image/" + i)));
+      }
+      for (let i = 0; i < data.bank; i++) {
+        await step(n++, total, "讀取題目 " + (i + 1));
+        const im = await img(await part("bank/" + i)),
+          c = mk(im.width, im.height);
+        c.getContext("2d").drawImage(im, 0, 0);
+        quiz.push(c);
+      }
+      const nums = (a, k) =>
+        Array.isArray(a) && a.length === k && a.every(Number.isFinite);
+      const list = data.pages.map((p) => {
+        if (!loaded[p.f] || !(p.i >= 1 && p.i <= loaded[p.f].numPages))
+          throw notice("專案檔內容不完整，無法開啟。");
+        const page = {
+          i: p.i,
+          r: [0, 90, 180, 270].includes(p.r) ? p.r : 0,
+          marks: p.marks
+            .filter((m) => !("im" in m) || images[m.im])
+            .map((m) => ("im" in m ? { ...m, im: images[m.im] } : m)),
+        };
+        if (nums(p.crop, 4)) page.crop = p.crop;
+        if (p.stock && nums([p.stock.w, p.stock.h, p.stock.r], 3))
+          page.stock = p.stock;
+        if (p.f) {
+          page.doc = loaded[p.f];
+          page.file = files[p.f];
+        }
+        return page;
+      });
+      if (!list.length) throw notice("專案檔內容不完整，無法開啟。");
+      quiz.saved = quiz.slice();
+      return {
+        doc: loaded[0],
+        source: new File([files[0]], String(data.name || files[0].name), {
+          type: "application/pdf",
+        }),
+        pages: list,
+        pos: Math.min(list.length - 1, Math.max(0, data.pos | 0)),
+        extras: loaded.slice(1),
+        bank: quiz,
+      };
+    } catch (e) {
+      loaded.forEach((d) => d.destroy());
+      throw e;
+    }
+  }
+  const unsavedBank = (b) =>
+    b.length &&
+    !(b.saved?.length === b.length && b.every((c, i) => c === b.saved[i]));
+  function saveProject() {
+    if (!doc || locked) return;
+    const go = () =>
+      work(async () => {
+        const kept = bank.slice(),
+          blob = await writeProject();
+        download(blob, base() + ".yhpdf");
+        bank.saved = kept;
+        dirty = false;
+        drawTabs();
+        say("已存成專案檔，下次用「開啟」就能繼續編輯。");
+      }, "儲存專案檔");
+    let seen;
+    try {
+      seen = localStorage.getItem("yh-project");
+    } catch {}
+    if (seen) return go();
+    popup(
+      "存成專案檔",
+      "<p>專案檔（.yhpdf）會保留註記、裁剪、頁序和題庫，下次可以繼續修改。要列印或交給別人，請用「另存 PDF」。</p><p><b>專案檔包含完整的原始 PDF</b>，被裁掉或遮住的內容也在裡面。文件有學生個資時，請勿把專案檔傳給別人。</p><small>復原紀錄不會保存。這段說明只出現一次。</small>",
+      () => {
+        try {
+          localStorage.setItem("yh-project", "1");
+        } catch {}
+        setTimeout(go);
+      },
+      "儲存",
+    );
+  }
+  E("saveProj").onclick = E("project3").onclick = saveProject;
+
   function controls() {
     drawTabs();
     num.value = pos + 1;
@@ -532,12 +806,18 @@
         seen.add(keep[j].i);
         indices.push(keep[j++].i - 1);
       }
+      await step(0, 0, "讀取原始文件…");
       if (!cache.has(f))
-        cache.set(f, await PDFLib.PDFDocument.load(await f.arrayBuffer()));
+        cache.set(
+          f,
+          await until(PDFLib.PDFDocument.load(await f.arrayBuffer())),
+        );
+      await step(0, 0, "複製 " + indices.length + " 頁…");
       for (const copy of await pdf.copyPages(cache.get(f), indices))
         pdf.addPage(copy);
     }
     for (let [j, p] of keep.entries()) {
+      await step(j, keep.length, "製作第 " + (j + 1) + " / " + keep.length + " 頁");
       let pg = pdf.getPage(j),
         rot = (pg.getRotation().angle + p.r + 360) % 360;
       pg.setRotation(PDFLib.degrees(rot));
@@ -635,6 +915,7 @@
     locked = true;
     desk.inert = true;
     say("正在製作檔案…");
+    const end = begin("製作檔案");
     try {
       let base = source.name.replace(/\.pdf$/i, ""),
         blob,
@@ -649,7 +930,11 @@
           }).promise;
         try {
           for (let i = 1; i <= keep.length; i++) {
-            say("轉換圖片 " + i + " / " + keep.length);
+            await step(
+              i - 1,
+              keep.length,
+              "轉換圖片 " + i + " / " + keep.length,
+            );
             const pg = await temp.getPage(i),
               v = pg.getViewport({ scale: 1 }),
               viewport = pg.getViewport({
@@ -704,7 +989,11 @@
               ".pdf",
             await out.save(),
           );
-          say("拆分中 " + (i + count) + " / " + pages.length);
+          await step(
+            i + count,
+            pages.length,
+            "拆分中 " + (i + count) + " / " + pages.length,
+          );
         }
         blob = await zip.generateAsync({ type: "blob" });
         name = base + "_拆分.zip";
@@ -740,9 +1029,13 @@
       if (action === "all") dirty = false;
     } catch (e) {
       win?.close();
-      say("無法產生檔案，請檢查文件或可用記憶體。");
-      console.error(e);
+      if (e === STOP) say("已取消，文件沒有變更。");
+      else {
+        say("無法產生檔案，請檢查文件或可用記憶體。");
+        console.error(e);
+      }
     } finally {
+      end();
       desk.inert = false;
       locked = false;
     }
@@ -806,11 +1099,13 @@
     yes.onclick = async () => {
       if (yes.disabled) return;
       yes.disabled = true;
+      const end = begin(title);
       try {
         if ((await ok()) !== false) panel.close();
       } catch (e) {
-        E("warn3").textContent = e.message;
+        E("warn3").textContent = e === STOP ? "已取消。" : e.message;
       } finally {
+        end();
         yes.disabled = false;
       }
     };
@@ -827,17 +1122,22 @@
     };
     input.click();
   }
-  async function work(fn) {
+  async function work(fn, title) {
     if (locked) return;
     locked = true;
     desk.inert = true;
     say("處理中…");
+    const end = begin(title);
     try {
       await fn();
     } catch (e) {
-      console.error(e);
-      say("操作失敗，請確認檔案格式與裝置記憶體。");
+      if (e === STOP) say("已取消，文件沒有變更。");
+      else {
+        console.error(e);
+        say("操作失敗，請確認檔案格式與裝置記憶體。");
+      }
     } finally {
+      end();
       desk.inert = false;
       locked = false;
     }
@@ -981,17 +1281,21 @@
   on("newBlank", () => blankAction(true));
   on("blank", () => blankAction(false));
   async function append(files, at, replace = 0) {
-    const lib = await import("./pdf.min.mjs"),
-      arr = [];
-    for (let f of files) {
-      const d = await lib.getDocument({
-        data: await f.arrayBuffer(),
-        isEvalSupported: false,
-      }).promise;
-      extras.push(d);
-      for (let i = 1; i <= d.numPages; i++)
-        arr.push({ doc: d, file: f, i, r: 0, marks: [] });
+    const arr = [],
+      added = [];
+    try {
+      for (let [k, f] of files.entries()) {
+        await step(k, files.length, "讀取 " + f.name);
+        const d = await pdfDoc(f);
+        added.push(d);
+        for (let i = 1; i <= d.numPages; i++)
+          arr.push({ doc: d, file: f, i, r: 0, marks: [] });
+      }
+    } catch (e) {
+      added.forEach((d) => d.destroy());
+      throw e;
     }
+    extras.push(...added);
     change(cur());
     pages.splice(at, replace, ...arr);
     go(at);
@@ -1028,6 +1332,11 @@
         let hits = E("hits");
         hits.replaceChildren();
         for (let [i, p] of pages.entries()) {
+          await step(
+            i,
+            pages.length,
+            "搜尋第 " + (i + 1) + " / " + pages.length + " 頁",
+          );
           let t = await (await (p.doc || doc).getPage(p.i)).getTextContent();
           if (
             t.items
@@ -1162,9 +1471,29 @@
     }
     return { c, v, W: v.width * mm, H: v.height * mm };
   }
-  function detect31({ c, W, H }, auto = false) {
-    const threshold = +E("threshold").value * 3,
+  function detect31(scan, auto = false) {
+    const { W, H } = scan,
       pad = limit(+E("padding31").value, 0, 100),
+      b = bounds31(scan);
+    if (!b) {
+      if (!auto) note31("本頁沒有偵測到內容，已保留整頁。");
+      return { x: 0, y: 0, w: W, h: H };
+    }
+    const x = Math.max(0, b.x - pad),
+      y = Math.max(0, b.y - pad),
+      r = {
+        x,
+        y,
+        w: Math.min(W, b.x + b.w + pad) - x,
+        h: Math.min(H, b.y + b.h + pad) - y,
+      };
+    if (auto && aspect31() && (r.h * aspect31() > W || r.w / aspect31() > H))
+      return r;
+    return cover31(r, W, H, !auto);
+  }
+  // 頁面內容的實際範圍（毫米），空白頁回傳 null
+  function bounds31({ c, W, H }) {
+    const threshold = +E("threshold").value * 3,
       w = c.width,
       h = c.height,
       a = c.getContext("2d").getImageData(0, 0, w, h).data;
@@ -1181,22 +1510,20 @@
         top = Math.min(top, y);
         bottom = Math.max(bottom, y);
       }
-    if (right < 0) {
-      if (!auto) note31("本頁沒有偵測到內容，已保留整頁。");
-      return { x: 0, y: 0, w: W, h: H };
-    }
-    let x = Math.max(0, (left * W) / w - pad),
-      y = Math.max(0, (top * H) / h - pad),
-      r = {
-        x,
-        y,
-        w: Math.min(W, ((right + 1) * W) / w + pad) - x,
-        h: Math.min(H, ((bottom + 1) * H) / h + pad) - y,
-      };
-    if (auto && aspect31() && (r.h * aspect31() > W || r.w / aspect31() > H))
-      return r;
-    return cover31(r, W, H, !auto);
+    if (right < 0) return null;
+    return {
+      x: (left * W) / w,
+      y: (top * H) / h,
+      w: ((right + 1 - left) * W) / w,
+      h: ((bottom + 1 - top) * H) / h,
+    };
   }
+  const cuts31 = (b, r) =>
+    !!b &&
+    (b.x < r.x - 0.8 ||
+      b.y < r.y - 0.8 ||
+      b.x + b.w > r.x + r.w + 0.8 ||
+      b.y + b.h > r.y + r.h + 0.8);
   function render31() {
     let { x, y, w, h } = rect31;
     for (const [id, n] of Object.entries({
@@ -1241,7 +1568,188 @@
     );
     E("measure31").textContent = round31(sw) + " × " + round31(sh) + " mm";
     E("custom31").hidden = E("out31").value !== "other";
+    if (review31) {
+      review31.list[review31.k].r = rect31;
+      bar31();
+    }
   }
+  // 逐頁檢查：先算好每一頁的裁剪框，再逐頁確認、微調或略過
+  let review31 = null,
+    halt31 = false;
+  function bar31() {
+    const on = !!review31,
+      multi = E("scope31").value !== "one";
+    E("review31").hidden = !on;
+    E("scopeBox31").hidden = on;
+    E("check31").hidden = on || !multi;
+    E("back31").hidden = !on;
+    E("apply31").textContent = on ? "全部套用" : "套用裁剪";
+    if (!on) return;
+    const { list, k } = review31,
+      it = list[k],
+      bad = list.filter((x) => !x.skip && cuts31(x.box, x.r));
+    E("no31").textContent =
+      "第 " + (it.i + 1) + " 頁（" + (k + 1) + " / " + list.length + "）";
+    E("prevPage31").disabled = !k;
+    E("nextPage31").disabled = k === list.length - 1;
+    E("skip31").checked = !!it.skip;
+    E("state31").textContent = it.skip
+      ? "這頁會保留原樣"
+      : cuts31(it.box, it.r)
+        ? "⚠ 可能切到內容，請確認"
+        : "✓ 內容完整";
+    E("state31").className = it.skip
+      ? ""
+      : cuts31(it.box, it.r)
+        ? "bad"
+        : "good";
+    const row = E("bad31");
+    row.replaceChildren();
+    if (!bad.length) row.textContent = "所有頁面的內容都在框內。";
+    else {
+      row.append("需要留意：");
+      for (const x of bad) {
+        const b = document.createElement("button");
+        b.textContent = x.i + 1;
+        b.setAttribute("aria-label", "前往第 " + (x.i + 1) + " 頁");
+        b.setAttribute("aria-pressed", x === it);
+        b.onclick = () => visit31(list.indexOf(x));
+        row.append(b);
+      }
+    }
+  }
+  function busy31(on) {
+    processing = on;
+    halt31 = false;
+    lab.querySelectorAll("button,input,select").forEach((b) => {
+      if (b.id !== "cancelLab") b.disabled = on;
+    });
+    E("cancelLab").textContent = on ? "停止" : "取消";
+    if (!on) {
+      E("scope31").options[1].disabled = !picked.size;
+      bar31();
+    }
+  }
+  async function plan31(scope, check) {
+    const list = [],
+      index = pages
+        .map((_, i) => i)
+        .filter((i) =>
+          scope === "one" ? i === pos : scope !== "picked" || picked.has(i),
+        );
+    for (const [n, i] of index.entries()) {
+      if (halt31) throw STOP;
+      note31(
+        (check ? "檢查" : "計算") +
+          "第 " +
+          (n + 1) +
+          " / " +
+          index.length +
+          " 頁…",
+      );
+      await rest();
+      const p = pages[i],
+        scan =
+          i === pos
+            ? preview31
+            : check || scope === "detect"
+              ? await scan31(p)
+              : null;
+      let r;
+      if (scope === "detect") r = detect31(scan, true);
+      else if (i === pos) r = rect31;
+      else {
+        const v = scan?.v || (await view31(p)),
+          W = v.width * mm,
+          H = v.height * mm;
+        r = cover31(
+          {
+            x: (rect31.x / W31) * W,
+            y: (rect31.y / H31) * H,
+            w: (rect31.w / W31) * W,
+            h: (rect31.h / H31) * H,
+          },
+          W,
+          H,
+          false,
+        );
+      }
+      list.push({ i, r, box: check ? bounds31(scan) : null });
+      if (scan && i !== pos) scan.c.width = 0;
+    }
+    return list;
+  }
+  async function view31(p) {
+    const pg = await (p.doc || doc).getPage(p.i);
+    return pg.getViewport({ scale: 1, rotation: (p.r + pg.rotate) % 360 });
+  }
+  function use31(scan, r) {
+    preview31 = scan;
+    W31 = scan.W;
+    H31 = scan.H;
+    frame.width = scan.c.width;
+    frame.height = scan.c.height;
+    rect31 = r;
+  }
+  async function visit31(k) {
+    if (processing || !review31?.list[k]) return;
+    const token = labToken,
+      it = review31.list[k];
+    busy31(true);
+    try {
+      const scan = it.i === pos ? review31.home.scan : await scan31(pages[it.i]);
+      if (token !== labToken) return;
+      review31.k = k;
+      use31(scan, it.r);
+      note31("");
+      render31();
+    } catch (e) {
+      note31("無法顯示這一頁。");
+    } finally {
+      busy31(false);
+    }
+  }
+  on("check31", async () => {
+    if (processing) return;
+    const token = labToken,
+      home = { scan: preview31, r: rect31 };
+    busy31(true);
+    let list;
+    try {
+      list = await plan31(E("scope31").value, true);
+    } catch (e) {
+      note31(e === STOP ? "已停止檢查。" : "檢查失敗，原文件未變更。");
+    }
+    busy31(false);
+    if (!list?.length || token !== labToken) return;
+    review31 = { list, k: 0, home };
+    const bad = list.findIndex((x) => cuts31(x.box, x.r));
+    await visit31(Math.max(0, bad));
+    lab.scrollTop = 0;
+  });
+  on("back31", () => {
+    const { scan, r } = review31.home;
+    review31 = null;
+    use31(scan, r);
+    note31("");
+    render31();
+    bar31();
+  });
+  on("prevPage31", () => visit31(review31.k - 1));
+  on("nextPage31", () => visit31(review31.k + 1));
+  E("skip31").onchange = (e) => {
+    review31.list[review31.k].skip = e.target.checked;
+    bar31();
+  };
+  E("scope31").onchange = bar31;
+  lab.onkeydown = (e) => {
+    if (!review31 || /INPUT|SELECT/.test(e.target.tagName)) return;
+    const d = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    visit31(review31.k + d);
+  };
 
   function coords31(e) {
     let box = frame.getBoundingClientRect();
@@ -1337,15 +1845,21 @@
     note31("");
     render31();
   });
-  on("cancelLab", () => lab.close());
+  on("cancelLab", () => {
+    if (processing) halt31 = true;
+    else lab.close();
+  });
   lab.onclose = () => {
     labToken++;
+    review31 = null;
     grabbing = null;
     preview31 = null;
     paint();
   };
   lab.oncancel = (e) => {
-    if (processing) e.preventDefault();
+    if (!processing) return;
+    e.preventDefault();
+    halt31 = true;
   };
   async function openLab(action = "manual", manual) {
     if (locked || !doc || !cur().view) return;
@@ -1355,11 +1869,7 @@
     try {
       const result = await scan31(p);
       if (p !== cur() || token !== labToken) return;
-      preview31 = result;
-      W31 = result.W;
-      H31 = result.H;
-      frame.width = result.c.width;
-      frame.height = result.c.height;
+      use31(result);
       E("ratio31").value = "0";
       E("scope31").value =
         action === "batch" ? (picked.size ? "picked" : "all") : "one";
@@ -1398,6 +1908,7 @@
         rect31 = cover31(rect31, W31, H31);
       }
       render31();
+      bar31();
       lab.showModal();
       lab.scrollTop = 0;
       say("裁剪尺寸以毫米顯示。");
@@ -1410,53 +1921,28 @@
   on("size31", () => openLab("size"));
   on("apply31", async () => {
     if (processing) return;
-    const scope = E("scope31").value,
-      stock = paperSize(),
+    const stock = paperSize(),
       result = pages.slice();
-    processing = true;
-    lab
-      .querySelectorAll("button,input,select")
-      .forEach((b) => (b.disabled = true));
+    busy31(true);
     try {
-      for (const [i, p] of pages.entries()) {
-        if (
-          (scope === "one" && i !== pos) ||
-          (scope === "picked" && !picked.has(i))
-        )
-          continue;
-        note31("套用第 " + (i + 1) + " / " + pages.length + " 頁…");
-        let v, r;
-        if (scope === "detect") {
-          const scanned = i === pos ? preview31 : await scan31(p);
-          v = scanned.v;
-          r = detect31(scanned, true);
-        } else {
-          const pg = await (p.doc || doc).getPage(p.i);
-          v =
-            i === pos
-              ? preview31.v
-              : pg.getViewport({ scale: 1, rotation: (p.r + pg.rotate) % 360 });
-          let W = v.width * mm,
-            H = v.height * mm;
-          r =
-            i === pos
-              ? rect31
-              : cover31(
-                  {
-                    x: (rect31.x / W31) * W,
-                    y: (rect31.y / H31) * H,
-                    w: (rect31.w / W31) * W,
-                    h: (rect31.h / H31) * H,
-                  },
-                  W,
-                  H,
-                  false,
-                );
+      const list = (
+        review31?.list || (await plan31(E("scope31").value))
+      ).filter((x) => !x.skip);
+      if (!list.length) {
+        note31("所有頁面都設為不裁剪，沒有變更。");
+        return;
+      }
+      for (const [n, { i, r }] of list.entries()) {
+        if (halt31) throw STOP;
+        if (n % 10 === 0) {
+          note31("套用第 " + (n + 1) + " / " + list.length + " 頁…");
+          await rest();
         }
+        const p = pages[i];
         result[i] = cropped(
           {
             ...p,
-            view: v,
+            view: await view31(p),
             stock: stock ? { w: stock[0], h: stock[1], r: p.r } : null,
           },
           r.x / mm,
@@ -1471,19 +1957,23 @@
       tool("read");
       await show();
     } catch (e) {
-      note31("裁剪失敗，原文件未變更。");
+      note31(
+        e === STOP ? "已停止，原文件未變更。" : "裁剪失敗，原文件未變更。",
+      );
     } finally {
-      processing = false;
-      lab
-        .querySelectorAll("button,input,select")
-        .forEach((b) => (b.disabled = false));
+      busy31(false);
     }
   });
   async function resizeOutput(pdf, keep) {
-    if (!keep.some((p) => p.stock)) return pdf.save();
+    const write = async (d) => {
+      await step(0, 0, "寫入 PDF…");
+      return until(d.save());
+    };
+    if (!keep.some((p) => p.stock)) return write(pdf);
     await pdf.flush();
     const out = await PDFLib.PDFDocument.create();
     for (const [i, p] of keep.entries()) {
+      await step(i, keep.length, "調整紙張 " + (i + 1) + " / " + keep.length);
       const page = pdf.getPage(i);
       if (!p.stock) {
         out.addPage((await out.copyPages(pdf, [i]))[0]);
@@ -1509,7 +1999,7 @@
         height: height * k,
       });
     }
-    return out.save();
+    return write(out);
   }
   on("odd", () =>
     work(async () => {
@@ -1526,6 +2016,7 @@
     im.src = URL.createObjectURL(f);
     await im.decode();
     URL.revokeObjectURL(im.src);
+    im.blob = f;
     return im;
   }
   on("imgPdf", () =>
@@ -1533,7 +2024,8 @@
       "image/*",
       async (files) => {
         let out = await PDF.create();
-        for (const f of files) {
+        for (const [n, f] of files.entries()) {
+          await step(n, files.length, "加入照片 " + (n + 1) + " / " + files.length);
           let im = await img(f),
             k = Math.min(1, 3200 / Math.max(im.width, im.height)),
             c = mk(im.width * k, im.height * k),
@@ -2328,7 +2820,11 @@
       }).promise;
     try {
       for (let i = 0; i < d.numPages; i++) {
-        say("處理第 " + (i + 1) + " / " + d.numPages + " 頁");
+        await step(
+          i,
+          d.numPages,
+          "處理第 " + (i + 1) + " / " + d.numPages + " 頁",
+        );
         const p = await d.getPage(i + 1),
           v = p.getViewport({ scale: 1 }),
           view = p.getViewport({
@@ -2339,8 +2835,10 @@
             ),
           }),
           c = mk(view.width, view.height);
-        await p.render({ canvasContext: c.getContext("2d"), viewport: view })
-          .promise;
+        await until(
+          p.render({ canvasContext: c.getContext("2d"), viewport: view })
+            .promise,
+        );
         await fn(c, i, v, p);
         p.cleanup();
       }
@@ -2428,6 +2926,11 @@
       book = XLSX.utils.book_new();
     }
     for (let [i, p] of pages.entries()) {
+      await step(
+        i,
+        pages.length,
+        "擷取第 " + (i + 1) + " / " + pages.length + " 頁",
+      );
       let pg = await (p.doc || doc).getPage(p.i),
         items = (await pg.getTextContent()).items,
         rows = [],
@@ -2649,10 +3152,8 @@
               await out.embedJpg(c.toDataURL("image/jpeg", 0.96)),
               { width: v.width, height: v.height },
             );
-            let res = await worker.recognize(
-                c,
-                {},
-                { blocks: true, text: true },
+            let res = await until(
+                worker.recognize(c, {}, { blocks: true, text: true }),
               ),
               ops = "";
             page.node.setFontDictionary(PDFLib.PDFName.of("OCR"), fontRef);
@@ -2709,7 +3210,7 @@
       installer = null;
     } else
       popup(
-        "安裝育宏 PDF 3.0",
+        "安裝育宏 PDF 3.1",
         "<p>電腦請用 Chrome 或 Edge 開啟網頁，在網址列或瀏覽器選單中選擇安裝應用程式。手機可選「加到主畫面」。</p><small>首次使用請保持連線，完成檔案快取後即可離線使用。安裝選項依瀏覽器而異。</small>",
       );
   });
@@ -2811,8 +3312,8 @@
     hold();
     let t = docs[i];
     if (
-      (t.dirty || t.bank.length) &&
-      !confirm("關閉前請確認已匯出需要的編輯及題庫。仍要關閉？")
+      (t.dirty || unsavedBank(t.bank)) &&
+      !confirm("還有編輯或題庫沒有儲存。可先用「存專案檔」保留，下次再繼續。仍要關閉？")
     )
       return;
     let next =
@@ -2841,6 +3342,7 @@
       E("editTools").hidden =
       E("docs").hidden =
       E("saveEdit").disabled =
+      E("saveProj").disabled =
         true;
     E("shortcut31").hidden = true;
     E("introEdit").hidden = false;
@@ -2954,6 +3456,7 @@
     }
     items.push(
       ["另存 PDF", act("saveEdit"), "Ctrl+S", false, true],
+      ["存專案檔（可再編輯）", saveProject, "Ctrl+Shift+S"],
       ["列印中心", act("print3"), "Ctrl+P"],
     );
     context(e, items);
@@ -3237,6 +3740,11 @@
         f: "find3",
         y: "redoEdit",
       }[e.key.toLowerCase()];
+      if (e.shiftKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveProject();
+        return;
+      }
       if (id && (doc || id === "openBtn")) {
         e.preventDefault();
         E(id).click();
@@ -3259,6 +3767,7 @@
     palette: "M6 3h12v18H6zM10 3v18M11 9h7M11 15h7",
     spin: "M20 10a8 8 0 1 0-1 7M20 3v7h-7",
     cut: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
+    project3: "M3 6h7l2 3h9v11H3ZM8 14l3 3 5-5",
     print3: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6Z",
     merge: "M3 4h7v11H3ZM14 9h7v11h-7ZM7 18v2h4M17 6V4h-4",
     project: "M2 4h20v13H2ZM12 17v4M7 21h10",
@@ -3320,6 +3829,7 @@
     "laser",
     "curtain",
     "timer3",
+    "print3",
     "stamp",
     "pngs",
     "searchPdf",
@@ -3533,7 +4043,8 @@
     askFiles("image/*", async (fs) => {
       const im = await img(fs[0]),
         a = [];
-      for (let p of pages) {
+      for (let [i, p] of pages.entries()) {
+        await step(i, pages.length, "加入第 " + (i + 1) + " 頁");
         const pg = await (p.doc || doc).getPage(p.i),
           v = pg.getViewport({ scale: 1, rotation: (pg.rotate + p.r) % 360 }),
           [x, y, u, t] = p.crop
@@ -3659,8 +4170,8 @@
 
   on("deskhelp", () =>
     popup(
-      "育宏 PDF 3.0 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。文件與題庫不會自動保存。</small>",
+      "育宏 PDF 3.1 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存專案檔」，會保留註記、裁剪、頁序和題庫，下次從「開啟」繼續。專案檔包含完整的原始 PDF，有學生個資時請勿外傳。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>匯出與列印 → 列印中心提供每張多頁、小冊子和分割列印。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存專案檔。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)

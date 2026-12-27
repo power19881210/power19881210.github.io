@@ -1,5 +1,5 @@
 {
-  "name": "育宏 PDF 3.0 文件工作室",
+  "name": "育宏 PDF 3.1 文件工作室",
   "short_name": "育宏 PDF",
   "start_url": "./",
   "scope": "./",
@@ -24,6 +24,9 @@
       "accept": {
         "application/pdf": [
           ".pdf"
+        ],
+        "application/x-yhpdf": [
+          ".yhpdf"
         ]
       }
     }

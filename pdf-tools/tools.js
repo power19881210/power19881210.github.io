@@ -8,8 +8,13 @@
     render = el("render"),
     tabs = [...document.querySelectorAll("nav button")],
     urls = [];
+  const HALT = Symbol("halt");
+  let stop = null,
+    halted = null;
+  const until = (p) => Promise.race([p, halted]);
   let tool = 0,
     base = "",
+    stage = "",
     worker;
   const url = (b) => {
     let u = URL.createObjectURL(b);
@@ -49,6 +54,10 @@
         start.textContent = ["", "開始辨識", "轉換成 Word", "產生 PNG 圖片"][i];
       }),
   );
+  el("halt").onclick = () => {
+    status.textContent = "正在取消…";
+    stop?.();
+  };
   source.onchange = reset;
   el("strategy").onchange = reset;
   function link(parent, blob, name, title) {
@@ -115,6 +124,7 @@
   el("txt").onclick = () =>
     save(new Blob(["\ufeff", words.value], { type: "text/plain" }), ".txt");
   async function read(image, label) {
+    stage = label;
     status.textContent = label + " · 載入辨識模型…";
     if (!worker)
       worker = await Tesseract.createWorker(["chi_tra", "eng"], 1, {
@@ -128,11 +138,11 @@
         logger: (m) => {
           if (m.status === "recognizing text")
             status.textContent =
-              "正在辨識 " + Math.round(m.progress * 100) + "%";
+              stage + " · 正在辨識 " + Math.round(m.progress * 100) + "%";
         },
       });
     status.textContent = label;
-    return (await worker.recognize(image)).data.text
+    return (await until(worker.recognize(image))).data.text
       .trim()
       .replace(/([一-鿿])[ \t]+(?=[一-鿿])/g, "$1");
   }
@@ -148,7 +158,7 @@
       how = el("strategy").value;
     try {
       for (let i = 1; i <= doc.numPages; i++) {
-        const page = await doc.getPage(i),
+        const page = await until(doc.getPage(i)),
           label = "第 " + i + " / " + doc.numPages + " 頁";
         status.textContent = label;
         let text = "";
@@ -171,8 +181,10 @@
             c = document.createElement("canvas");
           c.width = Math.ceil(viewport.width);
           c.height = Math.ceil(viewport.height);
-          await page.render({ canvasContext: c.getContext("2d"), viewport })
-            .promise;
+          await until(
+            page.render({ canvasContext: c.getContext("2d"), viewport })
+              .promise,
+          );
           text = await read(c, label);
           c.width = 0;
         }
@@ -206,6 +218,7 @@
       let h = node.scrollHeight,
         w = node.scrollWidth,
         scale = Math.min(2, 14000 / h, Math.sqrt(14000000 / (w * h)));
+      await until(new Promise((r) => setTimeout(r)));
       const c = await html2canvas(node, {
         backgroundColor: "#fff",
         scale,
@@ -260,6 +273,9 @@
     const controls = [source, start, el("strategy"), ...tabs];
     controls.forEach((c) => (c.disabled = true));
     status.textContent = "正在讀取…";
+    halted = new Promise((_, no) => (stop = () => no(HALT)));
+    halted.catch(() => {});
+    el("halt").hidden = false;
     try {
       if (tool === 3) return await pictures(f);
       const rows = /\.pdf$/i.test(f.name)
@@ -271,12 +287,19 @@
         ? "未取得文字，請改用清晰圖片或每頁 OCR。"
         : "已處理 " + rows.length + " 頁，請校對後下載。";
     } catch (e) {
+      if (e === HALT) {
+        reset();
+        status.textContent = "已取消，原檔沒有變更。";
+        return;
+      }
       console.error(e);
       status.textContent =
         e.name === "PasswordException"
           ? "請先解鎖 PDF。"
           : "轉換失敗，請確認檔案格式及網路連線，或拆成較小的檔案。";
     } finally {
+      stop = null;
+      el("halt").hidden = true;
       controls.forEach((c) => (c.disabled = false));
       render.replaceChildren();
       if (worker) {

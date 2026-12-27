@@ -1,4 +1,4 @@
-# 育宏 PDF 3.0
+# 育宏 PDF 3.1
 
 [開啟文件工作室](https://power19881210.github.io/pdf-tools/)
 
@@ -27,6 +27,12 @@
 - index.html 包括介面、樣式、pdf-lib、壓縮器。studio.js 包括閱讀器、文件狀態、畫記與匯出。tools.js 處理獨立轉檔頁。
 - sw.js 使用此工具專屬快取，修改靜態資源後請變更快取版本，維持清單與 app.webmanifest 一致。
 - 相依套件有 pdf-lib 1.17.1、PDF.js 4.10.38、Tesseract.js 6.0.1、core 6.0.0、chi_tra 與 eng 4.0.0_best_int、JSZip 3.10.1、docx-preview 0.3.6、html2canvas 1.4.1、PptxGenJS 3.12.0 及 SheetJS 0.18.5（僅輸出）。請保留 licenses 與原有授權聲明。
+
+## 3.1 新功能
+
+- **專案檔（.yhpdf）**：「存專案檔」或 Ctrl+Shift+S 會保留註記、裁剪、紙張、頁序、插入圖片與題庫，用「開啟 PDF」可繼續編輯。格式為 ZIP，內含 project.json 與用到的原始 PDF，因此被裁掉或遮住的內容仍在檔案裡，含個資時請勿外傳。不保存復原紀錄。
+- **裁剪逐頁檢查**：套用範圍選多頁時可按「逐頁檢查」，可能切到內容的頁面會標示，能逐頁調整或設為不裁剪，再全部套用。
+- **進度與取消**：開檔、輸出、OCR、列印版、壓縮與轉檔超過約半秒會顯示進度，可取消，原文件不變。開發時在耗時迴圈呼叫 step()，並以 until() 包住長時間的等待。
 
 ## 裁剪與快捷操作
 
