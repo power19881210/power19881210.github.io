@@ -1,4 +1,4 @@
-const id = "pdf-helper-5.1.0",
+const id = "pdf-helper-5.1.1",
   files = [
     "./",
     "./index.html",
@@ -48,7 +48,8 @@ self.onfetch = (e) => {
         const old = await c.match(e.request);
         if (old) return old;
         const r = await fetch(e.request);
-        if (r.ok) await c.put(e.request, r.clone());
+        // 空間不足存不下時，仍要讓這次辨識能用
+        if (r.ok) e.waitUntil(c.put(e.request, r.clone()).catch(() => {}));
         return r;
       }),
     );

@@ -3,9 +3,15 @@ import * as ort from "./ort.wasm.min.mjs";
 const here = new URL(".", import.meta.url).href;
 let ready = null;
 const load = async (name, type = "arrayBuffer") => {
-  const r = await fetch(here + name);
-  if (!r.ok) throw Error("無法下載辨識模型，請確認網路後再試一次。");
-  return r[type]();
+  // 下載中斷時重試；加上參數可避開已損壞的快取
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(here + name + (i ? "?retry=" + i : ""));
+      if (r.ok) return await r[type]();
+    } catch {}
+    await new Promise((ok) => setTimeout(ok, 800 * (i + 1)));
+  }
+  throw Error("無法下載辨識模型，請確認網路後再試一次。");
 };
 function start() {
   return (ready ??= (async () => {
