@@ -1203,6 +1203,15 @@
       height = y1 - y0;
     }
     area.right = area.x1 - 2;
+    // 估計會超出格子的單行文字縮小一點，免得多換一行
+    for (const l of lines) {
+      const w = [...l.text].reduce((n, c) => n + (CJK.test(c) ? 1 : 0.5), 0) * l.size,
+        room = area.x1 - area.x0 - 0.5;
+      if (l.tabs || w <= room || l.u - l.x > room + 2) continue;
+      const f = Math.max(0.7, room / w);
+      l.size *= f;
+      l.items = l.items.map((a) => ({ ...a, size: a.size * f }));
+    }
     let v = "top",
       xml = "";
     if (lines.length) {
@@ -1305,6 +1314,119 @@
     return best;
   }
 
+  // ----- 掃描檔的表格線：找出又長又細的深色線 -----
+  // 回傳 { flat, tall, tilt }，座標為圖片像素，tilt 為歪斜角度（弧度）
+  function rulings(c) {
+    const W = c.width,
+      H = c.height,
+      d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data,
+      v = new Uint8Array(W * H),
+      sum = new Float64Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) {
+      let row = 0;
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        row += v[y * W + x] = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10;
+        sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + row;
+      }
+    }
+    const R = 14,
+      dark = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      const y0 = Math.max(0, y - R),
+        y1 = Math.min(H, y + R + 1);
+      for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - R),
+          x1 = Math.min(W, x + R + 1),
+          mean =
+            (sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0]) /
+            ((y1 - y0) * (x1 - x0));
+        if (v[y * W + x] < mean - 16) dark[y * W + x] = 1;
+      }
+    }
+    const min = Math.max(40, Math.max(W, H) * 0.022),
+      scan = (flat) => {
+        const A = flat ? H : W,
+          B = flat ? W : H,
+          at = flat ? (a, b) => dark[a * W + b] : (a, b) => dark[b * W + a],
+          parts = [];
+        let open = [];
+        for (let a = 0; a < A; a++) {
+          const runs = [];
+          let from = -1,
+            gap = 0,
+            on = 0;
+          for (let b = 0; b <= B; b++) {
+            if (b < B && at(a, b)) {
+              if (from < 0) from = b;
+              gap = 0;
+              on++;
+            } else if (from >= 0 && (++gap > 3 || b === B)) {
+              const len = b - gap + 1 - from;
+              // 線要夠實，一整排的字不算
+              if (len >= min * 0.45 && on > len * 0.94) runs.push([from, b - gap + 1]);
+              from = -1;
+              gap = on = 0;
+            }
+          }
+          for (const [b0, b1] of runs) {
+            let q = null;
+            for (const o of open)
+              if (a - o.last <= 2 && b0 < o.b1 + 8 && b1 > o.b0 - 8) {
+                if (!q) q = o;
+                else if (o !== q) {
+                  q.pts.push(...o.pts);
+                  q.b0 = Math.min(q.b0, o.b0);
+                  q.b1 = Math.max(q.b1, o.b1);
+                  q.area += o.area;
+                  o.dead = true;
+                }
+              }
+            if (!q) {
+              q = { b0, b1, area: 0, pts: [] };
+              open.push(q);
+              parts.push(q);
+            }
+            q.b0 = Math.min(q.b0, b0);
+            q.b1 = Math.max(q.b1, b1);
+            q.last = a;
+            q.area += b1 - b0;
+            q.pts.push([(b0 + b1) / 2, a, b1 - b0]);
+          }
+          open = open.filter((o) => !o.dead && a - o.last <= 2);
+        }
+        return parts
+          .filter((q) => !q.dead && q.b1 - q.b0 >= min && q.area / (q.b1 - q.b0) < Math.max(7, Math.max(W, H) * 0.0045))
+          .map((q) => {
+            // 加權直線擬合
+            let n = 0,
+              mx = 0,
+              my = 0;
+            for (const [b, a, w] of q.pts) (n += w), (mx += b * w), (my += a * w);
+            mx /= n;
+            my /= n;
+            let xx = 0,
+              xy = 0;
+            for (const [b, a, w] of q.pts) (xx += w * (b - mx) ** 2), (xy += w * (b - mx) * (a - my));
+            return { a: q.b0, z: q.b1, at: my, slope: xx > (q.b1 - q.b0) * 4 ? xy / xx : 0, thick: q.area / (q.b1 - q.b0) };
+          });
+      },
+      flat = scan(true),
+      tall = scan(false),
+      long = [...flat.map((q) => [q.slope, q.z - q.a]), ...tall.map((q) => [-q.slope, q.z - q.a])].filter(
+        (q) => q[1] > Math.max(W, H) * 0.12,
+      );
+    long.sort((a, b) => a[0] - b[0]);
+    let half = long.reduce((n, q) => n + q[1], 0) / 2,
+      tilt = 0;
+    for (const [m, w] of long)
+      if ((half -= w) <= 0) {
+        tilt = Math.atan(m);
+        break;
+      }
+    return { flat, tall, tilt };
+  }
+
   // ----- 主流程 -----
   async function make(source, o) {
     const say = o.say || (() => {}),
@@ -1328,6 +1450,8 @@
         data: await source.arrayBuffer(),
         isEvalSupported: false,
         useSystemFonts: true,
+        cMapUrl: new URL("cmaps/", document.baseURI).href,
+        cMapPacked: true,
       }).promise;
       total = doc.numPages;
       const { info } = await doc.getMetadata().catch(() => ({}));
@@ -1391,7 +1515,7 @@
           const long = l.upright ? l.box[3] - l.box[1] : l.box[2] - l.box[0],
             n = [...l.text].reduce((n, c) => n + (CJK.test(c) ? 1 : 0.52), 0),
             high = (l.upright ? l.box[2] - l.box[0] : l.box[3] - l.box[1]) * 0.8;
-          return Math.max(5, Math.min(long / n, high * 1.25) * k);
+          return Math.max(5, Math.min(long / n, high * 1.25) * k * 0.97);
         },
         sizes = [];
       for (const l of list) l.size = size(l);
@@ -1481,9 +1605,23 @@
         if (ocr && o.how !== "ocr" && !words && pg && !page.pics.length && !page.shapes.length) ocr = false;
         const big = (b) => (b[2] - b[0]) * (b[3] - b[1]) > W * H * 0.85;
         if (ocr) {
-          const k = Math.min(3, 2500 / Math.max(W, H)),
-            c = await draw(k, false),
-            r = await o.read(c, label);
+          const k = Math.min(3, 2500 / Math.max(W, H));
+          let c = await draw(k, false),
+            ruled = rulings(c);
+          // 有表格線可以參考時，先把歪斜的頁面轉正
+          if (Math.abs(ruled.tilt) > 0.0015 && Math.abs(ruled.tilt) < 0.12) {
+            const t = canvas(c.width, c.height),
+              g = t.getContext("2d");
+            g.fillStyle = "#fff";
+            g.fillRect(0, 0, t.width, t.height);
+            g.translate(t.width / 2, t.height / 2);
+            g.rotate(-ruled.tilt);
+            g.drawImage(c, -t.width / 2, -t.height / 2);
+            c.width = 0;
+            c = t;
+            ruled = rulings(c);
+          }
+          const r = await o.read(c, label);
           c.width = 0;
           scanned++;
           if (r.turn) {
@@ -1504,6 +1642,43 @@
             ({ W, H } = page);
           }
           fromOcr(r, 1 / k, page);
+          if (!r.turn) {
+            page.shapes = page.shapes.filter((s) => s.kind === "fill" || s.kind === "free");
+            const line = (kind) => (q) => ({
+              kind,
+              scan: true,
+              thick: q.thick / k > 2 ? 1.5 : 0.5,
+              color: "000000",
+              box: (kind === "flat" ? [q.a, q.at, q.z, q.at] : [q.at, q.a, q.at, q.z]).map((n) => n / k),
+            });
+            page.shapes.push(...ruled.flat.map(line("flat")), ...ruled.tall.map(line("tall")));
+            // 辨識時連成一行、但中間有直線隔開的文字，依字數比例切開
+            const cuts = page.shapes.filter((s) => s.scan && s.kind === "tall"),
+              wide = (t) => [...t].reduce((n, c) => n + (CJK.test(c) ? 1 : 0.52), 0);
+            page.atoms = page.atoms.flatMap((a) => {
+              const mid = a.y - a.size * 0.38,
+                xs = cuts
+                  .filter((s) => s.box[1] < mid && s.box[3] > mid && s.box[0] > a.x + a.size * 0.6 && s.box[0] < a.u - a.size * 0.6)
+                  .map((s) => s.box[0])
+                  .sort((x, y) => x - y);
+              if (!xs.length) return [a];
+              const out = [],
+                one = (a.u - a.x) / wide(a.text);
+              let x = a.x,
+                part = { ...a, text: "" };
+              for (const c of a.text) {
+                const w = one * wide(c);
+                while (xs.length && x + w / 2 > xs[0]) {
+                  if (part.text.trim()) out.push({ ...part, u: Math.min(x, xs[0] - 1) });
+                  part = { ...a, text: "", x: xs.shift() + 1 };
+                }
+                part.text += c;
+                x += w;
+              }
+              if (part.text.trim()) out.push(part);
+              return out;
+            });
+          }
           page.odd = [];
           page.pics = page.pics.filter((b) => !big(b));
         } else {
@@ -1519,6 +1694,8 @@
           for (const c of t.cells)
             c.flats = page.flats.filter((r) => within(c.box, (r.a + r.z) / 2, r.at, -1));
         marks(page.atoms, page.flats);
+        // 掃描檔裡沒用到的線多半是筆畫或雜點
+        page.shapes = page.shapes.filter((s) => !s.scan || s.used);
 
         // 圖形與圖片
         const pictures = [];
@@ -1788,5 +1965,5 @@
       ocr: scanned,
     };
   }
-  window.PdfWord = { make };
+  window.PdfWord = { make, read: readPage };
 })();

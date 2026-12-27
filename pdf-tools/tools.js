@@ -30,7 +30,7 @@
   const look = el("look"),
     HINTS = {
       layout:
-        "保留表格、直排、圖片、字級與對齊，每頁對應一頁。圖形會變成圖片。沒有框線的表格、掃描檔裡的表格和複雜版面，請開啟後核對。",
+        "保留表格、直排、圖片、字級與對齊，每頁對應一頁。圖形會變成圖片。掃描檔會認出表格框線，但不保留照片和底色。沒有框線的表格和複雜版面，請開啟後核對。",
       image: "每頁變成一張圖片放進 Word，外觀不變，但文字不能修改或搜尋。",
       plain: "只取出段落文字，可在下方校對後再下載。不保留表格與圖片。",
     };
@@ -161,6 +161,8 @@
         data: await file.arrayBuffer(),
         isEvalSupported: false,
         useSystemFonts: true,
+        cMapUrl: new URL("cmaps/", document.baseURI).href,
+        cMapPacked: true,
       }).promise,
       rows = [],
       how = el("strategy").value;
