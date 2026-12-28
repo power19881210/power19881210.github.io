@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.7.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.8</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -922,8 +922,19 @@ main button,main a{border-radius:8px}
 #desk.wide #modes .tabs button.active{border:0;color:#0a5c50}
 #desk.wide #modes .tabs button.active:after{content:"";position:absolute;left:11px;right:11px;bottom:1px;height:3px;border-radius:2px;background:var(--blue)}
 #desk.wide #modes .tabs svg{display:none}
-#desk.wide #modes #saveEdit{flex:none;height:28px;margin:0 2px 0 auto;padding:0 14px;color:#fff;background:var(--blue);font-weight:600}
-#desk.wide #modes #saveEdit:hover{background:#095f53;color:#fff}
+#desk.wide #modes :is(#keep3,#saveEdit){flex:none;height:28px;min-height:0;margin:0 2px;padding:0 12px;font-weight:600;border-radius:6px}
+#desk.wide #modes #keep3{margin-left:auto;color:#fff;background:var(--blue)}
+#desk.wide #modes #keep3:hover{background:#095f53;color:#fff}
+#desk.wide #modes #saveEdit{color:#0a5c50;background:#fff;border:1px solid #a9cfc8}
+#desk.wide #modes #keep3[hidden]+#saveEdit{margin-left:auto;color:#fff;background:var(--blue)}
+@media(max-width:1180px){#desk.wide #modes :is(#keep3,#saveEdit){padding:0 8px;margin:0 1px}#desk.wide #modes #saveEdit{font-size:0}#desk.wide #modes #saveEdit:after{content:"另存";font-size:14px}}
+@media(max-width:800px){#desk>.strip:first-child :is(#keep3,#saveEdit,#openBtn,#other){padding:8px 9px;font-size:14px;margin:0}#desk>.strip:first-child:has(#keep3:not([hidden])) #saveEdit{font-size:0}#desk>.strip:first-child:has(#keep3:not([hidden])) #saveEdit:after{content:"另存";font-size:14px}}
+@media(max-width:480px){#desk>.strip:first-child :is(#other,#keep3:disabled,#saveEdit:disabled){display:none}}
+#desk #keep3[hidden]+#saveEdit{color:#fff;background:var(--blue)}
+@media(max-width:1080px){#desk.wide #menus3 [title=快捷鍵]{display:none}}
+#desk #noteK{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:60;max-width:88vw;padding:9px 20px;border-radius:22px;background:#0a5c50f2;color:#fff;font-size:16px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#desk #noteK.on{opacity:1;visibility:visible}
+#desk #noteK.bad{background:#a42121f2}
 #desk #menus3{display:none}
 #desk.wide #menus3{display:flex;flex:none;align-items:center;gap:1px;margin-left:6px;padding-left:8px;border-left:1px solid #c9d6d9}
 #desk.wide #menus3 button{display:flex;align-items:center;gap:5px;height:28px;min-height:0;padding:0 7px;border:0;border-radius:6px;background:transparent;font-size:13.5px;color:#34465f}

@@ -122,7 +122,13 @@
   desk.ondrop = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const fs = [...e.dataTransfer.files];
+    const fs = [...e.dataTransfer.files],
+      // 拖進來的檔案也記住位置，之後能直接存回去
+      from = hostK
+        ? []
+        : [...e.dataTransfer.items]
+            .filter((x) => x.kind === "file")
+            .map((x) => x.getAsFileSystemHandle?.().catch(() => null));
     // 圖片拖到頁面上就加入該頁
     if (doc && !locked && fs.length && fs.every(isPicture)) {
       const r = ink.getBoundingClientRect(),
@@ -133,8 +139,11 @@
           e.clientY <= r.bottom;
       return dropImages(fs, on3 ? point(e) : null);
     }
-    for (let f of fs)
+    for (let [i, f] of fs.entries()) {
+      const h = await from[i];
+      if (h?.kind === "file") f = await heldK(h, f);
       if ((await open(f)) === false) break;
+    }
   };
   desk.ondragover = (e) => {
     e.preventDefault();
@@ -163,13 +172,14 @@
       dirty = false;
       zoom = "page";
       hold();
+      docs[active].disk = f.disk3;
       resetUI();
       drawTabs();
       E("viewbar").hidden = E("workspace").hidden = false;
       rail.hidden = innerWidth < 800;
       E("titleFile").textContent = source.name;
       E("introEdit").hidden = true;
-      stage.hidden = E("editTools").hidden = E("saveEdit").disabled = false;
+      stage.hidden = E("editTools").hidden = E("saveEdit").disabled = E("keep3").disabled = false;
       E("saveProj").disabled = false;
       tool("read");
       end();
@@ -417,17 +427,22 @@
   const unsavedBank = (b) =>
     b.length &&
     !(b.saved?.length === b.length && b.every((c, i) => c === b.saved[i]));
+  // 一般 PDF 加上編輯資料，下次開啟可繼續改
+  async function editable() {
+    const kept = bank.slice(),
+      data = await (await writeProject()).arrayBuffer(),
+      out = await until(PDF.load(await make(pages)));
+    await step(0, 0, "寫入可編輯 PDF…");
+    await out.attach(data, DATA, { mimeType: "application/zip" });
+    return { kept, bytes: await until(out.save()) };
+  }
   function saveProject() {
     endType();
     if (!doc || locked) return;
     const go = () =>
       work(async () => {
-        const kept = bank.slice(),
-          data = await (await writeProject()).arrayBuffer(),
-          out = await until(PDF.load(await make(pages)));
-        await step(0, 0, "寫入可編輯 PDF…");
-        await out.attach(data, DATA, { mimeType: "application/zip" });
-        download(await until(out.save()), base() + "_可編輯.pdf");
+        const { kept, bytes } = await editable();
+        download(bytes, base() + "_可編輯.pdf");
         bank.saved = kept;
         dirty = false;
         drawTabs();
@@ -493,7 +508,7 @@
     change({ ...cur(), marks: [...cur().marks, m] });
     paint();
     controls();
-    say("已加入註記，請另存 PDF。");
+    say("已加入註記，記得儲存。");
   }
   function draw(c, marks, w, h, curDraw, offset) {
     const g = c.getContext("2d");
@@ -3927,7 +3942,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.7.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.8.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -3958,7 +3973,7 @@
     editPen = false;
   function hold() {
     if (active < 0) return;
-    docs[active] = {
+    docs[active] = Object.assign(docs[active] ?? {}, {
       source,
       doc,
       pages,
@@ -3970,9 +3985,7 @@
       extras,
       bank,
       toc,
-      key: docs[active]?.key,
-      born: docs[active]?.born,
-    };
+    });
   }
   function drawTabs() {
     const row = E("docs");
@@ -3983,8 +3996,8 @@
         b = document.createElement("button"),
         x = document.createElement("button");
       b.textContent =
-        ((i === active ? dirty : t.dirty) ? "● " : "") + t.source.name;
-      b.title = t.source.name;
+        ((i === active ? dirty : t.dirty) ? "● " : "") + (t.disk?.name || t.source.name);
+      b.title = t.disk?.name || t.source.name;
       b.onclick = () => {
         if (i !== active) switchTab(i);
       };
@@ -4066,7 +4079,7 @@
     let t = docs[i];
     if (
       (t.dirty || unsavedBank(t.bank)) &&
-      !confirm("還有編輯或題庫沒有儲存。可先用「存可編輯版」保留，下次再繼續。仍要關閉？")
+      !confirm("還有編輯或題庫沒有儲存。可先按「儲存」保留，下次再繼續。仍要關閉？")
     )
       return;
     let next =
@@ -4099,6 +4112,7 @@
       E("editTools").hidden =
       E("docs").hidden =
       E("saveEdit").disabled =
+      E("keep3").disabled =
       E("saveProj").disabled =
         true;
     E("shortcut31").hidden = true;
@@ -4571,7 +4585,7 @@
     if (e.ctrlKey || e.metaKey) {
       const id = {
         o: "openBtn",
-        s: "saveEdit",
+        s: canK ? "keep3" : "saveEdit",
         p: "print3",
         f: "find3",
         y: "redoEdit",
@@ -7199,7 +7213,7 @@
     ) {
       e.preventDefault();
       endType();
-      E(e.key.toLowerCase() === "s" ? "saveEdit" : "print3").click();
+      E(e.key.toLowerCase() !== "s" ? "print3" : canK ? "keep3" : "saveEdit").click();
     }
   };
   typer.onpaste = (e) => e.stopPropagation();
@@ -7234,7 +7248,7 @@
       tool("select");
       inspect(i);
     }
-    say(empty ? "已刪除文字，可按上一步復原。" : "已套用，請另存 PDF。");
+    say(empty ? "已刪除文字，可按上一步復原。" : "已套用，記得儲存。");
   }
   document.addEventListener(
     "pointerdown",
@@ -11330,7 +11344,7 @@
   E("prevEdit").before(via3("第一頁", "M18 5l-7 7 7 7M7 5v14", () => go(0), "end3"));
   E("nextEdit").after(via3("最後一頁", "M6 5l7 7-7 7M17 5v14", () => go(pages.length - 1), "end3"));
   // 搬動的都是同一組按鈕，窄螢幕和投影時放回原位
-  const home3 = ["menu31", "railBtn", "bookmarks", "layers", "readMode", "find3", "help31", "undoEdit", "redoEdit", "openBtn", "saveEdit", "toolSearch", "fold3"].map((id) => {
+  const home3 = ["menu31", "railBtn", "bookmarks", "layers", "readMode", "find3", "help31", "undoEdit", "redoEdit", "openBtn", "keep3", "saveEdit", "toolSearch", "fold3"].map((id) => {
     const el = E(id),
       mark = document.createComment(id);
     el.before(mark);
@@ -11435,7 +11449,7 @@
       quick3.append(E("menu31"), E("openBtn"), print8, E("undoEdit"), E("redoEdit"));
       left3.append(...handles3, E("railBtn"), E("bookmarks"), E("layers"), seek8);
       // 快速按鈕、功能分頁和另存放在同一列，文件分頁在功能區下面
-      E("modes").prepend(quick3, tabs3, menus3, E("saveEdit"), E("fold3"));
+      E("modes").prepend(quick3, tabs3, menus3, E("keep3"), E("saveEdit"), E("fold3"));
       view3.children[1].firstChild.append(E("toolSearch"));
       view3.lastChild.firstChild.prepend(E("help31"));
       if (away3) pickTab(away3);
@@ -11753,7 +11767,7 @@
     if (locked) return;
     if (t.need && !doc) {
       next4 = t;
-      file.click();
+      pickK();
       return;
     }
     const b = btn4(t),
@@ -11930,6 +11944,184 @@
     },
     true,
   );
+
+  // ----- 儲存：直接存回原本的檔案 -----
+  // 頁籤的 disk 記住檔案在哪裡：網頁版是 { handle, time }，桌面版是 { id }
+  const hostK = window.chrome?.webview || null,
+    canK = !!hostK || "showSaveFilePicker" in window,
+    keepK = E("keep3"),
+    noteK = document.createElement("div"),
+    waitK = new Map();
+  let hushK, turnK = 0;
+  noteK.id = "noteK";
+  noteK.setAttribute("role", "status");
+  desk.append(noteK);
+  keepK.hidden = !canK;
+  function tellK(text, bad) {
+    say(text);
+    noteK.textContent = text;
+    noteK.className = bad ? "on bad" : "on";
+    clearTimeout(hushK);
+    hushK = setTimeout(() => (noteK.className = ""), bad ? 7000 : 2600);
+  }
+  // 桌面版傳回的結果
+  function heardK(m) {
+    if (m?.cancel) next4 = null;
+    const done = waitK.get(m?.save);
+    if (!done) return;
+    waitK.delete(m.save);
+    done(m);
+  }
+  function hostSave(bytes, id, name) {
+    return new Promise((ok) => {
+      const n = ++turnK + "x" + Date.now(),
+        a = document.createElement("a"),
+        url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      waitK.set(n, (m) => {
+        URL.revokeObjectURL(url);
+        ok(m);
+      });
+      a.href = url;
+      // 外殼程式依檔名認出這是「儲存」：有編號就寫回原檔，0 則詢問位置
+      a.download = "pdfhelper-save-" + (id || 0) + "-" + n + "-" + name;
+      a.click();
+    });
+  }
+  const isPdfK = (n) => /\.pdf$/i.test(n),
+    whyK = (e) =>
+      ({
+        NotAllowedError: "沒有取得寫入權限，檔案沒有變更。",
+        NotFoundError: "找不到原本的檔案，可能被移動或刪除了。請改用「另存 PDF」或「存可編輯版」。",
+        NoModificationAllowedError: "檔案正被其他程式使用，請先關閉那個程式再儲存。",
+        QuotaExceededError: "磁碟空間不足，檔案沒有變更。",
+      })[e?.name] || "儲存失敗，原檔沒有變更。可改用「另存 PDF」。";
+  async function saveK() {
+    if (!doc || locked) return;
+    endType();
+    if (!canK) return saveProject();
+    const t = docs[active];
+    if (t.disk && !dirty && !unsavedBank(bank)) return tellK("沒有新的修改，不用儲存。");
+    let to = t.disk;
+    if (!to) {
+      // 新文件、圖片轉成的 PDF 等還沒有原檔，先選位置
+      if (hostK) to = { id: 0 };
+      else
+        try {
+          to = {
+            handle: await showSaveFilePicker({
+              suggestedName: base() + ".pdf",
+              types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }],
+            }),
+          };
+        } catch (e) {
+          if (e.name !== "AbortError") tellK(whyK(e), true);
+          return;
+        }
+      return putK(t, to);
+    }
+    if (t.sure) return putK(t, to);
+    popup(
+      "存回原檔",
+      '<p id="nameK"></p><p>會直接更新這個檔案，不會另外產生新檔。註記、裁剪和頁序下次打開都還能再改。</p><p><b>檔案裡會保留完整原稿</b>，包括被遮住、裁掉或刪除的內容，檔案也會變大。要交給別人或有學生個資時，請用「另存 PDF」或「永久塗黑」。</p><small>有數位簽章的文件請不要存回原檔，簽章會失效。同一份文件只問這一次。</small>',
+      () => {
+        t.sure = true;
+        setTimeout(() => putK(t, to));
+      },
+      "存回原檔",
+    );
+    E("nameK").textContent = "檔案：" + (to.name || source.name);
+  }
+  async function putK(t, to, force) {
+    if (docs[active] !== t || locked) return;
+    const h = to.handle;
+    try {
+      if (h) {
+        const how = { mode: "readwrite" };
+        if ((await h.queryPermission?.(how)) === "prompt" && (await h.requestPermission(how)) !== "granted")
+          return tellK("沒有取得寫入權限，檔案沒有變更。", true);
+        if (to.time && !force && (await h.getFile()).lastModified !== to.time)
+          return popup(
+            "檔案被改過了",
+            "<p>打開之後，這個檔案在別的地方被修改過。繼續儲存會蓋掉那些修改。</p>",
+            () => void setTimeout(() => putK(t, to, true)),
+            "仍要覆蓋",
+          );
+      }
+    } catch (e) {
+      return tellK(whyK(e), true);
+    }
+    let made, got, bad;
+    await work(async () => {
+      made = await editable();
+      await step(0, 0, "寫入檔案…");
+      try {
+        if (h) {
+          const w = await h.createWritable();
+          try {
+            await w.write(made.bytes);
+            await w.close();
+          } catch (e) {
+            await w.abort?.().catch(() => {});
+            throw e;
+          }
+          const f = await h.getFile();
+          if (f.size !== made.bytes.length) throw Error("size");
+          got = { handle: h, time: f.lastModified, name: f.name };
+        } else {
+          const m = await hostSave(made.bytes, to.id, base() + ".pdf");
+          if (m.ok) got = { id: m.id, name: m.name };
+          else if (m.why) bad = m.why;
+          else made = null; // 使用者按了取消
+        }
+      } catch (e) {
+        console.error(e);
+        bad = whyK(e);
+      }
+    }, "儲存");
+    if (bad) return tellK(bad, true);
+    if (!got) return made === null ? tellK("已取消儲存。") : undefined;
+    t.disk = got;
+    t.sure = true;
+    bank.saved = made.kept;
+    dirty = false;
+    drawTabs();
+    tellK("已儲存 " + got.name);
+  }
+  keepK.onclick = saveK;
+  // 開檔時記住原檔位置，之後才能存回去
+  async function pickK() {
+    if (locked) return;
+    if (hostK) return hostK.postMessage("open");
+    if (!("showOpenFilePicker" in window) || window.plainPick) return file.click();
+    let list;
+    try {
+      list = await showOpenFilePicker({
+        multiple: true,
+        types: [{ description: "PDF", accept: { "application/pdf": [".pdf", ".pdfproj", ".yhpdf"] } }],
+      });
+    } catch (e) {
+      if (e.name !== "AbortError") return file.click();
+      next4 = null;
+      return;
+    }
+    await openK(list);
+    after4();
+  }
+  // 原檔被改寫後，瀏覽器不准再讀舊的檔案物件，所以先整份讀進記憶體
+  async function heldK(h, f) {
+    if (!isPdfK(f.name)) return f;
+    const { name, type, lastModified } = f;
+    return Object.assign(new File([await f.arrayBuffer()], name, { type, lastModified }), {
+      disk3: { handle: h, time: lastModified, name },
+    });
+  }
+  async function openK(list) {
+    for (const h of list) {
+      if (!h || h.kind === "directory") continue;
+      if ((await open(await heldK(h, await h.getFile()))) === false) break;
+    }
+  }
+  E("openBtn").onclick = E("startEdit").onclick = pickK;
 
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
   // sizes：兩頁的寬高（毫米），空位為 null
@@ -12775,7 +12967,8 @@
       file: () => [
         viaBtn("開啟 PDF…", "openBtn", "Ctrl+O"),
         viaBtn("開新視窗", "newTab"),
-        viaBtn("另存 PDF", "saveEdit", "Ctrl+S", true),
+        ...(canK ? [viaBtn("儲存", "keep3", "Ctrl+S", true)] : []),
+        viaBtn("另存 PDF", "saveEdit", canK ? "" : "Ctrl+S", !canK),
         ["存可編輯版", saveProject, "Ctrl+Shift+S"],
         viaBtn("列印中心…", "print3", "Ctrl+P"),
         viaBtn("兩頁拼一頁（A4、B4、8K…）…", "join2"),
@@ -13152,7 +13345,8 @@
       group("工具", "tools", "", true),
       group("頁面", "page"),
       group("檢視", "view"),
-      viaBtn("另存 PDF", "saveEdit", "Ctrl+S", true, ""),
+      canK ? viaBtn("儲存", "keep3", "Ctrl+S", true, "") : null,
+      viaBtn("另存 PDF", "saveEdit", canK ? "" : "Ctrl+S", !canK, ""),
       viaBtn("列印中心…", "print3", "Ctrl+P", false, ""),
       viaBtn("分割列印…", "tile3", "", false, ""),
       more,
@@ -13458,13 +13652,13 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.7.1 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 2.8 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)
     window.launchQueue.setConsumer(async (params) => {
-      for (let handle of params.files || []) await open(await handle.getFile());
+      await openK(params.files || []);
     });
   if (/^#edit-[a-f0-9-]{36}$/.test(location.hash)) {
     const bc = new BroadcastChannel(location.hash.slice(6));
