@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>PDF 編輯小幫手</title><meta name="description" content="老師用的免費 PDF 工具：註記、合併、拆分、裁成 A4、切成兩頁、遮答案投影、組卷、列印、OCR 與轉檔。檔案只在自己的裝置處理，可離線使用。"><link rel="canonical" href="https://power19881210.github.io/pdf-tools/"><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#162842"><link rel="icon" href="./icon192.png">
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>PDF 編輯小幫手</title><meta name="description" content="老師用的免費 PDF 工具：註記、合併、拆分、裁成 A4、切成兩頁、遮答案投影、組卷、列印、OCR 與轉檔。檔案只在自己的裝置處理，可離線使用。"><link rel="canonical" href="https://power19881210.github.io/pdf-tools/"><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#edf2f3"><link rel="icon" href="./icon192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172940;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}main{width:min(680px,93%);margin:5vh auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:14px;font-weight:bold}em{font-style:normal;color:#116957;background:#dbf3ec;padding:4px 12px;border-radius:20px}h1{font-size:clamp(28px,5vw,38px);margin:28px 0 0;letter-spacing:1px}p,small{color:#54667a;margin:4px 0 20px}#compress>section,main>section{background:white;padding:clamp(14px,4vw,30px);border:1px solid #dfe5ee;border-radius:20px;box-shadow:0 10px 38px #19376309}button,a{cursor:pointer;font:inherit;font-weight:bold;display:block;width:100%;padding:13px;border:0;background:#0c7c6c;color:white;text-align:center;border-radius:11px;text-decoration:none}button:disabled{cursor:default;opacity:.5}#pick{background:#f4faf9;border:2px dashed #93d1c6;color:#0a5c50;padding:24px 8px;overflow-wrap:anywhere}#pick:hover,#pick.over{background:#dcf1ed;border-color:#0c7c6c}svg,small{display:block;margin:0 auto 8px}small{font-weight:400;margin:4px 0 0}h2{font-size:16px;margin:22px 0 10px}label{flex:1;text-align:center;cursor:pointer;position:relative}input[type=radio]{position:absolute;opacity:0}label span{display:block;border:1px solid #ced8e5;border-radius:10px;padding:12px 0;font-weight:600}input:checked+span{background:#eaf6f4;color:#0a5c50;border-color:#0c7c6c;box-shadow:0 0 0 1px #0c7c6c}input:focus-visible+span{outline:3px solid orange}#info{font-size:14px;margin:12px 0 20px}#out{background:#107362;margin-top:12px}#msg{overflow-wrap:anywhere;font-weight:bold;margin-top:12px}#msg:empty,[hidden]{display:none}progress{width:100%;accent-color:#0c7c6c}footer{font-size:14px;color:#526379;padding:16px 6px}summary{cursor:pointer;font-weight:bold}details{margin-top:10px}
 </style>
@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.4</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.5</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -898,52 +898,58 @@ main button,main a{border-radius:8px}
 #desk .grp,#desk .grp>div{display:contents}
 #desk .grp>small{display:none}
 #desk.wide .only3{display:flex}
-#desk.wide>.strip:first-child{min-height:38px;padding:2px 10px;gap:2px}
-#desk.wide #quick3{display:flex;align-items:center;gap:1px;margin-right:10px;padding-right:10px;border-right:1px solid #2f5c6e}
-#desk.wide #quick3 button{display:flex;align-items:center;justify-content:center;width:34px;height:32px;min-height:0;padding:0;border:0;border-radius:6px;color:#e8f0f4;background:transparent}
-#desk.wide #quick3 button:hover:not(:disabled){background:#1f4f63}
+#desk.wide:not(.projection):has(#editTools:not([hidden]))>.strip:first-child{display:none}
+#desk.wide>.strip:first-child{min-height:40px;padding:0 14px}
+#desk.wide>.strip:first-child :is(#titleFile,#shortcut31,#saveProj){display:none}
+#desk.wide>.strip:first-child .brand{margin-right:auto;border:0;font-size:15px}
+#desk.wide #modes{display:flex;min-height:36px;padding:0 10px 0 6px;gap:4px;overflow:visible;background:#edf2f3;box-shadow:none;border:0}
+#desk.wide #modes>.views{display:none}
+#desk.wide #quick3{display:flex;align-items:center;flex:none;gap:1px;margin-right:4px;padding-right:6px;border-right:1px solid #c9d6d9}
+#desk.wide #quick3 button{display:flex;align-items:center;justify-content:center;width:31px;height:29px;min-height:0;padding:0;border:0;border-radius:6px;color:#26384b;background:transparent}
+#desk.wide #quick3 button:hover:not(:disabled){background:#fff}
 #desk.wide #quick3 span{display:none}
 #desk.wide #quick3 svg{display:block;width:19px;height:19px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #desk.wide #quick3 i{font-size:21px;line-height:1}
-#desk.wide:has(#editTools[hidden]) #quick3 button:not(#openBtn){display:none}
-#desk.wide #titleFile{order:0;flex:1 1 0;min-width:0;display:block;text-align:center;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
-#desk.wide .brand{border:0;margin:0;padding:0 6px 0 0;font-size:14px}
-#desk.wide #shortcut31{display:none}
-#desk.wide #modes{min-height:36px;padding:0 12px 0 8px;gap:2px;background:#edf2f3;box-shadow:none;border:0}
-#desk.wide #modes>.views:not(:has(button)){display:none}
-#desk.wide #modes .tabs{border:0;margin:0;padding:0}
-#desk.wide #toolSearch{display:block;width:180px;height:27px;margin:0 auto 0 14px;background:#fff}
-#desk.wide #modes .tabs button{position:relative;padding:0 13px;border:0;font-size:14.5px;color:#26384b}
+#desk.wide #modes .tabs{flex:none;border:0;margin:0;padding:0}
+#desk.wide #modes .tabs button{position:relative;padding:0 11px;border:0;font-size:14.5px;color:#26384b}
 #desk.wide #modes .tabs button:hover{background:#fff8}
 #desk.wide #modes .tabs button.active{border:0;color:#0a5c50}
-#desk.wide #modes .tabs button.active:after{content:"";position:absolute;left:13px;right:13px;bottom:2px;height:3px;border-radius:2px;background:var(--blue)}
+#desk.wide #modes .tabs button.active:after{content:"";position:absolute;left:11px;right:11px;bottom:1px;height:3px;border-radius:2px;background:var(--blue)}
 #desk.wide #modes .tabs svg{display:none}
-#desk.wide #modes>button:hover:not(:disabled):not(.primary){background:#fff}
-#desk.wide #tools3{align-items:stretch;gap:8px;padding:0 8px 7px;background:#edf2f3;border:0}
-#desk.wide #tools3 .bar{align-items:stretch;gap:0;padding:5px 4px 1px;background:#fff;border-radius:8px;box-shadow:0 1px 4px #12394a2b;scrollbar-width:thin}
+#desk.wide #modes #saveEdit{flex:none;height:28px;margin:0 2px 0 6px;padding:0 14px;color:#fff;background:var(--blue);font-weight:600}
+#desk.wide #modes #saveEdit:hover{background:#095f53;color:#fff}
+#desk.wide #modes #docs{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:3px;margin:0 0 0 6px;padding:0 0 0 10px;border:0;border-left:1px solid #c9d6d9;background:transparent;overflow-x:auto;scrollbar-width:none}
+#desk.wide #modes #docs div{flex:0 1 auto;min-width:84px;max-width:230px;display:flex;align-items:center;height:28px;border:1px solid transparent;border-radius:7px;background:#dfe8ea;box-shadow:none}
+#desk.wide #modes #docs div:hover{background:#d3dfe2}
+#desk.wide #modes #docs div.current{border-color:#9fcac2;background:#fff}
+#desk.wide #modes #docs div button{min-height:0;height:26px;padding:0 4px 0 10px;border:0;background:transparent;font-size:13.5px;font-weight:500;color:#40525f}
+#desk.wide #modes #docs div button:first-child{flex:1 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#desk.wide #modes #docs div.current button{color:#0a5c50;font-weight:600}
+#desk.wide #modes #docs div button:last-child{flex:none;width:20px;height:20px;margin-right:4px;padding:0;justify-content:center}
+#desk.wide #modes #docs div button:last-child:hover{background:#8fa6ae44}
+#desk.wide #modes #docs .plus3{display:block;flex:none;width:28px;height:28px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:17px;line-height:1;color:#40525f}
+#desk.wide #view3 #toolSearch{display:block;grid-row:1/-1;align-self:center;width:180px;height:32px;margin:0 4px;background:#fff}
+#desk #ver3{display:none}
+#desk.wide #base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#desk.wide #base #foot{justify-content:flex-start;min-height:30px;padding:2px 14px;border:0;font-size:13px;text-align:left}
+#desk.wide:has(#viewbar[hidden]) #ver3{display:none!important}
+#desk.wide #ver3{display:block;margin:0;justify-self:end;padding-right:14px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+#desk.wide #tools3{align-items:stretch;gap:8px;padding:0 8px 6px;background:#edf2f3;border:0}
+#desk.wide #tools3 .bar{align-items:stretch;gap:0;padding:3px 4px;background:#fff;border-radius:8px;box-shadow:0 1px 4px #12394a2b;scrollbar-width:thin}
 #desk.wide #tools3 #opt3{padding:0 12px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 4px #12394a2b}
 #desk.wide .grp{display:flex;flex:none;flex-direction:column;justify-content:space-between;padding:0 6px;border-right:1px solid #dbe4e6}
 #desk.wide .grp:last-child{border:0}
-#desk.wide .grp>div{display:grid;grid-template-rows:repeat(3,24px);grid-auto-flow:column;column-gap:2px;align-items:stretch}
-#desk.wide .grp>small{display:block;margin:0;padding:2px 0 3px;text-align:center;font-size:11.5px;line-height:1.3;color:#5a6b74;white-space:nowrap}
+#desk.wide .grp>div{display:grid;grid-template-rows:repeat(2,23px);grid-auto-flow:column;column-gap:2px;align-items:stretch}
 #desk.wide #tools3 .grp button:not([hidden]){display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:0;margin:0;padding:0 8px 0 6px;border:0;border-radius:5px;font-size:13px;line-height:1.2;white-space:nowrap}
-#desk.wide #tools3 .grp button.big{grid-row:1/-1;flex-direction:column;justify-content:center;gap:5px;min-width:56px;padding:2px 8px}
+#desk.wide #tools3 .grp button.big{grid-row:1/-1;flex-direction:column;justify-content:center;gap:2px;min-width:54px;padding:0 7px;font-size:12.5px}
 #desk.wide #tools3 .tight button:not(.big):not([hidden]){font-size:0;gap:0;width:30px;padding:0;justify-content:center}
 #desk.wide #tools3 .tight button:not(.big) span{display:none}
 #desk.wide #tools3 .grp .group3{margin:0}
 #desk.wide #tools3 .grp .group3:before{display:none}
 #desk.wide #tools3 .grp button svg{display:block;flex:none;width:18px;height:18px;margin:0;fill:none;stroke:#176b61;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#desk.wide #tools3 .grp button.big svg{width:30px;height:30px;stroke-width:1.4}
+#desk.wide #tools3 .grp button.big svg{width:24px;height:24px;stroke-width:1.5}
 #desk.wide #tools3 .bar button:hover:not(:disabled){background:#e8f1f0}
 #desk.wide #tools3 .bar button[aria-pressed=true]{background:var(--sel)}
-#desk.wide #docs{padding:0 8px;background:#edf2f3;border:0;align-items:flex-end}
-#desk.wide #docs div{border:0;background:#c9d6d9;border-radius:6px 6px 0 0}
-#desk.wide #docs div.current{background:var(--canvas);box-shadow:inset 0 3px var(--blue)}
-#desk.wide #docs div.current button{color:var(--ink)}
-#desk.wide #docs button{padding:4px 10px}
-#desk.wide #docs div button:last-child{padding:0}
-#desk.wide #docs div.current button:last-child:hover{background:#b9c8cc}
-#desk.wide #docs .plus3{display:block;width:30px;height:26px;margin:0 0 1px 2px;padding:0;border:0;background:transparent;font-size:17px;color:#34465f}
 #desk.wide #left3{display:flex;flex-direction:column;gap:3px;flex:none;width:52px;padding:6px 3px;background:#f1f5f5;border-right:1px solid var(--line);overflow:auto;scrollbar-width:none}
 #desk.wide #left3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:none;width:100%;min-height:44px;margin:0;padding:3px 0;border:0;border-radius:7px;background:transparent;font-size:12px;font-weight:500;line-height:1.25;color:#34465f}
 #desk.wide #left3 button:hover{background:#fff}
@@ -958,7 +964,13 @@ main button,main a{border-radius:8px}
 #desk.wide #viewbar .end3 span{display:none}
 #desk.wide #viewbar .end3 svg{width:16px;height:16px;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #desk.wide .end3:has(+#prevEdit:disabled),#desk.wide #nextEdit:disabled+.end3{opacity:.4;pointer-events:none}
-@media(min-width:1000px) and (max-width:1180px){#desk.wide .brand,#desk.wide #newTab,#desk.wide #modes .views{display:none}#desk.wide #toolSearch{width:130px}#desk.wide #modes .tabs button{padding:0 10px}}
+@media(min-width:1000px) and (max-width:1240px){#desk.wide #modes .tabs button{padding:0 8px;font-size:14px}#desk.wide #modes .tabs button.active:after{left:8px;right:8px}#desk.wide #modes #docs{margin-left:2px;padding-left:6px}}
+/* 2.5 頂端列改成淺色 */
+#desk>.strip:first-child{background:#edf2f3;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
+#desk>.strip:first-child :is(.brand,#titleFile){color:#12394a}
+#desk>.strip:first-child .brand b{color:#b4471a}
+#desk>.strip:first-child button:not(.primary){color:#26384b}
+#desk>.strip:first-child button:not(.primary):hover:not(:disabled){background:#fff;color:var(--ink)}
 </style>
 <section id="reader" hidden aria-label="閱讀模式"><div id="rdTop"><button id="rdClose">✕ 結束閱讀</button><select id="rdDoc" aria-label="切換文件"></select><span class="seg"><button id="rdOne">單頁</button><button id="rdTwo">雙頁</button><button id="rdAll">連續</button></span><button id="rdCover">封面單獨</button><button id="rdLook">底色：白</button><button id="rdAuto" aria-pressed="false">▶ 自動捲動</button><input id="rdSpeed" type="range" min="1" max="20" value="5" aria-label="捲動速度" title="捲動速度" hidden><button id="rdFull">全螢幕</button></div><div id="rdView" tabindex="0"></div><div id="rdBottom"><button id="rdPrev" aria-label="上一頁">‹</button><b id="rdNo" role="status"></b><button id="rdNext" aria-label="下一頁">›</button><button id="rdOut" aria-label="縮小">−</button><button id="rdZoom" title="回到符合畫面">100%</button><button id="rdIn" aria-label="放大">+</button></div></section>
 <dialog id="ranges" style="width:min(410px,94vw);border:none;border-radius:14px;padding:22px"><b id="rangeTitle"></b><p id="rangeHelp"></p><input id="rangeVal" style="width:100%" aria-label="擷取頁碼或拆分頁數"><p id="warn" role="alert"></p><div class="strip"><button id="openPart" class="primary">擷取並開啟</button><label id="dpiLabel" hidden>圖片解析度 <select id="dpi"><option value="2">144 dpi</option><option value="3">216 dpi</option><option value="4.16667">300 dpi</option></select></label><button id="getPart">下載</button><button id="cancelPart">取消</button></div></dialog>
