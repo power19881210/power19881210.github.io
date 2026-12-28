@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.5</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.6</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -844,13 +844,19 @@ main button,main a{border-radius:8px}
 #desk #float3 .slider input{width:92%;min-width:0;margin:0;padding:0;border:0;accent-color:var(--blue)}
 #desk .pencil{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:3px;background:transparent}
 #desk .pencil:hover:not(:disabled){background:#eceff4}
-#desk .pencil svg{width:100%;height:100%;margin:0;overflow:visible}
-#desk #penbox3.v .pencil{width:38px;height:var(--ph)}
-#desk #penbox3.h .pencil{width:var(--ph);height:38px}
-#desk #penbox3.v.two{display:grid;grid-template-columns:38px 38px;justify-items:center}
-#desk #penbox3.two :is(.close,.sep){grid-column:1/-1}
 @media(max-width:800px){#desk #float3.h .tb.txt{min-width:62px}#desk #float3.h .boxbtn{width:74px;flex-direction:column}}
-#desk .pencil.wheel svg{width:18px;height:18px}
+#desk #penbox3.v{display:grid;grid-template-columns:repeat(2,var(--pw));justify-items:center;gap:2px}
+#desk #penbox3.v :is(.close,.sep,.more){grid-column:1/-1}
+#desk .penpic{display:block;width:100%;height:100%;margin:0;overflow:visible}
+#desk #penbox3 .kind{width:var(--pw);height:calc(var(--pw) + 8px);padding:3px 2px 2px}
+#desk #penbox3 .kind .penpic{width:100%;height:100%}
+#desk #penbox3 .pencil{width:var(--pw);height:var(--ph);padding:1px 0}
+#desk #penbox3 .pencil[aria-pressed=true]{background:var(--sel)}
+#desk #penbox3 .more{height:24px;width:100%;padding:0 6px;border:0;border-radius:6px;background:#f1f3f6;font-size:12px;font-weight:600;color:#34465f;white-space:nowrap}
+#desk #penbox3.h .more{width:auto;height:30px}
+#desk .boxbtn .penpic,#desk #float3 .tb .penpic{width:auto;height:88%}
+#desk #float3.v .boxbtn .penpic{height:calc(var(--pb)*.85)}
+#desk .pencil.wheel svg{width:24px;height:24px}
 /* 2.3 列印中心 */
 #desk #panel3:has(.printBox){width:min(960px,96vw)}
 #desk #panel3:has(#pSave){grid-template-columns:1fr auto auto auto}
@@ -916,18 +922,35 @@ main button,main a{border-radius:8px}
 #desk.wide #modes .tabs button.active{border:0;color:#0a5c50}
 #desk.wide #modes .tabs button.active:after{content:"";position:absolute;left:11px;right:11px;bottom:1px;height:3px;border-radius:2px;background:var(--blue)}
 #desk.wide #modes .tabs svg{display:none}
-#desk.wide #modes #saveEdit{flex:none;height:28px;margin:0 2px 0 6px;padding:0 14px;color:#fff;background:var(--blue);font-weight:600}
+#desk.wide #modes #saveEdit{flex:none;height:28px;margin:0 2px 0 auto;padding:0 14px;color:#fff;background:var(--blue);font-weight:600}
 #desk.wide #modes #saveEdit:hover{background:#095f53;color:#fff}
-#desk.wide #modes #docs{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:3px;margin:0 0 0 6px;padding:0 0 0 10px;border:0;border-left:1px solid #c9d6d9;background:transparent;overflow-x:auto;scrollbar-width:none}
-#desk.wide #modes #docs div{flex:0 1 auto;min-width:84px;max-width:230px;display:flex;align-items:center;height:28px;border:1px solid transparent;border-radius:7px;background:#dfe8ea;box-shadow:none}
-#desk.wide #modes #docs div:hover{background:#d3dfe2}
-#desk.wide #modes #docs div.current{border-color:#9fcac2;background:#fff}
-#desk.wide #modes #docs div button{min-height:0;height:26px;padding:0 4px 0 10px;border:0;background:transparent;font-size:13.5px;font-weight:500;color:#40525f}
-#desk.wide #modes #docs div button:first-child{flex:1 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#desk.wide #modes #docs div.current button{color:#0a5c50;font-weight:600}
-#desk.wide #modes #docs div button:last-child{flex:none;width:20px;height:20px;margin-right:4px;padding:0;justify-content:center}
-#desk.wide #modes #docs div button:last-child:hover{background:#8fa6ae44}
-#desk.wide #modes #docs .plus3{display:block;flex:none;width:28px;height:28px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:17px;line-height:1;color:#40525f}
+#desk #menus3{display:none}
+#desk.wide #menus3{display:flex;flex:none;align-items:center;gap:1px;margin-left:6px;padding-left:8px;border-left:1px solid #c9d6d9}
+#desk.wide #menus3 button{display:flex;align-items:center;gap:5px;height:28px;min-height:0;padding:0 7px;border:0;border-radius:6px;background:transparent;font-size:13.5px;color:#34465f}
+#desk.wide #menus3 button:hover{background:#fff}
+#desk.wide #menus3 svg{display:block;box-sizing:border-box;width:22px;height:22px;margin:0;padding:3px;border-radius:6px;background:var(--c);fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#desk.wide #menus3 i{margin-left:-2px;font-style:normal;font-size:10px;color:var(--muted)}
+#desk.wide #menus3.mini span{display:none}
+#desk.wide #menus3.mini button{gap:3px;padding:0 4px}
+@media(max-width:1520px){#desk.wide #menus3 .short span{display:none}}
+@media(max-width:1080px){#desk.wide #menus3{margin-left:2px;padding-left:4px;gap:0}#desk.wide #menus3.mini button{padding:0 2px}}
+#desk.wide #docs{display:flex;align-items:flex-end;gap:3px;padding:0 8px;border:0;background:#edf2f3;overflow-x:auto;scrollbar-width:none}
+#desk.wide #docs div{flex:0 1 auto;min-width:110px;max-width:260px;display:flex;align-items:center;height:28px;border:0;border-radius:7px 7px 0 0;background:#bfe3dc;box-shadow:none}
+#desk.wide #docs div:hover{background:#a9d8cf}
+#desk.wide #docs div.current{background:var(--blue)}
+#desk.wide #docs div button{min-height:0;height:26px;padding:0 4px 0 12px;border:0;background:transparent;font-size:13.5px;font-weight:500;color:#0b4a40}
+#desk.wide #docs div button:first-child{flex:1 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#desk.wide #docs div.current button{color:#fff;font-weight:600}
+#desk.wide #docs div button:last-child{flex:none;width:20px;height:20px;margin-right:6px;padding:0;justify-content:center}
+#desk.wide #docs div button:last-child:hover{background:#0b4a4033}
+#desk.wide #docs div.current button:last-child:hover{background:#ffffff40}
+@keyframes fresh3{50%{background:#ff9a62;box-shadow:0 0 0 2px #ff9a6266}}
+@media(prefers-reduced-motion:no-preference){#desk #docs div.fresh{animation:fresh3 .7s ease-in-out 3}}
+#desk:not(.wide) #docs div{background:#bfe3dc}
+#desk:not(.wide) #docs div button{color:#0b4a40}
+#desk:not(.wide) #docs div.current{border-color:transparent;background:var(--blue);box-shadow:none}
+#desk:not(.wide) #docs div.current button{color:#fff}
+#desk.wide #docs .plus3{display:block;flex:none;width:28px;height:27px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:17px;line-height:1;color:#40525f}
 #desk.wide #view3 #toolSearch{display:block;grid-row:1/-1;align-self:center;width:180px;height:32px;margin:0 4px;background:#fff}
 #desk #ver3{display:none}
 #desk.wide #base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
@@ -964,7 +987,7 @@ main button,main a{border-radius:8px}
 #desk.wide #viewbar .end3 span{display:none}
 #desk.wide #viewbar .end3 svg{width:16px;height:16px;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #desk.wide .end3:has(+#prevEdit:disabled),#desk.wide #nextEdit:disabled+.end3{opacity:.4;pointer-events:none}
-@media(min-width:1000px) and (max-width:1240px){#desk.wide #modes .tabs button{padding:0 8px;font-size:14px}#desk.wide #modes .tabs button.active:after{left:8px;right:8px}#desk.wide #modes #docs{margin-left:2px;padding-left:6px}}
+@media(min-width:1000px) and (max-width:1240px){#desk.wide #modes .tabs button{padding:0 8px;font-size:14px}#desk.wide #modes .tabs button.active:after{left:8px;right:8px}}
 /* 2.5 頂端列改成淺色 */
 #desk>.strip:first-child{background:#edf2f3;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
 #desk>.strip:first-child :is(.brand,#titleFile){color:#12394a}

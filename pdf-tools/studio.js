@@ -3889,7 +3889,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.5.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.6.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -3933,6 +3933,7 @@
       bank,
       toc,
       key: docs[active]?.key,
+      born: docs[active]?.born,
     };
   }
   function drawTabs() {
@@ -3950,6 +3951,13 @@
         if (i !== active) switchTab(i);
       };
       wrap.classList.toggle("current", i === active);
+      // 新開的文件閃三下；頁籤重畫時從同一個時間點接著閃
+      t.born ??= performance.now();
+      const age = performance.now() - t.born;
+      if (age < 2100) {
+        wrap.classList.add("fresh");
+        wrap.style.animationDelay = -age + "ms";
+      }
       x.textContent = "×";
       x.title = "關閉 " + t.source.name;
       x.onclick = () => closeTab(i);
@@ -10337,6 +10345,7 @@
       at: penStore("at", [0.9, 0]),
       size: penStore("size", small3 ? 40 : 30),
       pin: penStore("pin", !small3),
+      more: penStore("more", false),
     },
     penFree = ["pen", "light", "brush", "chalk", "neon", "fade"],
     penShapes = ["line", "arrow", "both", "rect", "ellipse", "triangle", "penta", "poly", "star"],
@@ -10555,16 +10564,49 @@
     penSync();
     penPlace();
   }
-  function pencil3(c, on, rot) {
-    const lift = on ? 0 : 5,
-      tip = 1 + lift,
-      wood = tip + 10,
-      edge = pale(c) ? 'stroke="#a5aab4" stroke-width=".8"' : "";
+  // 六種筆各有造型，筆尖朝上；選到的筆會往上推出一點
+  function penShape(t, c, on) {
+    const y = on ? 1 : 6,
+      light = pale(c),
+      edge = light ? ' stroke="#8f98a3" stroke-width=".8"' : "",
+      r = (x, top, w, h, fill, more = "") => `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${fill}" ${more}/>`,
+      d = (path, fill, more = "") => `<path d="${path}" fill="${fill}" ${more}/>`,
+      body = {
+        pen: () =>
+          r(5, y + 13, 14, 26 - y, c, edge) +
+          r(14.5, y + 13, 4.5, 26 - y, "#000", 'opacity=".16"') +
+          d(`M5 ${y + 13}h14L12 ${y}z`, "#eed2a5") +
+          d(`M9.300 ${y + 5}h5.400L12 ${y}z`, c, edge),
+        light: () =>
+          d(`M8 ${y + 9}V${y + 4}L16 ${y}V${y + 9}z`, c, edge) +
+          r(7, y + 9, 10, 3, "#ced4da") +
+          r(4, y + 12, 16, 27 - y, c, 'rx="3.500" opacity=".82"' + edge) +
+          r(4, 32, 16, 7, "#000", 'rx="2" opacity=".22"') +
+          r(6.500, y + 15, 2, 13 - y / 2, "#fff", 'rx="1" opacity=".6"'),
+        brush: () =>
+          r(9.500, y + 19, 5, 20 - y, "#cc9f5f") +
+          r(8, y + 15.500, 8, 3.800, "#a5adb7") +
+          d(`M12 ${y}C17 ${y + 6} 18.500 ${y + 11} 16 ${y + 16}H8C5.500 ${y + 11} 7 ${y + 6} 12 ${y}z`, c, edge),
+        chalk: () =>
+          r(6, y + 5, 12, 34 - y, c, 'rx="3"' + edge) +
+          r(6, 27, 12, 12, "#eceee8", light ? 'stroke="#8f98a3" stroke-width=".8"' : "") +
+          [[8.500, 9], [11, 13], [14, 17], [10, 18]].map(([a, b]) => `<circle cx="${a}" cy="${y + b}" r=".9" fill="${light ? "#8f98a3" : "#fff"}" opacity=".6"/>`).join(""),
+        neon: () =>
+          r(3, y, 18, 38 - y, c, 'rx="9" opacity=".16"') +
+          r(5.500, y + 2.500, 13, 33 - y, c, 'rx="6.500" opacity=".28"') +
+          r(8.500, y + 5, 7, 28 - y, c, 'rx="3.500"' + edge) +
+          r(11, y + 8, 2, 21 - y, "#fff", 'rx="1" opacity=".9"') +
+          r(6.500, 32, 11, 7, "#59636e", 'rx="1"'),
+        fade: () =>
+          `<circle cx="12" cy="${y + 3.500}" r="3.300" fill="${c}"${edge}/>` +
+          r(11.200, y + 7, 1.600, 4, c) +
+          r(8.800, y + 10.500, 6.400, 4, "#3d454f", 'rx="1"') +
+          r(7.500, y + 13.500, 9, 25.500 - y, "#98a0ab", 'rx="2"') +
+          r(13.500, y + 13.500, 3, 25.500 - y, "#6d7580", 'rx="1.500"') +
+          r(10, y + 18, 4, 4, c, edge),
+      }[t];
     return (
-      `<svg aria-hidden="true" viewBox="${rot ? "0 0 38 18" : "0 0 18 38"}"><g ${rot ? `transform="translate(19 9) rotate(${rot}) translate(-9 -19)"` : ""}>` +
-      `<path d="M3.500 ${wood}h11V34h-11z" fill="${c}" ${edge}/><path d="M10.500 ${wood}h4V34h-4z" fill-opacity=".18"/><path d="M3.500 ${wood}h11L9 ${tip}z" fill="#eed2a5"/><path d="M7 ${tip + 3.8}h4L9 ${tip}z" fill="${c}"/>` +
-      (on ? '<path d="M2 35.500h14V38H2z" fill="#0c7c6c"/>' : "") +
-      "</g></svg>"
+      '<svg aria-hidden="true" class="penpic" viewBox="0 0 24 44">' + body() + (on ? '<path d="M3 41h18v3H3z" fill="#0c7c6c"/>' : "") + "</svg>"
     );
   }
   function penBoxBuild() {
@@ -10574,7 +10616,10 @@
     if (!show) return;
     const at = penArea(),
       right = box.offsetLeft + box.offsetWidth / 2 > at.x + at.w / 2,
-      now = color.hidden ? penColor() : color.value,
+      raw = color.hidden ? penColor() : color.value,
+      rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
+      // 很接近常用色的，就當成那個顏色，避免出現兩支幾乎一樣的筆
+      now = penColors.find(([c]) => Math.hypot(...rgb(c).map((n, i) => n - rgb(raw)[i])) < 60)?.[0] ?? raw,
       wheel = penBtn(
         "pencil wheel",
         '<svg aria-hidden="true" viewBox="0 0 18 18">' +
@@ -10595,24 +10640,40 @@
           c.click();
         },
       );
-    const two = v && at.h < pen3.size * 7 + 60 + 18 * 15; // 高度不夠時排成兩欄
-    penBox3.className = v ? (two ? "v two" : "v") : "h";
-    penBox3.style.setProperty("--pb", pen3.size + "px");
-    penBox3.style.setProperty("--ph", two ? 18 : limit(((v ? at.h : at.w) - pen3.size * 7 - 60) / 18, 13, small3 ? 26 : 18) + "px");
+    // 平常只放常用色，按「更多」展開全部
+    const usual = ["#000000", "#e61e1e", "#1e5ae6", "#14aa3c", "#ffd200", "#ffffff"],
+      list = pen3.more
+        ? penColors
+        : [
+            ...usual.map((c) => penColors.find((x) => x[0] === c)),
+            ...(usual.includes(now) ? [] : [penColors.find((x) => x[0] === now) || [now, "目前的顏色"]]),
+          ],
+      rows = Math.ceil((list.length + 1) / 2),
+      kind = penFree.includes(mode) ? mode : pen3.stroke,
+      wide = pen3.size + 6;
+    penBox3.className = v ? "v" : "h";
+    penBox3.style.maxHeight = at.h + "px";
+    penBox3.style.maxWidth = at.w + "px";
+    penBox3.style.setProperty("--pw", wide + "px");
+    penBox3.style.setProperty("--ph", v ? limit((at.h - (wide + 8) * 3 - 98) / rows, 26, wide + 10) + "px" : wide + 10 + "px");
     penBox3.replaceChildren(
       penBtn("close", "✕", "收起彩筆盒", () => (penKeep("pin", false), penBuild())),
       ...penFree.map((t) => {
-        const b = penBtn("tb", svg3(t, false, penAccent()), penNames[t], () => penTool(t));
+        const b = penBtn("tb kind", penShape(t, (settings[t] || settings.pen)[0], mode === t), penNames[t], () => penTool(t));
         b.setAttribute("aria-pressed", mode === t);
         return b;
       }),
       penSep(),
-      ...penColors.map(([c, n]) => {
-        const b = penBtn("pencil", pencil3(c, c === now, v ? (right ? -90 : 90) : 0), n, () => penPaint(c));
+      ...list.map(([c, n]) => {
+        const b = penBtn("pencil", penShape(kind, c, c === now), n, () => penPaint(c));
         b.setAttribute("aria-pressed", c === now);
         return b;
       }),
       wheel,
+      penBtn("more", pen3.more ? "收合 ▴" : "更多 ▾", pen3.more ? "只留常用顏色" : "顯示全部顏色", () => {
+        penKeep("more", !pen3.more);
+        penBoxBuild();
+      }),
     );
     // 放在工具列旁邊，對齊「彩筆盒」按鈕
     const b = penRefs.box,
@@ -10689,7 +10750,7 @@
     if (!off) pen3.last = mode;
     for (const t of ["pen", "light", "text", "num", "erase", "rub", "select", ...penShapes]) {
       const b = penRefs[t],
-        html = svg3(t, pen3.fill && FILLS.includes(t), t === "pen" ? c : penAccent());
+        html = t === "pen" || t === "light" ? penShape(t, settings[t][0], false) : svg3(t, pen3.fill && FILLS.includes(t), c);
       if (b.innerHTML !== html) b.innerHTML = html;
       b.setAttribute("aria-pressed", mode === t);
     }
@@ -10707,7 +10768,7 @@
     penRefs.slide.value = set[1].indexOf(settings[mode] ? +weight.value : set[2]);
     penRefs.undo.disabled = E("undoEdit").disabled;
     penRefs.redo.disabled = E("redoEdit").disabled;
-    penRefs.box.innerHTML = svg3(pen3.stroke, false, c) + "<span>彩筆盒</span>";
+    penRefs.box.innerHTML = penShape(pen3.stroke, (settings[pen3.stroke] || settings.pen)[0], false) + "<span>彩筆盒</span>";
     penRefs.box.setAttribute("aria-pressed", pen3.pin);
     penBoxBuild();
   };
@@ -11283,6 +11344,39 @@
   };
   const seen8 = new ResizeObserver(squeeze);
   for (const b of E("tools3").querySelectorAll(".bar")) seen8.observe(b);
+  // 第一列右側：常用選單直接攤開，不必先按「☰」
+  const menus3 = document.createElement("div"),
+    drop3 = (name, key, d, title = name) => {
+      const b = via3(name, d, () => {
+        const r = b.getBoundingClientRect();
+        context({ clientX: r.left, clientY: r.bottom + 2, preventDefault() {} }, group(title, key)[1]);
+      });
+      b.title = title;
+      b.setAttribute("aria-haspopup", "menu");
+      b.insertAdjacentHTML("beforeend", "<i aria-hidden=true>▾</i>");
+      return b;
+    };
+  menus3.id = "menus3";
+  menus3.append(
+    drop3("編輯", "edit", paths.edit),
+    drop3("插入", "insert", "M12 5v14M5 12h14"),
+    drop3("工具", "tools", "M20.500 7.500a5 5 0 0 1-6.700 5L7 19.300a1.900 1.900 0 0 1-2.700-2.700l6.800-6.800a5 5 0 0 1 6.200-6.500L14.500 6l.6 2.900 2.900.6Z"),
+    drop3("轉檔", "convert", "M4 8h14l-4-4M20 16H6l4 4", "轉檔與匯出"),
+    go8("ocrBar", "OCR", "", paths.ocr3),
+    go8("readMode", "閱讀模式", "", ICON3.book),
+    go8("help31", "快捷鍵", "short", ICON3.keys),
+    go8("deskhelp", "操作說明", "short", ICON3.help),
+  );
+  ["#d9480f", "#2b8a3e", "#1971c2", "#9c36b5", "#0b7285", "#a86500", "#495057", "#c2255c"].forEach((c, i) =>
+    menus3.children[i].style.setProperty("--c", c),
+  );
+  E("modes").append(menus3);
+  // 放不下時只留圖示
+  new ResizeObserver(() => {
+    const row = E("modes");
+    menus3.classList.remove("mini");
+    if (row.scrollWidth > row.clientWidth) menus3.classList.add("mini");
+  }).observe(E("modes"));
   const quickHome = document.createComment("quick"),
     tabHome = document.createComment("tabs"),
     ver3 = document.createElement("small");
@@ -11299,8 +11393,8 @@
     if (on) {
       quick3.append(E("menu31"), E("openBtn"), print8, E("undoEdit"), E("redoEdit"));
       left3.append(...handles3, E("railBtn"), E("bookmarks"), E("layers"), seek8);
-      // 快速按鈕、功能分頁、文件分頁和另存放在同一列
-      E("modes").prepend(quick3, tabs3, E("docs"), E("saveEdit"), E("fold3"));
+      // 快速按鈕、功能分頁和另存放在同一列，文件分頁在功能區下面
+      E("modes").prepend(quick3, tabs3, menus3, E("saveEdit"), E("fold3"));
       view3.children[1].firstChild.append(E("toolSearch"));
       view3.lastChild.firstChild.prepend(E("help31"));
       if (away3) pickTab(away3);
@@ -11311,7 +11405,6 @@
         away3 = now;
         pickTab(show8 ? "classroom" : "art");
       }
-      E("editTools").after(E("docs"));
       quickHome.after(quick3);
       tabHome.after(tabs3);
       for (const [el, mark] of [...home3].reverse()) mark.after(el);
@@ -12908,7 +13001,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.5 操作說明",
+      "PDF 編輯小幫手 2.6 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
