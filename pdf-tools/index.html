@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.6.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.7</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="saveEdit" class="primary" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -994,6 +994,69 @@ main button,main a{border-radius:8px}
 #desk>.strip:first-child .brand b{color:#b4471a}
 #desk>.strip:first-child button:not(.primary){color:#26384b}
 #desk>.strip:first-child button:not(.primary):hover:not(:disabled){background:#fff;color:var(--ink)}
+/* 2.6.2 真正的全螢幕：工具列平常收起，移到上下邊緣才滑出 */
+#desk.projection :is(#editTools,#base),#desk #reader.full9 :is(#rdTop,#rdBottom){position:fixed;left:0;right:0;z-index:20;transition:transform .16s,visibility .16s;visibility:hidden}
+#desk.projection #editTools,#desk #reader.full9 #rdTop{top:0;transform:translateY(-100%)}
+#desk.projection #base,#desk #reader.full9 #rdBottom{bottom:0;transform:translateY(100%)}
+#desk.projection.top9 #editTools,#desk.projection.foot9 #base,#desk #reader.full9.top9 #rdTop,#desk #reader.full9.foot9 #rdBottom{transform:none;visibility:visible;box-shadow:0 0 18px #0007}
+#desk.projection #stage{padding:0}
+#desk.projection #paper{box-shadow:none}
+#desk.projection #project,#desk.projection.rest9 #penbox3{display:none!important}
+#desk #reader.full9 .rdSpread{padding:0}
+.corner9,.tip9{display:none}
+#desk.projection>.corner9,#desk #reader.full9>.corner9{display:flex;gap:6px;position:fixed;left:12px;bottom:12px;z-index:19;opacity:0;transition:opacity .2s}
+#desk.projection.stir9>.corner9,#desk #reader.full9.stir9>.corner9,#desk .corner9:focus-within{opacity:.75}
+@media(pointer:coarse){#desk.projection>.corner9,#desk #reader.full9>.corner9{opacity:.45}}
+#desk .corner9:hover{opacity:1!important}
+#desk .corner9 button{width:44px;height:44px;min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff55;border-radius:50%;background:#12394ad9;color:#fff}
+#desk .corner9 svg{width:22px;height:22px;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#desk:is(.top9,.foot9)>.corner9,#desk #reader:is(.top9,.foot9)>.corner9{bottom:64px}
+#desk.projection>.tip9.on,#desk #reader.full9>.tip9.on{display:block;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:18;max-width:86vw;padding:8px 18px;border-radius:20px;background:#12394ae0;color:#fff;font-size:17px;text-align:center;pointer-events:none}
+@media(max-width:800px){#desk.projection>.corner9,#desk #reader.full9>.corner9{bottom:auto;top:10px;left:10px}#desk:is(.top9,.foot9)>.corner9,#desk #reader:is(.top9,.foot9)>.corner9{bottom:auto;top:84px}#desk.projection>.tip9.on,#desk #reader.full9>.tip9.on{bottom:auto;top:64px;width:max-content;font-size:15px}}
+@media(prefers-reduced-motion:reduce){#desk.projection :is(#editTools,#base),#desk #reader.full9 :is(#rdTop,#rdBottom){transition:none}}
+/* 2.7 首頁：彩色工具卡、釘選、尋找工具 */
+#desk #introEdit{max-width:1180px;width:min(1180px,100%);text-align:left}
+#desk .hue-page{--h:#2b8a3e}#desk .hue-mark{--h:#c2410c}#desk .hue-out{--h:#1971c2}#desk .hue-scan{--h:#0b7285}#desk .hue-turn{--h:#9c36b5}#desk .hue-teach{--h:#a86500}#desk .hue-safe{--h:#c2255c}
+#desk #introEdit .drop{display:grid;grid-template-columns:auto 1fr auto;column-gap:20px;align-items:center;padding:18px 24px}
+#desk #introEdit .drop>svg{width:62px;height:62px;grid-row:1/3}
+#desk #introEdit .drop h1{margin:0;align-self:end;font-size:clamp(21px,2.6vw,28px)}
+#desk #introEdit .drop p{margin:2px 0 0;align-self:start}
+#desk #introEdit .drop .primary{grid-column:3;grid-row:1/3;margin:0}
+#desk .seek4{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px}
+#desk .seek4:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #0c7c6c33}
+#desk #introEdit .seek4 svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+#desk .seek4 input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;font-size:16px}
+#desk #bench4 h2{margin:0;font-size:17px;color:var(--navy)}
+#desk #pinBox4{margin:14px 0 0}
+#desk #pinList4{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#desk #pinList4 p{margin:0;font-size:14px;color:var(--muted)}
+#desk #introEdit .chip4{display:flex;align-items:center;gap:8px;margin:0;padding:5px 14px 5px 6px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:#fff;font-size:15px}
+#desk #introEdit .chip4:hover{border-color:var(--h)}
+#desk .ic4{display:block;flex:none;width:30px;height:30px;border-radius:8px;background:color-mix(in srgb,var(--h) 13%,#fff)}
+#desk .chip4 .ic4{border-radius:50%}
+#desk #introEdit .quick .go4 .ic4 svg,#desk #introEdit .ic4 svg,#desk .row4 .ic4 svg{grid-row:auto;border-radius:0;display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:15%;background:none;fill:none;stroke:var(--h);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#desk .head4{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+#desk #introEdit #allBtn4{margin:0;padding:6px 12px;min-height:36px;border:0;background:transparent;color:var(--blue);font-size:15px;font-weight:600}
+#desk #introEdit .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 4px}
+@media(min-width:1180px){#desk #introEdit .quick{grid-template-columns:repeat(6,1fr)}}
+#desk .card4{position:relative}
+#desk #introEdit .quick .go4{display:grid;grid-template-columns:auto 1fr;gap:2px 11px;align-content:start;align-items:center;width:100%;height:100%;min-height:104px;margin:0;padding:13px 14px!important;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left}
+#desk #introEdit .quick .go4:hover{border-color:var(--h);box-shadow:0 3px 12px #12394a1a}
+#desk .go4 b{font-size:16px;color:var(--navy);padding-right:26px}
+#desk #introEdit .go4 small{grid-column:1/-1;margin-top:5px;font-size:13.5px;font-weight:400;color:var(--muted)}
+#desk #introEdit .go4 em{grid-column:1/-1;margin-top:3px;padding:0;background:none;border-radius:0;font-style:normal;font-size:14px;font-weight:600;color:var(--h)}
+#desk #introEdit .quick .pin4{position:absolute;top:7px;right:7px;width:34px;height:34px;min-width:0;min-height:0;margin:0;padding:0!important;display:block;border:0;border-radius:8px;background:transparent;opacity:.45}
+#desk #introEdit .quick .pin4:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1;background:#eef4f4}
+#desk #introEdit .quick .pin4 svg{display:block;width:34px;height:34px;box-sizing:border-box;margin:0;padding:8px;background:none;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#desk #introEdit .quick .pin4[aria-pressed=true] svg{fill:var(--h);stroke:var(--h)}
+#desk #none4{margin:10px 0;color:var(--muted)}#desk #none4:empty{display:none}
+#desk #seek4{width:min(520px,94vw);margin-top:12vh;padding:12px;border:0;border-radius:14px;box-shadow:0 12px 50px #0006}
+#desk #seekIn4{width:100%;box-sizing:border-box;height:44px;font-size:17px;padding:0 12px}
+#desk #seekList4{margin-top:8px;max-height:min(440px,58vh);overflow:auto;display:grid;gap:2px}
+#desk .row4{display:grid;grid-template-columns:auto auto 1fr;gap:10px;align-items:center;width:100%;margin:0;padding:6px 8px;min-height:44px;border:0;background:transparent;text-align:left;font-size:15px}
+#desk .row4 small{margin:0;color:var(--muted);font-weight:400;text-align:right}
+#desk .row4:is(.at4,:hover){background:#e4f3f0}
+@media(max-width:800px){#desk #introEdit .drop{grid-template-columns:auto 1fr;padding:14px;column-gap:12px;row-gap:4px}#desk #introEdit .drop>svg{width:48px;height:48px}#desk #introEdit .drop p{font-size:14px}#desk #introEdit .drop .primary{grid-column:1/-1;grid-row:3;margin-top:8px}#desk #introEdit .quick{grid-template-columns:1fr 1fr;gap:8px}#desk #introEdit .quick .go4{padding:10px!important}#desk .go4 b{font-size:15px;padding-right:20px}#desk .row4 small{display:none}}
 </style>
 <section id="reader" hidden aria-label="閱讀模式"><div id="rdTop"><button id="rdClose">✕ 結束閱讀</button><select id="rdDoc" aria-label="切換文件"></select><span class="seg"><button id="rdOne">單頁</button><button id="rdTwo">雙頁</button><button id="rdAll">連續</button></span><button id="rdCover">封面單獨</button><button id="rdLook">底色：白</button><button id="rdAuto" aria-pressed="false">▶ 自動捲動</button><input id="rdSpeed" type="range" min="1" max="20" value="5" aria-label="捲動速度" title="捲動速度" hidden><button id="rdFull">全螢幕</button></div><div id="rdView" tabindex="0"></div><div id="rdBottom"><button id="rdPrev" aria-label="上一頁">‹</button><b id="rdNo" role="status"></b><button id="rdNext" aria-label="下一頁">›</button><button id="rdOut" aria-label="縮小">−</button><button id="rdZoom" title="回到符合畫面">100%</button><button id="rdIn" aria-label="放大">+</button></div></section>
 <dialog id="ranges" style="width:min(410px,94vw);border:none;border-radius:14px;padding:22px"><b id="rangeTitle"></b><p id="rangeHelp"></p><input id="rangeVal" style="width:100%" aria-label="擷取頁碼或拆分頁數"><p id="warn" role="alert"></p><div class="strip"><button id="openPart" class="primary">擷取並開啟</button><label id="dpiLabel" hidden>圖片解析度 <select id="dpi"><option value="2">144 dpi</option><option value="3">216 dpi</option><option value="4.16667">300 dpi</option></select></label><button id="getPart">下載</button><button id="cancelPart">取消</button></div></dialog>

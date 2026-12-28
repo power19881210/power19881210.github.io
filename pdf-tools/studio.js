@@ -117,6 +117,7 @@
     let fs = [...file.files];
     file.value = "";
     for (let f of fs) if ((await open(f)) === false) break;
+    after4();
   };
   desk.ondrop = async (e) => {
     e.preventDefault();
@@ -650,8 +651,9 @@
         p.w = Math.abs(x - u);
         p.h = Math.abs(y - v);
       }
-      let s = (stage.clientWidth - 36) / p.w;
-      if (zoom === "page") s = Math.min(s, (stage.clientHeight - 36) / p.h);
+      const room = desk.classList.contains("projection") ? 0 : 36;
+      let s = (stage.clientWidth - room) / p.w;
+      if (zoom === "page") s = Math.min(s, (stage.clientHeight - room) / p.h);
       else if (typeof zoom === "number") s = zoom;
       s = Math.max(0.04, s);
       ink.dataset.scale = s;
@@ -765,6 +767,7 @@
       settings[mode][2] = +weight.value;
     }
     mode = t;
+    desk.classList.toggle("rest9", t === "read");
     if (t !== "select") props.hidden = true;
     buttons.forEach((b) =>
       b.setAttribute(
@@ -1002,6 +1005,14 @@
       E(e.shiftKey ? "redoEdit" : "undoEdit").click();
     } else if (["ArrowLeft", "PageUp"].includes(e.key)) go(pos - 1);
     else if (["ArrowRight", "PageDown"].includes(e.key)) go(pos + 1);
+    else if (
+      e.key === " " &&
+      desk.classList.contains("projection") &&
+      e.target.tagName !== "BUTTON"
+    ) {
+      e.preventDefault();
+      turn9(e.shiftKey ? -1 : 1);
+    }
   });
   let timer;
   window.addEventListener("resize", () => {
@@ -3400,9 +3411,26 @@
     E("endProject").hidden = !b;
     layout3();
     if (b) {
-      desk.requestFullscreen?.().catch(() => {});
+      // 剛選完檔案時瀏覽器可能不准直接全螢幕，改成點一下再進入
+      desk.requestFullscreen?.().catch(() => {
+        if (!desk.classList.contains("projection")) return;
+        tip9("點一下畫面，進入全螢幕", 6000);
+        desk.addEventListener(
+          "click",
+          (e) => {
+            if (!desk.classList.contains("projection") || document.fullscreenElement) return;
+            if (!e.target.closest("button")) e.stopPropagation();
+            desk.requestFullscreen().catch(() => {});
+          },
+          { capture: true, once: true },
+        );
+      });
       zoom = "page";
+      // 選取類工具先放下，點畫面才能翻頁
+      if (["pick", "select"].includes(mode)) tool("read");
+      desk.classList.toggle("rest9", mode === "read");
     } else if (document.fullscreenElement) document.exitFullscreen();
+    full9(b);
     penShow(b);
     show();
   }
@@ -3899,7 +3927,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.6.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.7.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -11374,12 +11402,14 @@
     drop3("轉檔", "convert", "M4 8h14l-4-4M20 16H6l4 4", "轉檔與匯出"),
     go8("ocrBar", "OCR", "", paths.ocr3),
     go8("readMode", "閱讀模式", "", ICON3.book),
+    via3("尋找", "M10 4a6 6 0 1 0 .1 0M15 15l5 5", () => ask4()),
     go8("help31", "快捷鍵", "short", ICON3.keys),
     go8("deskhelp", "操作說明", "short", ICON3.help),
   );
-  ["#d9480f", "#2b8a3e", "#1971c2", "#9c36b5", "#0b7285", "#a86500", "#495057", "#c2255c"].forEach((c, i) =>
+  ["#d9480f", "#2b8a3e", "#1971c2", "#9c36b5", "#0b7285", "#a86500", "#364fc7", "#495057", "#c2255c"].forEach((c, i) =>
     menus3.children[i].style.setProperty("--c", c),
   );
+  menus3.children[6].title = "尋找工具（Ctrl+K）";
   E("modes").append(menus3);
   // 放不下時只留圖示
   new ResizeObserver(() => {
@@ -11484,6 +11514,393 @@
     auto8 = requestAnimationFrame(run);
   };
 
+
+  // ----- 真正的全螢幕：工具列收起，點畫面翻頁（投影與閱讀模式共用） -----
+  const bars9 = [
+      { root: desk, on: () => desk.classList.contains("projection") && E("reader").hidden, top: E("editTools"), foot: E("base") },
+      { root: E("reader"), on: () => E("reader").classList.contains("full9"), top: E("rdTop"), foot: E("rdBottom") },
+    ],
+    now9 = () => bars9.find((b) => b.on()),
+    set9 = (b, up, down) => {
+      b.root.classList.toggle("top9", up);
+      b.root.classList.toggle("foot9", down);
+    };
+  for (const b of bars9) {
+    const c = document.createElement("div"),
+      add9 = (label, path, fn) => {
+        const x = document.createElement("button");
+        x.title = label;
+        x.setAttribute("aria-label", label);
+        x.innerHTML = icon(path);
+        x.onclick = fn;
+        c.append(x);
+      };
+    c.className = "corner9";
+    b.tip = document.createElement("div");
+    b.tip.className = "tip9";
+    b.tip.setAttribute("role", "status");
+    if (b.root === desk)
+      add9("筆盒", "M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3", () => E("palette").click());
+    add9("顯示或隱藏工具列", "M4 6h16M4 12h16M4 18h16", () => {
+      b.pin = !b.root.classList.contains("top9");
+      set9(b, b.pin, b.pin);
+    });
+    b.root.append(c, b.tip);
+  }
+  let hush9, idle9;
+  function tip9(text, ms = 1100) {
+    const b = now9();
+    if (!b) return;
+    b.tip.textContent = text;
+    b.tip.classList.add("on");
+    clearTimeout(hush9);
+    hush9 = setTimeout(() => bars9.forEach((x) => x.tip.classList.remove("on")), ms);
+  }
+  function full9(on) {
+    for (const b of bars9) {
+      b.pin = false;
+      set9(b, false, false);
+      b.tip.classList.remove("on");
+    }
+    if (on)
+      tip9(
+        matchMedia("(pointer:coarse)").matches
+          ? "點左半邊上一頁、右半邊下一頁。" + (innerWidth > 800 ? "左下角" : "左上角") + "可打開工具列。"
+          : "點左半邊上一頁、右半邊下一頁。滑鼠移到最上或最下會出現工具列，按 Esc 退出。",
+        4500,
+      );
+  }
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const b = now9();
+      if (!b || e.pointerType !== "mouse") return;
+      b.root.classList.add("stir9");
+      clearTimeout(idle9);
+      idle9 = setTimeout(() => bars9.forEach((x) => x.root.classList.remove("stir9")), 2500);
+      if (b.pin || e.buttons || !E("fly3").hidden || document.querySelector("dialog[open]")) return;
+      const up = b.root.classList.contains("top9"),
+        down = b.root.classList.contains("foot9"),
+        y = e.clientY,
+        H = innerHeight;
+      set9(
+        b,
+        y <= (up ? b.top.offsetHeight + 24 : 5),
+        y >= H - (down ? b.foot.offsetHeight + 24 : 6),
+      );
+    },
+    true,
+  );
+  // 工具列因觸控或左下角按鈕打開時，點頁面先收起，不翻頁
+  function shut9() {
+    const b = now9();
+    if (!b?.pin) return false;
+    b.pin = false;
+    set9(b, false, false);
+    return true;
+  }
+  function turn9(d) {
+    const to = pos + d;
+    if (to < 0) return tip9("已經是第一頁");
+    if (to >= pages.length) return tip9("已經是最後一頁");
+    go(to);
+    tip9(to + 1 + " / " + pages.length);
+  }
+  let down9 = null,
+    swipe9 = 0,
+    wheel9 = 0;
+  const free9 = () =>
+      desk.classList.contains("projection") && !locked && ["read", "laser"].includes(mode),
+    skip9 = (t) => t.closest?.("button,a,input,textarea,select,[contenteditable],#float3,#penbox3,#lens");
+  stage.addEventListener("pointerdown", (e) => (down9 = e.isPrimary ? [e.clientX, e.clientY] : null), true);
+  stage.addEventListener("click", (e) => {
+    if (!free9() || skip9(e.target) || e.timeStamp - swipe9 < 500) return;
+    if (!down9 || Math.hypot(e.clientX - down9[0], e.clientY - down9[1]) > 8) return;
+    if (shut9()) return;
+    // 點到答案遮罩就揭曉那一題
+    if (ink.contains(e.target) || e.target === ink) {
+      const i = hit(...point(e)),
+        p = cur();
+      if (i >= 0 && p.marks[i].type === "mask" && !p.marks[i].hidden) {
+        change({ ...p, marks: p.marks.map((m, n) => (n === i ? { ...m, hidden: true } : m)) });
+        paint();
+        controls();
+        return;
+      }
+    }
+    turn9(e.clientX < innerWidth / 2 ? -1 : 1);
+  });
+  let touch9 = null;
+  stage.addEventListener(
+    "touchstart",
+    (e) => (touch9 = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null),
+    { passive: true },
+  );
+  stage.addEventListener("touchend", (e) => {
+    if (!touch9 || !free9() || skip9(e.target) || stage.scrollWidth > stage.clientWidth + 2) return;
+    const x = e.changedTouches[0].clientX - touch9[0],
+      y = e.changedTouches[0].clientY - touch9[1];
+    touch9 = null;
+    if (Math.abs(x) < 45 || Math.abs(x) < Math.abs(y) * 1.4) return;
+    swipe9 = e.timeStamp;
+    turn9(x < 0 ? 1 : -1);
+  });
+  stage.addEventListener(
+    "wheel",
+    (e) => {
+      if (!free9() || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 4 || skip9(e.target)) return;
+      if (stage.scrollHeight > stage.clientHeight + 2) return;
+      e.preventDefault();
+      if (e.timeStamp - wheel9 < 280) return;
+      wheel9 = e.timeStamp;
+      turn9(e.deltaY > 0 ? 1 : -1);
+    },
+    { passive: false },
+  );
+
+  // ----- 首頁：推薦工具、釘選與尋找工具 -----
+  // [按鈕 id 或 tool:名稱, 名稱, 說明, 色系, 是否要先開檔, 搜尋用別名]
+  const list4 = [
+      ["join2", "兩頁拼一頁", "A4 拼 B4 · A3 · 8K", "page", 1, "合併 併頁 b4 講義 縮印"],
+      ["insert3", "合併 PDF", "接上另一份檔案 · 空白頁", "page", 1, "插入 頁面 檔案 加頁"],
+      ["tool:edit", "編輯內容", "改原本的文字 · 圖片", "mark", 1, "修改 改字 編輯"],
+      ["palette", "筆盒", "六種筆 · 圖形 · 印章", "mark", 1, "畫筆 螢光筆 重點 毛筆 粉筆"],
+      ["print3", "列印", "先看預覽 · 小冊子", "out", 1, "列印中心 印表機 每張多頁"],
+      ["quickOcr", "OCR 辨識", "掃描檔、照片轉文字", "scan", 0, "文字辨識 掃描 辨識 取字"],
+      ["quickConvert", "壓縮與轉檔", "縮小檔案 · 轉 Word", "turn", 0, "word excel 瘦身 轉換"],
+      ["project", "全螢幕投影", "點畫面翻頁 · 遮答案", "teach", 1, "上課 投影 簡報"],
+      ["redact", "永久塗黑", "姓名 · 電話 · 個資", "safe", 1, "遮蔽 個資 隱私"],
+      ["photoGo", "拍照掃描", "裁邊 · 拉正 · 去陰影", "scan", 0, "拍照變掃描檔 手機 相機 掃描"],
+      ["imgPdf", "圖片轉 PDF", "支援多張照片", "turn", 0, "照片 jpg png"],
+      ["newBlank", "空白文件", "A4 或 16:9 白板", "page", 0, "新增 白板"],
+      ["split", "拆分", "一份拆成多份", "page", 1, "分割 切開"],
+      ["extract", "擷取頁面", "只取其中幾頁", "page", 1, "抽出 部分"],
+      ["turn3", "旋轉", "順逆時鐘 · 180°", "page", 1, "轉正 方向"],
+      ["batch", "裁剪", "A4 · B4 · 16K 比例", "page", 1, "裁切 比例"],
+      ["trim", "去白邊", "自動裁掉四周空白", "page", 1, "裁邊"],
+      ["half", "切成兩頁", "左右或上下切開", "page", 1, "一頁分兩頁 對切"],
+      ["copy3", "複製頁", "同一份檔案內複製", "page", 1, "重複"],
+      ["tool:text", "加文字", "直接在頁面上打字", "mark", 1, "打字 文字方塊"],
+      ["sign", "簽名", "手寫或圖片", "mark", 1, "簽章"],
+      ["tool:form", "填表單", "勾選 · 填寫欄位", "mark", 1, "表格"],
+      ["stamp", "浮水印／頁碼", "頁首頁尾 · 編號", "mark", 1, "頁碼 浮水印"],
+      ["tile3", "分割列印", "放大拼成海報", "out", 1, "海報 大圖"],
+      ["merge3", "套印名單", "每人一份印上姓名", "out", 1, "合併列印 座號"],
+      ["pngs", "轉成圖片", "每頁存成 PNG", "turn", 1, "png 圖檔"],
+      ["tool:mask", "答案遮罩", "蓋住答案逐題揭曉", "teach", 1, "遮答案"],
+      ["bank", "題庫與組卷", "框題目出考卷", "teach", 1, "考卷 題目"],
+      ["zhuyin", "注音", "幫文字標注音", "teach", 1, "標音"],
+      ["speak", "朗讀", "念出頁面文字", "teach", 1, "語音 唸"],
+      ["qr3", "QR Code", "網址做成條碼", "teach", 1, "二維碼 連結"],
+      ["lock3", "加密另存", "開啟時要輸入密碼", "safe", 1, "密碼 保護"],
+      ["diffGo", "比對兩份 PDF", "標出新舊版不同的地方", "safe", 0, "比較 差異"],
+    ].map(([id, name, note, hue, need, more]) => ({ id, name, note, hue, need, more })),
+    best4 = 12,
+    home4 = E("introEdit").querySelector(".quick"),
+    more4 = {
+      quickConvert: "M4 8h14l-4-4M20 16H6l4 4",
+      quickOcr: "M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9",
+      photoGo: "M3 7h4l2-3h6l2 3h4v13H3ZM12 9.5a4 4 0 1 1-.1 0",
+      imgPdf: "M3 5h18v14H3ZM4 18l5-6 4 4 3-3 4 4M15 9h.1",
+      newBlank: "M5 3h10l4 4v14H5ZM12 10v7M8.5 13.5h7",
+      diffGo: "M3 4h7v16H3ZM14 4h7v16h-7M5 8h3M5 12h3m8-4h3m-3 4h3m-3 4h3",
+      palette: "M4 20l1-4L16 5l3 3L8 19ZM14 7l3 3",
+    },
+    pathOf4 = (t) =>
+      more4[t.id] || paths[t.id.replace("tool:", "")] || "M5 2h10l4 4v16H5ZM14 2v5h5M8 12h8M8 16h6",
+    btn4 = (t) =>
+      t.id.startsWith("tool:")
+        ? E("tools3").querySelector('[data-tool="' + t.id.slice(5) + '"]') ||
+          desk.querySelector('[data-tool="' + t.id.slice(5) + '"]')
+        : E(t.id);
+  let pins4 = [],
+    next4 = null,
+    all4 = false;
+  try {
+    pins4 = JSON.parse(localStorage.getItem("pdf-pins") || "[]").filter((id) => list4.some((t) => t.id === id));
+  } catch {}
+  // 需要文件的工具：還沒開檔就先請使用者選檔，開好後接著打開工具
+  function use4(t) {
+    if (locked) return;
+    if (t.need && !doc) {
+      next4 = t;
+      file.click();
+      return;
+    }
+    const b = btn4(t),
+      bar = b?.closest("#tools3 .bar");
+    if (doc && bar) pickTab(bar.id);
+    b?.click();
+  }
+  function after4() {
+    const t = next4;
+    next4 = null;
+    if (t && doc && !locked) use4(t);
+  }
+  file.addEventListener("cancel", () => (next4 = null));
+  E("startEdit").addEventListener("click", () => (next4 = null), true);
+  const face4 = (t) => {
+      const i = document.createElement("i"),
+        b = document.createElement("b"),
+        s = document.createElement("small"),
+        go = document.createElement("em");
+      i.className = "ic4";
+      i.innerHTML = icon(pathOf4(t));
+      b.textContent = t.name;
+      s.textContent = t.note;
+      go.textContent = t.need ? "選檔案開始" : "立即使用";
+      return [i, b, s, go];
+    },
+    find4 = (q) => {
+      q = q.trim().toLowerCase();
+      if (!q) return [];
+      const words = q.split(/\s+/),
+        text = (t) => (t.name + " " + t.note + " " + t.more).toLowerCase();
+      return list4
+        .filter((t) => words.every((w) => text(t).includes(w)))
+        .sort((a, b) => b.name.toLowerCase().includes(q) - a.name.toLowerCase().includes(q));
+    };
+  const bench4 = document.createElement("section");
+  bench4.id = "bench4";
+  bench4.innerHTML =
+    '<label class="seek4">' +
+    icon("M10 4a6 6 0 1 0 .1 0M15 15l5 5") +
+    '<input id="seekHome4" type="search" placeholder="尋找工具，例如：拼 B4、塗黑、簽名" aria-label="尋找工具"></label><div id="pinBox4"><h2>已釘選的工具</h2><div id="pinList4"></div></div><div class="head4"><h2 id="headName4">推薦工具</h2><button id="allBtn4" aria-expanded="false">全部工具</button></div>';
+  home4.before(bench4);
+  bench4.append(home4);
+  const cards4 = list4.map((t) => {
+    const card = document.createElement("div"),
+      // 不用先開檔的工具沿用原本的按鈕
+      go = t.need ? document.createElement("button") : E(t.id),
+      pin = document.createElement("button");
+    card.className = "card4 hue-" + t.hue;
+    go.classList.add("go4");
+    go.replaceChildren(...face4(t));
+    if (t.need) go.onclick = () => use4(t);
+    pin.className = "pin4";
+    pin.innerHTML = icon("M9 3h6l-1 6 4 4H6l4-4ZM12 13v8");
+    pin.onclick = () => {
+      pins4 = pins4.includes(t.id) ? pins4.filter((x) => x !== t.id) : [...pins4, t.id];
+      try {
+        localStorage.setItem("pdf-pins", JSON.stringify(pins4));
+      } catch {}
+      draw4();
+    };
+    card.append(go, pin);
+    return { t, card, pin };
+  });
+  home4.replaceChildren(...cards4.map((c) => c.card));
+  const none4 = document.createElement("p");
+  none4.id = "none4";
+  home4.after(none4);
+  function draw4() {
+    const q = E("seekHome4").value,
+      hits = find4(q),
+      chips = pins4.map((id) => {
+        const t = list4.find((x) => x.id === id),
+          b = document.createElement("button");
+        b.className = "chip4 hue-" + t.hue;
+        b.append(...face4(t).slice(0, 2));
+        b.onclick = () => use4(t);
+        return b;
+      });
+    if (!chips.length) {
+      const p = document.createElement("p");
+      p.textContent = "按卡片右上角的圖釘，把常用工具放在這裡。";
+      chips.push(p);
+    }
+    E("pinList4").replaceChildren(...chips);
+    E("pinBox4").hidden = !!q.trim();
+    cards4.forEach(({ t, card, pin }, i) => {
+      const on = pins4.includes(t.id);
+      card.hidden = q.trim() ? !hits.includes(t) : !all4 && i >= best4;
+      pin.setAttribute("aria-pressed", on);
+      pin.title = on ? "取消釘選" : "釘選";
+      pin.setAttribute("aria-label", pin.title + t.name);
+    });
+    E("headName4").textContent = q.trim() ? "搜尋結果" : all4 ? "全部工具" : "推薦工具";
+    E("allBtn4").hidden = !!q.trim();
+    E("allBtn4").textContent = all4 ? "只看推薦" : "全部工具（" + list4.length + "）";
+    E("allBtn4").setAttribute("aria-expanded", all4);
+    none4.textContent = q.trim() && !hits.length ? "找不到，換個說法試試，例如「合併」「裁剪」「密碼」。" : "";
+  }
+  E("allBtn4").onclick = () => {
+    all4 = !all4;
+    draw4();
+  };
+  E("seekHome4").oninput = draw4;
+  E("seekHome4").onkeydown = (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    const t = find4(e.target.value)[0];
+    if (t) use4(t);
+  };
+  draw4();
+  // 開著文件時用 Ctrl+K 尋找工具
+  const seek4 = document.createElement("dialog");
+  seek4.id = "seek4";
+  seek4.setAttribute("aria-label", "尋找工具");
+  seek4.innerHTML =
+    '<input id="seekIn4" type="search" placeholder="尋找工具，例如：旋轉、頁碼" aria-label="尋找工具"><div id="seekList4"></div>';
+  desk.append(seek4);
+  let at4 = 0;
+  function rows4() {
+    const q = E("seekIn4").value,
+      hits = q.trim()
+        ? find4(q)
+        : [...pins4.map((id) => list4.find((t) => t.id === id)), ...list4.filter((t) => !pins4.includes(t.id))].slice(0, 9);
+    at4 = Math.max(0, Math.min(at4, hits.length - 1));
+    E("seekList4").replaceChildren(
+      ...hits.map((t, i) => {
+        const b = document.createElement("button");
+        b.className = "row4 hue-" + t.hue + (i === at4 ? " at4" : "");
+        b.append(...face4(t).slice(0, 3));
+        b.onclick = () => {
+          seek4.close();
+          use4(t);
+        };
+        return b;
+      }),
+    );
+    if (!hits.length) E("seekList4").textContent = "找不到符合的工具。";
+  }
+  function ask4() {
+    if (locked || desk.hidden || document.querySelector("dialog[open]")) return;
+    endType();
+    E("seekIn4").value = "";
+    at4 = 0;
+    rows4();
+    seek4.showModal();
+    E("seekIn4").focus();
+  }
+  E("seekIn4").oninput = () => {
+    at4 = 0;
+    rows4();
+  };
+  seek4.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      at4 += e.key === "ArrowDown" ? 1 : -1;
+      rows4();
+      E("seekList4").querySelector(".at4")?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && e.target === E("seekIn4")) {
+      e.preventDefault();
+      E("seekList4").querySelector(".at4")?.click();
+    }
+  };
+  seek4.onclick = (e) => e.target === seek4 && seek4.close();
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "k") return;
+      if (desk.hidden || !E("reader").hidden) return;
+      e.preventDefault();
+      if (doc) ask4();
+      else E("seekHome4").focus();
+    },
+    true,
+  );
 
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
   // sizes：兩頁的寬高（毫米），空位為 null
@@ -13011,7 +13428,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.6.1 操作說明",
+      "PDF 編輯小幫手 2.7 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
@@ -13118,8 +13535,9 @@
         if (sizes.length % 40 === 0) await rest();
         if (token !== rd.token) return;
       }
-      const W = rdView.clientWidth - (all ? 28 : 24),
-        H = rdView.clientHeight - 24,
+      const full = reader.classList.contains("full9"),
+        W = rdView.clientWidth - (all ? 28 : full ? 0 : 24),
+        H = rdView.clientHeight - (full ? 0 : 24),
         total = sizes.reduce((a, s) => a + s.w, 0),
         fit = all
           ? Math.min(W, 900) / Math.max(...sizes.map((s) => s.w))
@@ -13211,7 +13629,7 @@
     rd.seen?.disconnect();
     rdView.replaceChildren();
     reader.hidden = true;
-    if (document.fullscreenElement === reader) document.exitFullscreen();
+    rdFill(false);
     go(rdSpread().includes(pos) && rd.mode !== "all" ? pos : rd.at);
     E("readMode").focus();
   }
@@ -13237,11 +13655,22 @@
       rdShow();
       rdView.focus();
     });
-  on("rdFull", () =>
-    document.fullscreenElement
-      ? document.exitFullscreen()
-      : reader.requestFullscreen?.().catch(() => {}),
-  );
+  function rdFill(b) {
+    if (b === reader.classList.contains("full9")) return;
+    reader.classList.toggle("full9", b);
+    E("rdFull").textContent = b ? "離開全螢幕" : "全螢幕";
+    if (b) reader.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement === reader) document.exitFullscreen();
+    full9(b);
+    if (!reader.hidden) rdShow();
+  }
+  on("rdFull", () => {
+    rdFill(!reader.classList.contains("full9"));
+    rdView.focus();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) rdFill(false);
+  });
   E("rdDoc").onchange = (e) => {
     switchTab(+e.target.value);
     rd.at = pos;
@@ -13305,13 +13734,17 @@
     rdSwiped = Date.now();
     rdTurn(x < 0 ? 1 : -1);
   });
-  // 點左右兩側翻頁
+  // 點左右兩側翻頁；全螢幕時左右各半
   rdView.onclick = (e) => {
-    if (rd.mode === "all" || rdWide() || Date.now() - rdSwiped < 500) return;
+    const full = reader.classList.contains("full9");
+    if (full && shut9()) return;
+    if (((rd.mode === "all" || rdWide()) && !full) || Date.now() - rdSwiped < 500)
+      return;
     const r = rdView.getBoundingClientRect(),
       x = (e.clientX - r.left) / r.width;
-    if (x < 0.3) rdTurn(-1);
-    else if (x > 0.7) rdTurn(1);
+    if (x < (full ? 0.5 : 0.3)) rdTurn(-1);
+    else if (x > (full ? 0.5 : 0.7)) rdTurn(1);
+    if (full) tip9(E("rdNo").textContent);
   };
   window.addEventListener(
     "keydown",
