@@ -1,4 +1,4 @@
-const id = "pdf-helper-2.6.1",
+const id = "pdf-helper-2.6.1b",
   files = [
     "./",
     "./index.html",
@@ -40,7 +40,10 @@ self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(id)
-      .then((c) => c.addAll(files))
+      // 略過瀏覽器暫存，避免把舊檔存進新版
+      .then((c) =>
+        c.addAll(files.map((f) => new Request(f, { cache: "no-cache" }))),
+      )
       .then(() => self.skipWaiting()),
   );
 self.onactivate = (e) =>
@@ -81,7 +84,8 @@ self.onfetch = (e) => {
         hit = await c.match(key);
       if (e.request.mode === "navigate" || u.pathname.endsWith("/studio.js")) {
         try {
-          let r = await fetch(e.request);
+          // 網站允許暫存十分鐘，這裡每次都確認有沒有新版
+          let r = await fetch(u.href, { cache: "no-cache" });
           if (r.ok) return r;
         } catch {}
       }
