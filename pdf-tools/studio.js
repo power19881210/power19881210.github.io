@@ -3890,7 +3890,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.3.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.4.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -11116,12 +11116,13 @@
     quick3 = E("quick3"),
     tabs3 = document.querySelector("#modes .tabs"),
     wide3 = matchMedia("(min-width:1000px) and (min-height:501px)"),
+    // 每組的按鈕，加 ! 的是大按鈕，其餘每三個排一欄
     GROUPS3 = {
-      art: [["工具", "read pick edit select"], ["文字", "text box note"], ["標示與測量", "pen light shapeBtn measureBtn"], ["清除", "erase rub"], ["插入與填寫", "insert sign form"]],
-      draw: [["工具", "read select"], ["筆", "pen light brush chalk neon fade"], ["圖形與印章", "shapeBtn2 num sealBtn"], ["清除", "erase rub wipeInk"], ["教具與背景", "rulerBtn geometry gridBtn boardBtn white2 black2 grab project2"], ["工具列", "palette"]],
-      organize: [["插入", "insert3 photo3 copy3 replace3"], ["整理", "move3 turn3 cut"], ["裁剪", "crop batch trim size31"], ["版面", "half join2 gutter3 toc3"], ["拆分", "split extract odd"]],
-      classroom: [["投影", "project white freeze curtain"], ["題目", "snip autoQ bank"], ["答案", "mask reveal resetMask"], ["朗讀與標音", "speak zhuyin qr3"], ["指示", "laser fade spot magnify measureBtn2"], ["課堂", "timer3 random3 penBox pair3 clock"]],
-      publish: [["儲存", "project3"], ["辨識", "ocr3"], ["列印", "print3 tile3 merge3"], ["保護與比對", "redact lock3 diff3 unlock3 black flatten"], ["標示", "stamp waterPic"], ["匯出", "pngs jpg ppt excel md"]],
+      art: [["工具", "read select pick edit!"], ["文字", "text! box note"], ["標示與測量", "light! pen shapeBtn measureBtn"], ["清除", "erase rub"], ["插入與填寫", "insert! sign form"]],
+      draw: [["工具", "read select"], ["筆", "pen! light! brush chalk neon fade"], ["圖形與印章", "shapeBtn2! num sealBtn"], ["清除", "erase rub wipeInk"], ["教具與背景", "rulerBtn geometry gridBtn boardBtn white2 black2 grab project2"], ["工具列", "palette!"]],
+      organize: [["插入", "insert3! photo3 copy3 replace3"], ["整理", "turn3! move3 cut"], ["裁剪", "crop! batch trim size31"], ["版面", "join2! half gutter3 toc3"], ["拆分", "split! extract odd"]],
+      classroom: [["投影", "project! white freeze curtain"], ["題目", "snip! autoQ bank"], ["答案", "mask! reveal resetMask"], ["朗讀與標音", "speak zhuyin qr3"], ["指示", "laser! fade spot magnify measureBtn2"], ["課堂", "timer3! random3 penBox pair3 clock"]],
+      publish: [["儲存", "project3!"], ["辨識", "ocr3!"], ["列印", "print3! tile3 merge3"], ["保護與比對", "redact! lock3 diff3 unlock3 black flatten"], ["標示", "stamp waterPic"], ["匯出", "pngs jpg ppt excel md"]],
     },
     wrap3 = (name, kids) => {
       const g = document.createElement("div"),
@@ -11147,7 +11148,18 @@
   for (const [id, list] of Object.entries(GROUPS3)) {
     const bar = E(id),
       done = list.map(([name, keys]) =>
-        wrap3(name, keys.split(" ").map((k) => bar.querySelector('[data-tool="' + k + '"],#' + k)).filter(Boolean)),
+        wrap3(
+          name,
+          keys
+            .split(" ")
+            .map((k) => {
+              const id = k.replace("!", ""),
+                b = bar.querySelector('[data-tool="' + id + '"],#' + id);
+              if (id !== k) b?.classList.add("big");
+              return b;
+            })
+            .filter(Boolean),
+        ),
       );
     bar.append(...done);
   }
@@ -11156,12 +11168,20 @@
       const r = fileTab.getBoundingClientRect();
       context({ clientX: r.left, clientY: r.bottom, preventDefault() {} }, group("檔案", "file")[1]);
     }),
-    viewTab = via3("檢視", "", () => {
-      const folded = desk.classList.contains("fold");
-      if (viewTab.classList.contains("active")) return fold(!folded);
-      if (folded) fold(false);
-      pickTab("view3");
-    }),
+    // 只有寬螢幕才有的分頁：常用、檢視
+    wideTab = (id, name) => {
+      const b = via3(name, "", () => {
+        const folded = desk.classList.contains("fold");
+        if (b.classList.contains("active")) return fold(!folded);
+        if (folded) fold(false);
+        pickTab(id);
+      });
+      b.dataset.panel = id;
+      return b;
+    },
+    mainTab = wideTab("main3", "常用"),
+    viewTab = wideTab("view3", "檢視"),
+    main3 = document.createElement("div"),
     view3 = document.createElement("div"),
     ICON3 = {
       find: "M10 4a6 6 0 1 0 .1 0M14.500 14.500 20 20",
@@ -11171,17 +11191,22 @@
       mark: "M7 4h10v16l-5-4-5 4Z",
       layer: "M3 9l9-5 9 5-9 5ZM3 14l9 5 9-5",
       open: "M3 19V5h6l2 3h9v3M3 19l3-8h16l-3 8Z",
+      save: "M4 4h13l3 3v13H4ZM8 4v5h8V4M7 20v-7h10v7",
       help: "M12 3a9 9 0 1 0 .1 0M9.500 9.500q0-2.500 2.500-2.500t2.500 2.300q0 1.700-2.500 2.700v1.500M12 17h.1",
       book: "M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1ZM12 6v14",
       keys: "M2 6h20v12H2ZM6 10h1m3 0h1m3 0h1m3 0h1M7 14h10",
     };
-  view3.className = "bar";
-  view3.id = "view3";
-  view3.hidden = true;
-  viewTab.dataset.panel = "view3";
-  tabs3.prepend(fileTab);
+  for (const [el, id] of [
+    [main3, "main3"],
+    [view3, "view3"],
+  ]) {
+    el.className = "bar";
+    el.id = id;
+    el.hidden = true;
+  }
+  tabs3.prepend(fileTab, mainTab);
   tabs3.append(viewTab);
-  E("tools3").append(view3);
+  E("tools3").append(main3, view3);
   // 復原與開啟：寬螢幕在快速存取列只顯示圖示
   for (const [id, sign, name] of [["undoEdit", "↶", "上一步"], ["redoEdit", "↷", "下一步"]]) {
     E(id).innerHTML = "<i>" + sign + "</i><span> " + name + "</span>";
@@ -11190,18 +11215,18 @@
   E("openBtn").innerHTML = icon(ICON3.open) + "<span>" + E("openBtn").textContent + "</span>";
   E("openBtn").title = "開啟 PDF（Ctrl+O）";
   const print8 = via3("列印", paths.print3, press3("print3")),
-    save8 = via3("另存 PDF", "M4 4h13l3 3v13H4ZM8 4v5h8V4M7 20v-7h10v7", press3("saveEdit")),
-    handles3 = [
-      ["read", "手形", paths.read],
-      ["select", "選取", paths.select],
-    ].map(([t, name, d]) => {
-      const b = via3(name, d, () => tool(t)),
-        real = E("art").querySelector('[data-tool="' + t + '"]'),
+    save8 = via3("另存 PDF", ICON3.save, press3("saveEdit")),
+    // 和原本工具按鈕同步按下狀態的捷徑
+    tool8 = (t, name, cls = "") => {
+      const real = E("tools3").querySelector('[data-tool="' + t + '"]'),
+        b = via3(name || real.textContent, paths[t], () => real.click(), cls),
         same = () => b.setAttribute("aria-pressed", real.getAttribute("aria-pressed") === "true");
       new MutationObserver(same).observe(real, { attributes: true, attributeFilter: ["aria-pressed"] });
       same();
       return b;
-    }),
+    },
+    go8 = (id, name, cls = "", d = paths[id]) => via3(name, d, press3(id), cls),
+    handles3 = [tool8("read", "手形"), tool8("select", "選取")],
     seek8 = via3("搜尋", ICON3.find, press3("find3"));
   E("prevEdit").before(via3("第一頁", "M18 5l-7 7 7 7M7 5v14", () => go(0), "end3"));
   E("nextEdit").after(via3("最後一頁", "M6 5l7 7-7 7M17 5v14", () => go(pages.length - 1), "end3"));
@@ -11212,23 +11237,72 @@
     el.before(mark);
     return [el, mark];
   });
+  main3.append(
+    wrap3("檔案", [go8("openBtn", "開啟", "big", ICON3.open), go8("saveEdit", "另存 PDF", "big", ICON3.save), go8("print3", "列印", "big")]),
+    wrap3("頁面", [
+      go8("insert3", "插入頁面", "big"),
+      go8("join2", "兩頁拼一頁", "big"),
+      go8("turn3", "旋轉"),
+      go8("half", "切成兩頁"),
+      tool8("crop"),
+      go8("copy3", "複製頁"),
+      go8("trim", "去白邊"),
+      go8("cut", "刪除此頁"),
+    ]),
+    wrap3("編輯", [tool8("edit", "編輯內容", "big"), tool8("text"), tool8("light"), go8("sign", "簽名"), go8("insert", "插入圖片"), tool8("erase"), go8("palette", "筆盒")]),
+    wrap3("上課", [go8("project", "全螢幕投影", "big"), tool8("mask"), go8("reveal", "揭曉一題"), go8("zhuyin", "注音")]),
+    wrap3("轉換與保護", [go8("ocrBar", "OCR", "big", paths.ocr3), go8("other", "轉 Word、壓縮", "", "M4 8h14l-4-4M20 16H6l4 4"), go8("tile3", "分割列印"), go8("redact", "永久塗黑")]),
+  );
+  view3.append(
+    wrap3("閱讀", [go8("readMode", "閱讀模式", "big", ICON3.book), go8("project", "全螢幕投影", "big")]),
+    wrap3("尋找", [go8("find3", "搜尋文字", "big", ICON3.find)]),
+    wrap3("頁面大小", [go8("fitEdit", "適合寬度", "", ICON3.wide), go8("whole", "整頁", "", ICON3.page)]),
+    wrap3("側邊面板", [go8("railBtn", "頁面縮圖", "", ICON3.rail), go8("bookmarks", "書籤", "", ICON3.mark), go8("layers", "物件清單", "", ICON3.layer)]),
+    wrap3("說明", [E("help31"), go8("deskhelp", "操作說明", "", ICON3.help), go8("guide8", "圖文教學", "", paths.note)]),
+  );
+  // 記住上次用的分頁；只有寬螢幕才有的分頁，離開寬螢幕時先換成一般分頁
+  let away3 = "main3";
+  try {
+    const t = localStorage.getItem("pdf-tab");
+    if (t && E(t)?.matches("#tools3 .bar")) away3 = t;
+  } catch {}
+  tabs3.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-panel]")?.dataset.panel;
+    try {
+      if (t) localStorage.setItem("pdf-tab", t);
+    } catch {}
+  });
+  // 功能區放不下時，從右邊的群組開始把小按鈕縮成只有圖示
+  const squeeze = () => {
+    const bar = E("tools3").querySelector(".bar:not([hidden])");
+    if (!bar || !desk.classList.contains("wide")) return;
+    const groups = [...bar.querySelectorAll(".grp")];
+    for (const g of groups) g.classList.remove("tight");
+    for (const g of groups.reverse()) {
+      if (bar.scrollWidth <= bar.clientWidth) break;
+      if (g.querySelector("button:not(.big):not([hidden])")) g.classList.add("tight");
+    }
+  };
+  const seen8 = new ResizeObserver(squeeze);
+  for (const b of E("tools3").querySelectorAll(".bar")) seen8.observe(b);
   layout3 = () => {
-    const on = wide3.matches && !desk.classList.contains("projection");
+    const show8 = desk.classList.contains("projection"),
+      on = wide3.matches && !show8;
     if (on === desk.classList.contains("wide")) return;
     desk.classList.toggle("wide", on);
     if (on) {
       quick3.append(E("menu31"), E("openBtn"), save8, print8, E("undoEdit"), E("redoEdit"));
       left3.append(...handles3, E("railBtn"), E("bookmarks"), E("layers"), seek8);
-      view3.replaceChildren(
-        wrap3("閱讀", [via3("閱讀模式", ICON3.book, press3("readMode")), via3("全螢幕投影", paths.project, press3("project"))]),
-        wrap3("尋找", [E("find3")]),
-        wrap3("頁面大小", [via3("適合寬度", ICON3.wide, press3("fitEdit")), via3("整頁", ICON3.page, press3("whole"))]),
-        wrap3("側邊面板", [via3("頁面縮圖", ICON3.rail, press3("railBtn")), via3("書籤", ICON3.mark, press3("bookmarks")), via3("物件清單", ICON3.layer, press3("layers"))]),
-        wrap3("說明", [E("help31"), via3("操作說明", ICON3.help, press3("deskhelp"))]),
-      );
-      E("modes").append(E("readMode"), E("ocrBar"), E("fold3"));
+      E("modes").append(E("find3"), E("readMode"), E("ocrBar"), E("fold3"));
+      view3.lastChild.firstChild.prepend(E("help31"));
+      if (away3) pickTab(away3);
+      away3 = "";
     } else {
-      if (viewTab.classList.contains("active")) pickTab("art");
+      const now = tabs3.querySelector(".active")?.dataset.panel;
+      if (now === "main3" || now === "view3") {
+        away3 = now;
+        pickTab(show8 ? "classroom" : "art");
+      }
       for (const [el, mark] of [...home3].reverse()) mark.after(el);
     }
   };
@@ -12524,7 +12598,7 @@
     ].map((x) => x && [...x.slice(0, 5), "", x[6]]));
   }
 
-  let allTools = [...E("tools3").querySelectorAll(".bar button")];
+  let allTools = [...E("tools3").querySelectorAll(".bar button:not(.only3):not(#help31)")];
   for (const b of allTools) {
     let id = b.dataset.tool || b.id,
       title = b.textContent;
@@ -12823,7 +12897,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.3 操作說明",
+      "PDF 編輯小幫手 2.4 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
