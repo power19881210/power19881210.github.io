@@ -3927,7 +3927,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.7.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.7.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -4664,6 +4664,7 @@
     stamp: "M3 18h18v3H3ZM5 15q0-4 5-4L8 5q4-5 8 0l-2 6q5 0 5 4Z",
     pngs: paths.insert,
     jpg: "M2 5h20v14H2ZM3 17l8-9 5 6 3-3 3 4",
+    word3: "M5 3h10l4 4v14H5ZM8 11l1.6 6L12 12l2.4 5L16 11",
     ppt: paths.project,
     excel: "M3 4h18v16H3ZM3 9h18M3 14h18M9 4v16M15 4v16",
     md: "M2 5h20v14H2ZM5 15V9l3 3 3-3v6m6-6v6m-2-2 2 2 2-2",
@@ -11220,7 +11221,7 @@
       draw: [["工具", "read select"], ["筆", "pen! light! brush chalk neon fade"], ["圖形與印章", "shapeBtn2! num sealBtn"], ["清除", "erase rub wipeInk"], ["教具與背景", "rulerBtn geometry gridBtn boardBtn white2 black2 grab project2"], ["工具列", "palette!"]],
       organize: [["插入", "insert3! photo3 copy3 replace3"], ["整理", "turn3! move3 cut"], ["裁剪", "crop! batch trim size31"], ["版面", "join2! half gutter3 toc3"], ["拆分", "split! extract odd"]],
       classroom: [["投影", "project! white freeze curtain"], ["題目", "snip! autoQ bank"], ["答案", "mask! reveal resetMask"], ["朗讀與標音", "speak zhuyin qr3"], ["指示", "laser! fade spot magnify measureBtn2"], ["課堂", "timer3! random3 penBox pair3 clock"]],
-      publish: [["儲存", "project3!"], ["辨識", "ocr3!"], ["列印", "print3! tile3 merge3"], ["保護與比對", "redact! lock3 diff3 unlock3 black flatten"], ["標示", "stamp waterPic"], ["匯出", "pngs jpg ppt excel md"]],
+      publish: [["儲存", "project3!"], ["辨識", "ocr3!"], ["列印", "print3! tile3 merge3"], ["保護與比對", "redact! lock3 diff3 unlock3 black flatten"], ["標示", "stamp waterPic"], ["匯出", "word3! pngs jpg ppt excel md"]],
     },
     wrap3 = (name, kids) => {
       const g = document.createElement("div"),
@@ -11348,7 +11349,7 @@
     ]),
     wrap3("編輯", [tool8("edit", "編輯內容", "big"), tool8("text"), tool8("light"), go8("sign", "簽名"), go8("insert", "插入圖片"), tool8("erase"), go8("palette", "筆盒")]),
     wrap3("上課", [go8("project", "全螢幕投影", "big"), tool8("mask"), go8("reveal", "揭曉一題"), go8("zhuyin", "注音")]),
-    wrap3("轉換與保護", [go8("ocrBar", "OCR", "big", paths.ocr3), go8("other", "轉 Word、壓縮", "", "M4 8h14l-4-4M20 16H6l4 4"), go8("tile3", "分割列印"), go8("redact", "永久塗黑")]),
+    wrap3("轉換與保護", [go8("ocrBar", "OCR", "big", paths.ocr3), go8("word3", "轉 Word", "", paths.word3), go8("other", "壓縮", "", "M4 8h14l-4-4M20 16H6l4 4"), go8("tile3", "分割列印"), go8("redact", "永久塗黑")]),
   );
   view3.append(
     wrap3("閱讀", [go8("readMode", "閱讀模式", "big", ICON3.book), go8("project", "全螢幕投影", "big")]),
@@ -11660,6 +11661,32 @@
 
   // ----- 首頁：推薦工具、釘選與尋找工具 -----
   // [按鈕 id 或 tool:名稱, 名稱, 說明, 色系, 是否要先開檔, 搜尋用別名]
+  // 轉 Word：把檔案直接帶到轉檔頁，選好輸出方式就能開始
+  function toWord(f) {
+    E("other").click();
+    document.querySelectorAll("nav button")[2].click();
+    const box = document.getElementById("source"),
+      put = new DataTransfer();
+    put.items.add(f);
+    box.files = put.files;
+    box.dispatchEvent(new Event("change"));
+    scrollTo(0, 0);
+    document.getElementById("start").focus();
+  }
+  on("word3", async () => {
+    if (!doc || locked) return;
+    endType();
+    let f;
+    await work(async () => {
+      f = new File([await make(pages)], base() + ".pdf", { type: "application/pdf" });
+    }, "準備轉 Word");
+    if (f) toWord(f);
+  });
+  on("wordGo", () =>
+    doc
+      ? E("word3").click()
+      : askFiles(".pdf,.jpg,.jpeg,.png,.webp", (fs) => fs[0] && toWord(fs[0])),
+  );
   const list4 = [
       ["join2", "兩頁拼一頁", "A4 拼 B4 · A3 · 8K", "page", 1, "合併 併頁 b4 講義 縮印"],
       ["insert3", "合併 PDF", "接上另一份檔案 · 空白頁", "page", 1, "插入 頁面 檔案 加頁"],
@@ -11667,7 +11694,8 @@
       ["palette", "筆盒", "六種筆 · 圖形 · 印章", "mark", 1, "畫筆 螢光筆 重點 毛筆 粉筆"],
       ["print3", "列印", "先看預覽 · 小冊子", "out", 1, "列印中心 印表機 每張多頁"],
       ["quickOcr", "OCR 辨識", "掃描檔、照片轉文字", "scan", 0, "文字辨識 掃描 辨識 取字"],
-      ["quickConvert", "壓縮與轉檔", "縮小檔案 · 轉 Word", "turn", 0, "word excel 瘦身 轉換"],
+      ["wordGo", "PDF 轉 Word", "保留版面 · 可改字", "turn", 0, "doc docx 轉檔 轉換 文書"],
+      ["quickConvert", "壓縮 PDF", "縮小檔案，方便寄送", "turn", 0, "壓縮與轉檔 瘦身 變小 轉檔"],
       ["project", "全螢幕投影", "點畫面翻頁 · 遮答案", "teach", 1, "上課 投影 簡報"],
       ["redact", "永久塗黑", "姓名 · 電話 · 個資", "safe", 1, "遮蔽 個資 隱私"],
       ["photoGo", "拍照掃描", "裁邊 · 拉正 · 去陰影", "scan", 0, "拍照變掃描檔 手機 相機 掃描"],
@@ -11698,6 +11726,7 @@
     best4 = 12,
     home4 = E("introEdit").querySelector(".quick"),
     more4 = {
+      wordGo: paths.word3,
       quickConvert: "M4 8h14l-4-4M20 16H6l4 4",
       quickOcr: "M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9",
       photoGo: "M3 7h4l2-3h6l2 3h4v13H3ZM12 9.5a4 4 0 1 1-.1 0",
@@ -12891,6 +12920,7 @@
         viaBtn("抽號…", "random3"),
       ],
       convert: () => [
+        viaBtn("Word…", "word3"),
         viaBtn("OCR 文字辨識…", "ocr3"),
         viaBtn("PNG 圖片…", "pngs", "", true),
         viaBtn("JPG 圖片…", "jpg"),
@@ -12898,7 +12928,7 @@
         viaBtn("Excel", "excel"),
         viaBtn("Markdown", "md"),
         viaBtn("點陣化另存", "flatten", "", true),
-        viaBtn("壓縮與轉 Word", "other"),
+        viaBtn("壓縮 PDF 與其他轉檔", "other"),
       ],
     },
     group = (name, key, path, sep) => [
@@ -13428,7 +13458,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.7 操作說明",
+      "PDF 編輯小幫手 2.7.1 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>還沒做完時用「存可編輯版」，會存成 PDF 並保留註記、裁剪、頁序和題庫，下次開啟就能繼續改。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 另存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );

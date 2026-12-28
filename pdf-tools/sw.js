@@ -1,4 +1,4 @@
-const id = "pdf-helper-2.7.0",
+const id = "pdf-helper-2.7.1",
   files = [
     "./",
     "./index.html",
