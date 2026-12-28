@@ -89,7 +89,7 @@
 #desk [hidden],#desk #float3[hidden],#desk #workspace[hidden],#desk #viewbar[hidden],#desk #rail[hidden],#desk #props[hidden]{display:none!important}
 #desk #props textarea{width:100%}
 #desk #introEdit{max-width:770px}
-#desk #introEdit #install3{font-size:14px;color:#0a5c50;background:transparent;border:none}
+#desk #introEdit :is(#install3,#guide8){font-size:14px;color:#0a5c50;background:transparent;border:none}
 #desk #introEdit h1{letter-spacing:.03em}
 #desk #props small{overflow-wrap:anywhere}
 #desk #props input[type=color]{height:36px}
@@ -104,7 +104,7 @@
 <g transform="rotate(12 320 300)"><rect x="206" y="118" width="216" height="288" rx="24" fill="#37c2a8"/></g>
 <path d="M160 96H296L362 162V394Q362 418 338 418H174Q150 418 150 394V106Q150 96 160 96Z" fill="#fff"/>
 <path d="M296 96L362 162H314Q296 162 296 144Z" fill="#c3d3dd"/>
-<path d="M194 214H318M194 272H318M194 330H262" stroke="#12394a" stroke-width="24" stroke-linecap="round"/></svg><h1>今天要處理哪份文件？</h1><p>拖曳 PDF 到這裡，開始註記、整理頁面或製作講義。</p><button class="primary" id="startEdit">開啟一份或多份 PDF</button></div><div class="quick"><button id="newBlank"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM12 10v7M8.5 13.5h7"/></svg>空白文件<small>A4 或 16:9 白板</small></button><button id="imgPdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM4 18l5-6 4 4 3-3 4 4M15 9h.1"/></svg>圖片轉 PDF<small>支援多張照片</small></button><button id="photoGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM12 9.500a4 4 0 1 1-.1 0"/></svg>拍照變掃描檔<small>自動裁邊、拉正、去陰影</small></button><button id="quickOcr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9"/></svg>OCR 文字辨識<small>掃描檔、照片轉文字</small></button><button id="quickConvert"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>壓縮與轉檔<small>縮小檔案、轉 Word</small></button><button id="diffGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v16H3ZM14 4h7v16h-7M5 8h3M5 12h3m8-4h3m-3 4h3m-3 4h3"/></svg>比對兩份 PDF<small>標出新舊版不同的地方</small></button></div><section id="recentBox"><label><input type="checkbox" id="rememberOn"> 記住最近開啟的檔案，並自動保留還沒存的修改</label><small>檔案只存在這台裝置。學校共用電腦請勿開啟，以免他人看到學生資料。關閉時會全部清除。</small><div id="recentList"></div></section><button id="install3">安裝桌面版</button><button id="deskhelp">操作說明</button><small class="note">文件只在這台裝置處理。另存時註記會固定在頁面上，請保留原檔。已簽署文件請勿重新儲存。</small><a id="portal3" href="https://power19881210.github.io/">回到校園小幫手工具箱</a></div>
+<path d="M194 214H318M194 272H318M194 330H262" stroke="#12394a" stroke-width="24" stroke-linecap="round"/></svg><h1>今天要處理哪份文件？</h1><p>拖曳 PDF 到這裡，開始註記、整理頁面或製作講義。</p><button class="primary" id="startEdit">開啟一份或多份 PDF</button></div><div class="quick"><button id="newBlank"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM12 10v7M8.5 13.5h7"/></svg>空白文件<small>A4 或 16:9 白板</small></button><button id="imgPdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM4 18l5-6 4 4 3-3 4 4M15 9h.1"/></svg>圖片轉 PDF<small>支援多張照片</small></button><button id="photoGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM12 9.500a4 4 0 1 1-.1 0"/></svg>拍照變掃描檔<small>自動裁邊、拉正、去陰影</small></button><button id="quickOcr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9"/></svg>OCR 文字辨識<small>掃描檔、照片轉文字</small></button><button id="quickConvert"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>壓縮與轉檔<small>縮小檔案、轉 Word</small></button><button id="diffGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v16H3ZM14 4h7v16h-7M5 8h3M5 12h3m8-4h3m-3 4h3m-3 4h3"/></svg>比對兩份 PDF<small>標出新舊版不同的地方</small></button></div><section id="recentBox"><label><input type="checkbox" id="rememberOn"> 記住最近開啟的檔案，並自動保留還沒存的修改</label><small>檔案只存在這台裝置。學校共用電腦請勿開啟，以免他人看到學生資料。關閉時會全部清除。</small><div id="recentList"></div></section><button id="install3">安裝桌面版</button><button id="deskhelp">操作說明</button><button id="guide8" onclick="open('guide/index.html','_blank','noopener')">圖文教學</button><small class="note">文件只在這台裝置處理。另存時註記會固定在頁面上，請保留原檔。已簽署文件請勿重新儲存。</small><a id="portal3" href="https://power19881210.github.io/">回到校園小幫手工具箱</a></div>
 <style>
 #desk #docs{display:flex;gap:2px;align-items:end;overflow-x:auto;flex-shrink:0;padding:4px 6px 0;background:#d9e2ee;border-bottom:1px solid #bdcadb}
 #desk #docs div{display:flex;align-items:center;background:#eaf0f7;border-radius:5px 5px 0 0;border-top:3px solid transparent}
@@ -160,7 +160,7 @@
 #desk #rail .th[aria-pressed=true]{border-color:#0c7c6c;box-shadow:0 0 0 1px #0c7c6c}
 #desk #rail .th.chosen{box-shadow:0 0 0 2px #e39a41}
 #desk #deskhelp{margin:0 auto;border:0;background:transparent;color:#34598f}
-#desk #introEdit #install3,#desk #introEdit #deskhelp{display:inline-block;margin:0 4px;padding:7px 14px;font-size:14px}
+#desk #introEdit :is(#install3,#deskhelp,#guide8){display:inline-block;margin:0 4px;padding:7px 14px;font-size:14px}
 #desk #introEdit .quick{margin:14px 0 6px}
 #desk #introEdit small{line-height:1.6}
 #desk #art button[data-tool=pen] svg{stroke:#bf3039}
@@ -316,7 +316,7 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk:has(#viewbar[hidden]) #foot{grid-column:1/-1;justify-content:center;min-height:30px}
 #desk.projection #base{display:flex;justify-content:center}
 /* 首頁 */
-#desk #introEdit :is(#install3,#deskhelp){color:var(--blue)}
+#desk #introEdit :is(#install3,#deskhelp,#guide8){color:var(--blue)}
 #desk #introEdit{padding:16px}
 #desk .drop{border:2px dashed #9ccbc3;border-radius:14px;padding:clamp(18px,4.5vh,46px) 18px}
 #desk #introEdit h1{letter-spacing:.01em;margin:12px 0 4px}

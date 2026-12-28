@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 編輯小幫手｜介紹與操作教學：拼 B4、列印、註記、遮答案</title>
+<meta name="description" content="老師用的免費 PDF 工具：兩頁拼一頁、合併、裁剪、列印預覽、畫重點、遮答案投影、OCR、轉 Word 和塗黑個資。檔案只在自己的裝置處理，電腦和手機都能用。">
+<link rel="canonical" href="https://power19881210.github.io/pdf-tools/guide/">
+<meta property="og:title" content="PDF 編輯小幫手">
+<meta property="og:description" content="整理教材、拼 B4、列印和上課投影的免費 PDF 工具，檔案不上傳。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://power19881210.github.io/pdf-tools/guide/">
+<meta property="og:image" content="https://power19881210.github.io/pdf-tools/icon512.png">
+<link rel="icon" href="../icon192.png">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f7fb,#0f1622);--card:light-dark(#fff,#172131);--ink:light-dark(#18212e,#e8eef7);
+  --sub:light-dark(#5a6576,#a3b0c2);--line:light-dark(#dfe5ee,#263347);--blue:#12394a;--blue2:light-dark(#0a6b5d,#6fd3c1);
+  --tint:light-dark(#e4f3f0,#16332f);--warn:light-dark(#fff7e6,#2b2414);--warnline:light-dark(#f2d59b,#5c4a22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue2)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{padding:14px 0;font-size:14.5px}
+.top a{text-decoration:none}
+.hero{background:var(--blue);color:#fff;padding:clamp(30px,5vw,56px) 0}
+.hero .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:center}
+.hero img{width:clamp(96px,14vw,150px);height:auto;display:block;filter:drop-shadow(0 14px 24px #0b2a5a66)}
+.hero h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0 0 10px;font-weight:900}
+.hero p{margin:0 0 20px;font-size:17px;opacity:.95;max-width:36em}
+.dl{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:10px 24px;border-radius:10px;background:#fff;color:#12394a;font-weight:700;font-size:18px;text-decoration:none;box-shadow:0 6px 18px #0b2a5a40}
+.dl:hover{background:#e4f3f0}.dl:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+.dls{display:flex;flex-wrap:wrap;gap:12px}
+.dl span{display:flex;flex-direction:column;line-height:1.25;text-align:left}
+.dl small{font-size:13px;font-weight:500;opacity:.8}
+.card.wide{grid-column:1/-1}
+.card ul{margin:6px 0 0 1.2em;padding:0}
+.card li{margin:4px 0}
+.dl.setup{background:#fbbf24;color:#422006;font-size:20px}
+.dl.setup:hover,.dl.setup:focus-visible{background:#fcd34d}
+.dl.web{background:#ecfdf5;color:#047857}
+.dl.fancy{background:linear-gradient(135deg,#fff7e0,#ffe3f1 45%,#e3efff);color:#7c2d92}
+.meta{margin-top:10px;font-size:14px;opacity:.9}
+section{padding:clamp(26px,4vw,44px) 0 0}
+h2{font-size:clamp(22px,2.8vw,28px);line-height:1.2;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 4px;font-size:18px}
+.card p{margin:0;color:var(--sub);font-size:15px}
+ol.steps{margin:0;padding-left:1.4em}
+ol.steps li{margin:0 0 6px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+.warn{background:var(--warn);border-color:var(--warnline)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{width:42%;font-weight:500;color:var(--sub)}
+kbd{font:600 13px/1 Consolas,monospace;background:var(--tint);color:var(--ink);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 7px;white-space:nowrap}
+footer{margin-top:clamp(36px,5vw,60px);padding:26px 0 34px;border-top:1px solid var(--line);color:var(--sub);font-size:14.5px;text-align:center;line-height:1.9}
+footer b{color:var(--ink)}
+@media(max-width:640px){
+  .hero .wrap{grid-template-columns:1fr;text-align:center}
+  .hero img{margin:0 auto}
+  .hero p{margin-left:auto;margin-right:auto}
+  .dl{width:100%;justify-content:center}
+  th,td{display:block;width:auto;border:0;padding:2px 4px}
+  tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
+}
+
+.shot{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 8px 24px #0d2b3a26}
+.first{margin-top:clamp(22px,3vw,34px)}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(18px,3vw,34px);align-items:center;margin-bottom:14px}
+.how h3{margin:0 0 8px;font-size:20px;line-height:1.3}
+.how p{margin:10px 0 0;color:var(--sub);font-size:15px}
+.how.flip{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.how.flip>:first-child{order:2}
+.how .phone{max-width:230px;margin:0 auto}
+.find input{width:100%;height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
+.find input:focus-visible{outline:3px solid #0c7c6c;outline-offset:1px}
+.find td{font-weight:600}
+.find [hidden]{display:none}
+a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
+@media(max-width:760px){.how,.how.flip{grid-template-columns:1fr}.how.flip>:first-child{order:0}}
+</style>
+</head>
+<body>
+
+<div class="wrap top"><a href="https://power19881210.github.io/">← 回到校園小幫手工具箱</a></div>
+
+<header class="hero">
+  <div class="wrap">
+    <img src="../icon512.png" alt="PDF 編輯小幫手圖示" width="150" height="150">
+    <div>
+      <h1>PDF 編輯小幫手</h1>
+      <p>老師整理教材用的 PDF 工具：兩張 A4 拼 B4、合併、裁剪、畫重點、列印，上課還能遮住答案逐題揭曉。檔案只在自己的裝置處理，不會上傳。</p>
+      <div class="dls">
+        <a class="dl setup" href="../"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>網頁版（直接使用）<small>電腦、平板、Chromebook、手機</small></span></a>
+        <a class="dl" href="../PDFHelperSetup.msi?v=2.3.0" download="PDF編輯小幫手_安裝程式.msi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg><span>下載安裝<small>Windows，可雙擊 PDF 開啟</small></span></a>
+      </div>
+      <div class="meta">2.3 版（2026-12-28）｜網頁版支援 Chrome、Edge、Safari，開過一次後可離線使用｜安裝版適用 Windows 10、11，可在「設定 → 應用程式」解除安裝</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<img class="shot first" src="screen.webp" width="1800" height="1069" alt="開啟練習卷後的畫面：上方是分組的功能按鈕，左側是頁面縮圖，底部是頁碼和縮放">
+
+<section>
+  <h2>可以做什麼</h2>
+  <div class="grid">
+    <div class="card"><h3>整理頁面</h3><ul><li>兩頁拼一頁：A4、B4、A3、8K、16K</li><li>合併、拆分、插入、旋轉、複製、刪除</li><li>一頁切成兩頁、去白邊、依紙張比例裁剪</li><li>裝訂邊、自動目錄頁</li></ul></div>
+    <div class="card"><h3>註記與改字</h3><ul><li>直接在頁面上打字，或修改原本的文字</li><li>螢光筆、便利貼、圖形、簽名、填表單</li><li>彩筆盒：毛筆、粉筆、霓虹筆、印章</li><li>量長度、角度、周長和面積</li></ul></div>
+    <div class="card"><h3>列印</h3><ul><li>即時預覽，印不到的地方會變暗</li><li>符合紙張、實際大小、每張多頁</li><li>小冊子、海報分割、灰階省墨</li><li>套印名單，每人一份印上姓名</li></ul></div>
+    <div class="card"><h3>上課投影</h3><ul><li>遮住答案，逐題揭曉</li><li>雷射筆、聚光燈、放大鏡、白板、黑板</li><li>倒數計時、隨機抽號</li><li>注音、朗讀、QR Code</li></ul></div>
+    <div class="card"><h3>掃描與轉檔</h3><ul><li>OCR 辨識繁體中文和英文</li><li>拍照變掃描檔，自動裁邊拉正</li><li>轉 Word、Excel、PowerPoint、圖片</li><li>壓縮檔案大小</li></ul></div>
+    <div class="card"><h3>保護與檢查</h3><ul><li>永久塗黑姓名、電話等個資</li><li>加密碼</li><li>比對新舊兩份 PDF 的差別</li><li>檔案不上傳，留在自己的裝置</li></ul></div>
+  </div>
+</section>
+
+<section class="find">
+  <h2>想做的事，在哪裡找</h2>
+  <div class="box">
+    <input id="q" type="search" placeholder="輸入關鍵字，例如 B4、簽名、注音" aria-label="搜尋功能">
+    <table><tbody id="list"><tr><th>兩張 A4 拼成一張 B4</th><td>頁面 → 兩頁拼一頁</td></tr><tr><th>同一頁印成兩份</th><td>頁面 → 兩頁拼一頁，內容選「同一頁放兩份」</td></tr><tr><th>兩個 PDF 合併成一份</th><td>頁面 → 插入頁面</td></tr><tr><th>一頁切成左右或上下兩頁</th><td>頁面 → 切成兩頁</td></tr><tr><th>轉正、旋轉頁面</th><td>頁面 → 旋轉</td></tr><tr><th>複製、刪除、移動頁面</th><td>頁面，或直接用左側縮圖</td></tr><tr><th>裁掉白邊，裁成 A4、B4、16K</th><td>頁面 → 去白邊、裁剪</td></tr><tr><th>用手機拍照變成掃描檔</th><td>頁面 → 拍照掃描</td></tr><tr><th>修改原本的文字</th><td>註記 → 編輯內容</td></tr><tr><th>加文字、螢光筆、便利貼</th><td>註記</td></tr><tr><th>簽名、填表單</th><td>註記 → 簽名、填表單</td></tr><tr><th>畫重點、圖形、箭頭</th><td>繪圖 → 筆盒</td></tr><tr><th>列印、小冊子、每張多頁</th><td>上方印表機圖示</td></tr><tr><th>放大拼成海報</th><td>匯出與列印 → 分割列印</td></tr><tr><th>每人一份，印上姓名座號</th><td>匯出與列印 → 套印名單</td></tr><tr><th>塗黑學生個資</th><td>匯出與列印 → 永久塗黑</td></tr><tr><th>加密碼</th><td>匯出與列印 → 加密另存</td></tr><tr><th>比對新舊兩份的差別</th><td>匯出與列印 → 比對文件</td></tr><tr><th>掃描檔取出文字</th><td>右上角 OCR</td></tr><tr><th>轉成 Word、壓縮檔案</th><td>最上方 壓縮與轉檔</td></tr><tr><th>遮住答案、逐題揭曉</th><td>教學 → 答案遮罩、揭曉一題</td></tr><tr><th>框題目出考卷</th><td>教學 → 框選題目、題庫與組卷</td></tr><tr><th>加注音、朗讀、做 QR Code</th><td>教學 → 注音、朗讀、QR Code</td></tr><tr><th>倒數計時、抽號</th><td>教學 → 倒數、抽號</td></tr></tbody></table>
+    <p id="none" hidden style="margin:10px 4px 0;color:var(--sub)">找不到。換個說法試試，或在工具上方的「尋找工具」輸入按鈕名稱。</p>
+  </div>
+</section>
+
+<section>
+  <h2>怎麼使用</h2>
+
+  <div class="box how">
+    <div><h3>兩張 A4 拼成一張 B4</h3>
+      <ol class="steps"><li>開啟 PDF，按「頁面 → 兩頁拼一頁」。</li><li>左邊勾選頁面，或輸入頁碼，例如 1-4。</li><li>紙張選 <b>B4</b>。</li><li>直式頁面選「左右並排」，橫式選「上下排列」。</li><li>看過預覽，再下載 PDF。</li></ol>
+      <p>同一頁要印兩份，「內容」改選「同一頁放兩份」。</p></div>
+    <img class="shot" src="join.webp" width="1300" height="1113" loading="lazy" alt="兩頁拼一頁視窗，四頁練習卷拼成兩張 B4">
+  </div>
+
+  <div class="box how flip">
+    <div><h3>列印前先看預覽</h3>
+      <ol class="steps"><li>按上方的印表機圖示。</li><li>選頁面、紙張和大小。</li><li>看右邊預覽，<b>變暗的部分印不出來</b>。</li><li>按「列印」，再選印表機和份數。</li></ol>
+      <p>B4 檔案要用 A4 印，選「符合紙張」。跳出的列印視窗請選同樣的紙張，縮放選「實際大小」或 100%。手機會改成下載 PDF。</p></div>
+    <img class="shot" src="print.webp" width="1500" height="1091" loading="lazy" alt="列印中心，B4 用實際大小印在 A4 時，左右超出的部分變暗">
+  </div>
+
+  <div class="box how">
+    <div><h3>用彩筆盒畫重點</h3>
+      <ol class="steps"><li>按「繪圖 → 筆盒」。</li><li>選筆、圖形和顏色，直接在頁面上畫。</li><li>要捲動頁面時按「暫停」，再按「開始畫」繼續。</li><li>畫完按「完成」，內容會保留。</li></ol>
+      <p>操作方式和螢幕畫筆小幫手相同，工具列可以拖曳，也能靠左、右、上、下。</p></div>
+    <img class="shot" src="pens.webp" width="1300" height="958" loading="lazy" alt="彩筆盒和工具列，練習卷上有螢光筆、圓圈和箭頭">
+  </div>
+
+  <div class="box how flip">
+    <div><h3>上課遮答案，逐題揭曉</h3>
+      <ol class="steps"><li>按「教學 → 答案遮罩」，框住每一個答案。</li><li>按「全螢幕投影」。</li><li>講到哪一題，就按「揭曉一題」。</li><li>下一班要用時按「重遮」。</li></ol>
+      <p>遮罩只適合上課用，不能保護個資。</p></div>
+    <img class="shot" src="mask.webp" width="1120" height="820" loading="lazy" alt="練習卷上的三個遮罩，第一個已經揭曉">
+  </div>
+
+  <div class="box how">
+    <div><h3>手機也能用</h3>
+      <ol class="steps"><li>用手機瀏覽器打開網頁版。</li><li>左右滑動工具列找按鈕。</li><li>長按頁面可打開選單。</li></ol>
+      <p>可以用手機拍講義，按「頁面 → 拍照掃描」自動裁邊、拉正。</p></div>
+    <img class="shot phone" src="phone.webp" width="560" height="1120" loading="lazy" alt="手機版畫面">
+  </div>
+</section>
+
+<section>
+  <h2>交出去之前</h2>
+  <div class="grid">
+    <div class="card"><h3>存檔</h3><p><b>另存 PDF</b> 給別人，註記會固定在頁面上。<b>存可編輯版</b> 留給自己，下次能繼續改；裡面有完整原稿，不要交出去。關閉網頁前記得存檔。</p></div>
+    <div class="card warn"><h3>有學生個資時</h3><p>用「匯出與列印 → 永久塗黑」，不要只畫黑框。輸出後<b>逐頁看過</b>，再打開新檔搜尋姓名，確認找不到。原檔仍有個資，請另外收好。</p></div>
+    <div class="card"><h3>轉檔要核對</h3><p>轉 Word 後，請核對沒有框線的表格和複雜算式。OCR 容易認錯手寫字、公式和表格。注音的破音字也要檢查。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>常見問題</h2>
+  <div class="box">
+    <table>
+      <tr><th>Windows 跳出「已保護您的電腦」</th><td>安裝檔沒有購買數位簽章。確認是從本頁下載的，再按「其他資訊 → 仍要執行」。</td></tr>
+      <tr><th>學校電腦不能安裝</th><td>直接用網頁版，功能相同。</td></tr>
+      <tr><th>按列印沒有反應</th><td>改按「存成 PDF」，打開後再列印。</td></tr>
+      <tr><th>功能按鈕不見了</th><td>按右上角的箭頭展開。</td></tr>
+      <tr><th>更新後還是舊畫面</th><td>等十分鐘再重新整理。工具名稱旁會顯示版本。</td></tr>
+      <tr><th>共用電腦安全嗎</th><td>檔案不會上傳。不要勾選「記住最近開啟的檔案」，用完關閉網頁，並刪除下載的檔案。</td></tr>
+      <tr><th>朗讀會上傳文字嗎</th><td>選到需要連線的語音時會。文件有個資時，不要用朗讀。</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>快速鍵</h2>
+  <div class="box">
+    <table>
+      <tr><th>開啟／另存／列印</th><td><kbd>Ctrl</kbd>+<kbd>O</kbd>／<kbd>Ctrl</kbd>+<kbd>S</kbd>／<kbd>Ctrl</kbd>+<kbd>P</kbd></td></tr>
+      <tr><th>上一步／下一步</th><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd></td></tr>
+      <tr><th>搜尋文字</th><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td></tr>
+      <tr><th>放大、縮小</th><td><kbd>Ctrl</kbd>+滑鼠滾輪</td></tr>
+      <tr><th>翻頁</th><td><kbd>PgUp</kbd>／<kbd>PgDn</kbd> 或方向鍵</td></tr>
+      <tr><th>刪除選取的物件</th><td><kbd>Delete</kbd></td></tr>
+      <tr><th>畫水平線、正方形、正圓</th><td>畫的時候按住 <kbd>Shift</kbd></td></tr>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <a href="../">開啟 PDF 編輯小幫手</a>｜<a href="https://power19881210.github.io/">回到校園小幫手工具箱</a><br>
+  <b>免費使用，請勿拿來營利。</b>
+</div></footer>
+
+<script>
+const q=document.getElementById("q"),rows=[...document.querySelectorAll("#list tr")];
+q.oninput=()=>{
+  const w=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let n=0;
+  for(const r of rows){const t=r.textContent.toLowerCase();r.hidden=!w.every(x=>t.includes(x));if(!r.hidden)n++}
+  document.getElementById("none").hidden=n>0;
+};
+</script>
+</body>
+</html>
