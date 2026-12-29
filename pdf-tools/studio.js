@@ -1338,7 +1338,24 @@
     clockId,
     areaMode = "",
     stampImage = null;
-  const narrow = () => innerWidth < 800,
+  let editD = false; // 縮圖的「編輯頁面」模式
+  const LETTERS = [
+      ["H", "read", "手形"],
+      ["V", "select", "選取"],
+      ["E", "edit", "編輯內容"],
+      ["T", "text", "文字"],
+      ["P", "pen", "畫筆"],
+      ["L", "light", "螢光筆"],
+      ["X", "erase", "整筆擦"],
+      ["C", "crop", "裁剪"],
+      ["K", "tick", "打勾"],
+      ["M", "mask", "答案遮罩"],
+      ["N", "notes3", "註記清單"],
+      ["B", "pages", "編輯頁面"],
+    ],
+    KEYSD = Object.fromEntries(LETTERS.map(([k, id]) => [id, k]));
+  const finger = () => matchMedia("(pointer:coarse)").matches,
+    narrow = () => innerWidth < 800,
     base = () => source.name.replace(/\.pdf$/i, ""),
     mk = (w, h) => {
       let c = document.createElement("canvas");
@@ -1550,7 +1567,7 @@
       dragThumb(b, i);
       b.onclick = (e) => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return choosePage(i, e);
-        if (narrow() && i === pos) rail.hidden = true;
+        if (narrow() && i === pos && !editD) rail.hidden = true;
         else go(i);
       };
       rail.append(b);
@@ -4029,7 +4046,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.0.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -4444,7 +4461,9 @@
   on("help31", () =>
     popup(
       "編輯快捷鍵",
-      "<p>Ctrl + Z　上一步（復原）<br>Ctrl + Y 或 Ctrl + Shift + Z　下一步（重做）<br>Ctrl + 加號／減號　放大／縮小<br>Ctrl + 0　100%<br>Ctrl + 滑鼠滾輪　縮放文件</p><p>選取註記後，Ctrl + C／X／V 複製、剪下或貼上，Ctrl + D 建立副本，Delete 刪除，方向鍵微調位置（加 Shift 一次移動 10 點）。拖曳時按 Alt 可暫停自動貼齊。註記剪貼簿只在本工具內使用。</p><p>Ctrl + O 開啟、Ctrl + S 另存、Ctrl + P 列印、Ctrl + F 搜尋。Page Up／Page Down 翻頁。Mac 可用 ⌘ 代替 Ctrl。</p>",
+      "<p>Ctrl + Z　上一步（復原）<br>Ctrl + Y 或 Ctrl + Shift + Z　下一步（重做）<br>Ctrl + 加號／減號　放大／縮小<br>Ctrl + 0　100%<br>Ctrl + 滑鼠滾輪　縮放文件</p><p>選取註記後，Ctrl + C／X／V 複製、剪下或貼上，Ctrl + D 建立副本，Delete 刪除，方向鍵微調位置（加 Shift 一次移動 10 點）。拖曳時按 Alt 可暫停自動貼齊。註記剪貼簿只在本工具內使用。</p><p>Ctrl + O 開啟、Ctrl + S 儲存、Ctrl + Shift + S 存可編輯版、Ctrl + P 列印、Ctrl + F 搜尋、Ctrl + H 尋找並取代、Ctrl + K 尋找工具。Page Up／Page Down 翻頁。Mac 可用 ⌘ 代替 Ctrl。</p><p><b>單鍵切換工具</b>（沒有在打字時）<br>" +
+        LETTERS.map(([k, , n]) => "<kbd>" + k + "</kbd> " + n).join("　") +
+        "<br>按 Esc 回到手形。</p>",
     ),
   );
   stage.addEventListener(
@@ -4549,7 +4568,10 @@
       context(
         e,
         [
-          ["在前面插入", insertItems(i)],
+          editD
+            ? ["完成編輯", () => editPages(false), KEYSD.pages]
+            : ["編輯頁面（多選、旋轉、刪除）", () => editPages(true, i), KEYSD.pages],
+          ["在前面插入", insertItems(i), "", false, true],
           ["在後面插入", insertItems(i + 1)],
           ["複製", () => copyPages3(list)],
           ["旋轉", turnItems((d) => turnPages(list, d)), "", false, true],
@@ -4574,7 +4596,10 @@
               ["去白邊…", at("trim")],
               ["調整成 A4…", at("size31")],
               ["切成兩頁…", at("half")],
+              ["切成四頁…", at("quarter3")],
               ["兩頁拼一頁…", at("join2")],
+              ["一張放四份…", at("join4")],
+              ["去除底色…", at("whiten3")],
             ],
           ],
           [
@@ -4601,7 +4626,7 @@
           viaBtn("下一步", "redoEdit", "Ctrl+Y", false, ""),
           [
             many > 1 ? "刪除 " + many + " 頁" : "刪除此頁",
-            () => dropPages(list),
+            () => (finger() ? askDrop(list) : dropPages(list)),
             "Delete",
             many >= pages.length,
             true,
@@ -7482,6 +7507,15 @@
     pages = next;
     go(limit(at, 0, next.length - 1));
   }
+  // 觸控容易誤按，刪除前先問
+  function askDrop(list) {
+    popup(
+      "刪除頁面",
+      "<p>要刪除" + (list.length > 1 ? "選取的 " + list.length + " 頁" : "第 " + (list[0] + 1) + " 頁") + "嗎？刪除後可按「上一步」復原。</p>",
+      () => dropPages(list),
+      "刪除",
+    );
+  }
   function dropPages(list) {
     if (list.length >= pages.length) return say("至少需保留一頁。");
     const kill = new Set(list),
@@ -7549,7 +7583,7 @@
       ["向右轉", "M20 4v6h-6M19.500 10a8 8 0 1 0 .5 4", () => turnPages(target(i), 90)],
       ["複製", PINS.copy, () => copyPages3(target(i))],
       ["在後面插入", "M12 5v14M5 12h14", (e) => insertMenu(e, i + 1)],
-      ["刪除", PINS.del, () => dropPages(target(i))],
+      ["刪除", PINS.del, () => (finger() ? askDrop(target(i)) : dropPages(target(i)))],
     ]) {
       const a = document.createElement("button");
       a.innerHTML = icon(path);
@@ -7576,7 +7610,7 @@
       clear = () => {
         for (const t of rail.children) t.classList.remove("to-top", "to-end");
       };
-    b.draggable = true;
+    b.draggable = !finger(); // 觸控長按會變成拖曳換頁，改從選單移動
     b.ondragstart = (e) => {
       dragged = target(i);
       e.dataTransfer.setData("text/plain", String(i));
@@ -12863,7 +12897,7 @@
     phraseItems.splice(
       0,
       99,
-      ...phrases.map((t) => ["", cut(dayD(t).replaceAll("\\n", " ")), paths.text, () => usePhrase(t)]),
+      ...phrases.map((t) => ["", cut(dayD(t).replaceAll("\\n", " ")), paths.text, () => usePhrase(t), t]),
       ["", "管理常用文字…", "M4 20l1-4L16 5l3 3L8 19Z", phraseDialog],
     );
   }
@@ -13584,6 +13618,65 @@
     E("joinWhat").value = "quad";
     E("joinWhat").onchange();
     E("joinSet").dispatchEvent(new Event("input"));
+  });
+
+  // ----- 縮圖：按「編輯頁面」才出現工具，做完按「確定」 -----
+  const railHead = document.createElement("div");
+  railHead.id = "railHead";
+  railHead.innerHTML = "<b>頁面縮圖</b><button id=editPagesBtn>編輯頁面</button>";
+  rail.after(railHead);
+  function editPages(on3, at = -1) {
+    editD = on3;
+    rail.classList.toggle("editing", on3);
+    railHead.classList.toggle("editing", on3);
+    railHead.firstChild.textContent = on3 ? "編輯中" : "頁面縮圖";
+    const b = E("editPagesBtn");
+    b.textContent = on3 ? "確定" : "編輯頁面";
+    b.title = (on3 ? "完成編輯，收起工具" : "多選、旋轉、複製、插入、刪除頁面") + "（B）";
+    if (!on3) {
+      if (picked.size) cancelPicked();
+      return say("已完成頁面編輯。" + (dirty ? "記得儲存。" : ""));
+    }
+    if (rail.hidden) E("railBtn").click();
+    if (at >= 0 && at !== pos) go(at);
+    say("可勾選多頁，做完按「確定」。");
+    rail.children[pos]?.scrollIntoView({ block: "nearest" });
+  }
+  E("editPagesBtn").onclick = () => editPages(!editD);
+  const placeHead = () => {
+    railHead.hidden = rail.hidden || !rail.offsetWidth;
+    if (railHead.hidden) return;
+    railHead.style.left = rail.offsetLeft + "px";
+    railHead.style.top = rail.offsetTop + "px";
+    railHead.style.width = rail.clientWidth + "px";
+  };
+  new ResizeObserver(placeHead).observe(rail);
+  new MutationObserver(placeHead).observe(rail, { attributes: true, attributeFilter: ["hidden"], childList: true });
+  placeHead();
+
+  // ----- 單鍵切換工具 -----
+  // 等工具名稱都設好再加上按鍵提示
+  queueMicrotask(() => {
+    for (const b of desk.querySelectorAll("#tools3 button,#left3 button")) {
+      const q = LETTERS.find(([, id, n]) => (b.dataset.tool ? b.dataset.tool === id : b.id ? b.id === id : b.title === n));
+      if (q) b.title += "（" + q[0] + "）";
+    }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (
+      !doc || locked || typing || trimC || plot || e.repeat || e.isComposing || e.defaultPrevented ||
+      e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !ctx.hidden || !fly.hidden || !E("reader").hidden ||
+      desk.hidden || desk.classList.contains("projection") || document.querySelector("dialog[open]") ||
+      /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable
+    )
+      return;
+    const q = LETTERS.find(([k]) => "Key" + k === e.code);
+    if (!q) return;
+    e.preventDefault();
+    if (q[1] === "pages") editPages(!editD);
+    else if (q[1] === "tick") tool("tick");
+    else if (q[1] === "notes3") E("notes3").click();
+    else E("tools3").querySelector('[data-tool="' + q[1] + '"]').click();
   });
 
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
@@ -14428,7 +14521,7 @@
         document.querySelector('#tools3 [data-tool="' + t + '"]')
           ? document.querySelector('#tools3 [data-tool="' + t + '"]').click()
           : tool(t),
-      "",
+      KEYSD[t] || "",
       false,
       sep,
       paths[t],
@@ -14473,7 +14566,7 @@
         ["刪除", removeSelected, "Delete", sel < 0],
         viaBtn("搜尋文字…", "find3", "Ctrl+F", true),
         viaBtn("尋找並取代…", "swap3", "Ctrl+H"),
-        viaBtn("註記清單…", "notes3"),
+        viaBtn("註記清單…", "notes3", KEYSD.notes3),
         viaBtn("本頁物件清單", "layers"),
       ],
       view: () => [
@@ -14603,6 +14696,7 @@
       convert: () => [
         viaBtn("匯出 Word…", "word3"),
         viaBtn("OCR 文字辨識…", "ocr3"),
+        viaBtn("去除底色…", "whiten3"),
         viaBtn("PNG 圖片…", "pngs", "", true),
         viaBtn("JPG 圖片…", "jpg"),
         viaBtn("PowerPoint", "ppt"),
@@ -14832,6 +14926,8 @@
               ["文字", place("text"), "", false, false, paths.text],
               ["文字方塊", place("box"), "", false, false, paths.box],
               ["便利貼", place("note"), "", false, false, paths.note],
+              ["勾選記號", TICKS.map(([k, n, d]) => [n, () => { tickKind = k; putTick(...xy, { color: settings.tick[0], size: settings.tick[2] }); }, "", false, false, d]), "", false, false, paths.tickBtn],
+              ["常用文字", phraseItems.map((x) => [x[1], x[3] === phraseDialog ? phraseDialog : () => { phraseNow = x[4]; putPhrase(...xy, { color: settings.phrase[0], size: settings.phrase[2] }); }]), "", false, false, paths.phraseBtn],
               [
                 "圖片…",
                 () => askFiles("image/*", (fs) => dropImages(fs, xy), true),
@@ -14848,6 +14944,9 @@
         : null,
       ["貼上", () => paste31(xy), "Ctrl+V", !clipboard31],
       ...undo,
+      viaTool("裁剪", "crop", true),
+      viaBtn("尋找並取代…", "swap3", "Ctrl+H", false, ""),
+      viaBtn("註記清單…", "notes3", KEYSD.notes3, false, ""),
       group("工具", "tools", "", true),
       group("頁面", "page"),
       group("檢視", "view"),
@@ -15158,8 +15257,8 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 3.0 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "PDF 編輯小幫手 3.0.1 操作說明",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖按「編輯頁面」後，可勾選多頁、旋轉、複製、插入與刪除，做完按「確定」。電腦上可拖曳縮圖排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)

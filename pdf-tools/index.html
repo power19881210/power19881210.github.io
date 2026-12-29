@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>3.0</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>3.0.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -798,11 +798,7 @@ main button,main a{border-radius:8px}
 #desk .menu3 kbd:not(.more3){display:none}
 #desk .menu3 b.head3{font-size:14px}
 #desk .menu3 button.head3{position:sticky;top:-8px;z-index:1;background:#fff;color:#0a5c50;font-size:16px;border-radius:0;border-bottom:1px solid var(--line);margin-bottom:4px}
-#desk #rail .acts{position:static;margin-top:4px;flex-wrap:wrap}
-#desk #rail .th:not([aria-pressed=true]) .acts{display:none!important}
-#desk #rail .th[aria-pressed=true] .acts{display:flex!important}
-#desk #rail .acts button{flex:1 0 40px;height:40px}
-#desk #rail .acts svg{width:19px;height:19px}
+
 #desk #typeBar{left:6px;right:6px;top:6px;transform:none;overflow-x:auto;justify-content:space-between;gap:3px;padding:5px}
 #desk #typeBar :is(button,select,input){height:40px;flex:none}
 #desk #typeBar button{min-width:36px;padding:3px 7px}
@@ -1088,6 +1084,18 @@ main button,main a{border-radius:8px}
 #desk .row4 small{margin:0;color:var(--muted);font-weight:400;text-align:right}
 #desk .row4:is(.at4,:hover){background:#e4f3f0}
 @media(max-width:800px){#desk #introEdit .drop{grid-template-columns:auto 1fr;padding:14px;column-gap:12px;row-gap:4px}#desk #introEdit .drop>svg{width:48px;height:48px}#desk #introEdit .drop p{font-size:14px}#desk #introEdit .drop .primary{grid-column:1/-1;grid-row:3;margin-top:8px}#desk #introEdit .quick{grid-template-columns:1fr 1fr;gap:8px}#desk #introEdit .quick .go4{padding:10px!important}#desk .go4 b{font-size:15px;padding-right:20px}#desk .row4 small{display:none}}
+/* 縮圖：平常只有頁面，按「編輯頁面」才出現工具 */
+#desk #rail{padding-top:52px;scroll-padding-top:52px}#desk #rail:before{display:none}
+#desk #railHead{position:absolute;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:4px;height:46px;padding:0 8px 0 12px;box-sizing:border-box;background:#fff;border-bottom:1px solid var(--line);font-size:13px;color:#45536a}
+#desk #railHead b{font-weight:600;white-space:nowrap}
+#desk #railHead button{min-height:32px;margin:0;padding:3px 8px;font-size:13px;white-space:nowrap}
+#desk #railHead.editing{background:#e7f3f0}#desk #railHead.editing button{padding:3px 16px;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+#desk #rail .th .acts,#desk #rail:has(.th:hover) .th .acts{display:none!important}
+#desk #rail.editing .th[aria-pressed=true] .acts{display:grid!important;grid-template-columns:repeat(4,1fr) 8px 1fr;position:static;margin:4px 0 6px;padding:3px}
+#desk #rail .acts button{width:auto;height:30px}#desk #rail .acts button:last-child{grid-column:-2;color:#ffb4a8}
+@media(pointer:coarse){#desk #rail .th{touch-action:pan-y}#desk #railHead button{min-height:38px}
+#desk #rail:not(.editing) .th input{display:none}#desk #rail.editing .th input{width:28px;height:28px}
+#desk #rail.editing .th[aria-pressed=true] .acts{grid-template-columns:repeat(3,1fr);gap:4px}#desk #rail .acts button{height:42px}#desk #rail .acts button:last-child{grid-column:3}#desk #rail .acts svg{width:20px;height:20px}}
 </style>
 <section id="reader" hidden aria-label="閱讀模式"><div id="rdTop"><button id="rdClose">✕ 結束閱讀</button><select id="rdDoc" aria-label="切換文件"></select><span class="seg"><button id="rdOne">單頁</button><button id="rdTwo">雙頁</button><button id="rdAll">連續</button></span><button id="rdCover">封面單獨</button><button id="rdLook">底色：白</button><button id="rdAuto" aria-pressed="false">▶ 自動捲動</button><input id="rdSpeed" type="range" min="1" max="20" value="5" aria-label="捲動速度" title="捲動速度" hidden><button id="rdFull">全螢幕</button></div><div id="rdView" tabindex="0"></div><div id="rdBottom"><button id="rdPrev" aria-label="上一頁">‹</button><b id="rdNo" role="status"></b><button id="rdNext" aria-label="下一頁">›</button><button id="rdOut" aria-label="縮小">−</button><button id="rdZoom" title="回到符合畫面">100%</button><button id="rdIn" aria-label="放大">+</button></div></section>
 <dialog id="ranges" style="width:min(410px,94vw);border:none;border-radius:14px;padding:22px"><b id="rangeTitle"></b><p id="rangeHelp"></p><input id="rangeVal" style="width:100%" aria-label="擷取頁碼或拆分頁數"><p id="warn" role="alert"></p><div class="strip"><button id="openPart" class="primary">擷取並開啟</button><label id="dpiLabel" hidden>圖片解析度 <select id="dpi"><option value="2">144 dpi</option><option value="3">216 dpi</option><option value="4.16667">300 dpi</option></select></label><button id="getPart">下載</button><button id="cancelPart">取消</button></div></dialog>
