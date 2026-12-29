@@ -234,13 +234,56 @@
     copying = new Set(),
     solid = (f) => copies.get(f) || f;
   function copyLater(f) {
-    if (!f.disk3?.handle || copies.has(f)) return;
-    const job9 = f
-      .arrayBuffer()
-      .then((b) => copies.set(f, new File([b], f.name, { type: f.type, lastModified: f.lastModified })))
+    if (copies.has(f) || !(f.disk3?.handle || late.has(f))) return;
+    const job9 = (late.has(f)
+      ? whole(f)
+      : f.arrayBuffer().then((b) => copied(f, new File([b], f.name, { type: f.type, lastModified: f.lastModified })))
+    )
       .catch((e) => console.warn(e))
       .finally(() => copying.delete(job9));
     copying.add(job9);
+  }
+  function copied(f, x) {
+    copies.set(f, x);
+    swapEng(f, x);
+    return x;
+  }
+  // 安裝版：檔案還在磁碟上，要哪一段先讀哪一段，整份在背景慢慢拿。
+  // 看起來像一般 File；真的需要整份時用 whole()
+  const late = new WeakMap();
+  function lateFile(name, size, url, full) {
+    const f = new File([], name, { type: "application/pdf" }),
+      part = async (a, b) => {
+        const r = await fetch(url + "?a=" + a + "&b=" + b);
+        if (!r.ok) throw Error("part");
+        const x = await r.arrayBuffer();
+        if (x.byteLength !== b - a) throw Error("short");
+        return x;
+      };
+    Object.defineProperties(f, {
+      size: { value: size },
+      slice: {
+        value: (a = 0, b = size) => ({
+          arrayBuffer: () => (copies.has(f) ? copies.get(f).slice(a, b).arrayBuffer() : part(a, Math.min(b, size))),
+        }),
+      },
+      arrayBuffer: { value: async () => (await whole(f)).arrayBuffer() },
+      partUrl: { value: url },
+    });
+    late.set(f, { full });
+    return f;
+  }
+  async function whole(f) {
+    if (copies.has(f) || !late.has(f)) return solid(f);
+    const l = late.get(f);
+    l.got ??= l.full().then(
+      (x) => copied(f, x),
+      (e) => {
+        l.got = null;
+        throw e;
+      },
+    );
+    return l.got;
   }
   async function pdfDoc(f) {
     const lib = await import("./pdf.min.mjs");
@@ -260,7 +303,7 @@
               say("讀不到原檔，可能被移動、修改或拔除隨身碟。請重新開啟檔案。");
             },
           );
-      from = { range: pipe, rangeChunkSize: 1 << 19, disableAutoFetch: true, disableStream: true };
+      from = { range: pipe, rangeChunkSize: 1 << 16, disableAutoFetch: true, disableStream: true };
     } else from.data = await until(solid(f).arrayBuffer());
     const task = lib.getDocument({
       ...from,
@@ -270,7 +313,7 @@
       cMapPacked: true,
     });
     try {
-      return await until(task.promise);
+      return joinEng(await until(task.promise), f);
     } catch (e) {
       task.destroy();
       if (e?.name === "PasswordException")
@@ -375,7 +418,7 @@
     let n = 0;
     for (const [i, f] of files.entries()) {
       await step(n++, total, "加入原始文件 " + f.name);
-      zip.file("source/" + i + ".pdf", solid(f));
+      zip.file("source/" + i + ".pdf", await until(whole(f)));
     }
     for (const [dir, list] of [
       ["image/", images],
@@ -771,7 +814,7 @@
       put(c);
       c.width = c.height = 0; // 大畫布立即釋放
       delete E("paper").dataset.rough;
-      if (!quiet) stage.scrollTo(0, 0);
+      if (!quiet && E("paper").style.visibility === "hidden") stage.scrollTo(0, 0);
       E("paper").style.visibility = "visible";
       ink.style.pointerEvents = ["pick", "form"].includes(mode) ? "none" : "auto";
       say(
@@ -815,7 +858,8 @@
     pageTask?.cancel();
     pageTask = null;
     clearTimeout(nextT);
-    thumbTask?.cancel();
+    // 背景引擎畫縮圖不會搶到眼前這一頁，不用停
+    if (!thumbTask?.eng || crew.length < 2) thumbTask?.cancel();
     if (nextPage && nextPage.p !== p) dropNext();
   }
   function dropNext() {
@@ -824,18 +868,15 @@
     n?.task.cancel();
     n?.done.then((c) => c && (c.width = c.height = 0));
   }
-  function renderPage(p, pg, view, density, dx, dy, w, h) {
+  function renderPage(p, pg, view, density, dx, dy, w, h, level = 0) {
     const c = document.createElement("canvas");
     c.width = Math.ceil(w * density);
     c.height = Math.ceil(h * density);
-    const task = pg.render({
-      canvasContext: c.getContext("2d"),
-      viewport: view,
-      transform: [density, 0, 0, density, -dx * density, -dy * density],
-    });
-    return { c, task };
+    return { c, task: renderTo(c, p, { pg, v: view, dx, dy }, density, level) };
   }
   async function drawPage(p, pg, view, density, seq, quiet, put) {
+    if (!quiet && (await showStock(p, seq, put))) quiet = "shown";
+    if (seq !== serial) return null;
     const ready = nextPage;
     if (ready) {
       if (ready.p === p && ready.key === keyOf(p, density) && trimC?.kind !== "page") {
@@ -869,7 +910,231 @@
     }
     return c;
   }
+  // ----- 背景引擎（PDFium）-----
+  // 幾個背景執行緒一起畫：0 眼前這頁、1 下一頁、2 縮圖、3 先備好其他頁。
+  // 不適合的頁面（字型沒內嵌、有表單欄位）自動改用 pdf.js
+  const crew = [], // { w, job }
+    queue9 = [],
+    engDocs = new Map(), // id → 檔案資料
+    engOf = new WeakMap(); // pdf.js 文件 → id
+  let engOff = !window.OffscreenCanvas || !window.Worker,
+    engN = 0;
+  const gone = () => Object.assign(Error("cancelled"), { name: "RenderingCancelledException" });
+  function hire() {
+    if (engOff || crew.length) return;
+    const cores = navigator.hardwareConcurrency || 2,
+      n = finger() ? 1 : cores >= 8 ? 3 : cores >= 4 ? 2 : 1;
+    try {
+      for (let i = 0; i < n; i++) {
+        const one = { w: new Worker("pdfium/worker.js", { type: "module" }), job: null };
+        one.w.onmessage = ({ data }) => heardEng(one, data);
+        one.w.onerror = (e) => {
+          e.preventDefault?.();
+          fire("onerror");
+        };
+        for (const [id, d] of engDocs) one.w.postMessage({ open: id, ...d.info });
+        crew.push(one);
+      }
+    } catch (e) {
+      fire(e);
+    }
+  }
+  // 引擎不能用時，全部改回 pdf.js
+  function fire(why) {
+    if (engOff) return;
+    console.warn("背景引擎停用", why);
+    engOff = true;
+    const left = [...queue9, ...crew.map((o) => o.job).filter(Boolean)];
+    queue9.length = 0;
+    for (const o of crew) o.w.terminate();
+    crew.length = 0;
+    for (const j of left) j.done({ no: "off" });
+  }
+  function joinEng(d, f) {
+    // 小檔本來就快，維持原本的引擎
+    if (engOff || f.size < 3e6) return d;
+    const id = ++engN,
+      x = solid(f),
+      info = x === f && f.partUrl ? { url: f.partUrl, size: f.size } : { file: x, size: f.size };
+    engDocs.set(id, { info, f, bad: new Set() });
+    engOf.set(d, id);
+    hire();
+    for (const o of crew) o.w.postMessage({ open: id, ...info });
+    const end = d.destroy.bind(d);
+    d.destroy = () => {
+      engDocs.delete(id);
+      for (const o of crew) o.w.postMessage({ close: id });
+      for (const k of [...stock.keys()]) if (k.startsWith(id + "|")) dropStock(k);
+      return end();
+    };
+    return d;
+  }
+  function swapEng(f, x) {
+    for (const [id, d] of engDocs)
+      if (d.f === f) {
+        d.info = { file: x, size: x.size };
+        for (const o of crew) o.w.postMessage({ swap: id, file: x });
+      }
+  }
+  function heardEng(one, m) {
+    if (m.dead) return fire("dead");
+    if (m.ready) return;
+    const j = one.job;
+    if (!j || j.job !== m.job) return;
+    one.job = null;
+    if (m.off && j.again && !j.off) {
+      j.again = false;
+      queue9.push(j);
+    } else j.done(m);
+    feedEng();
+  }
+  function feedEng() {
+    queue9.sort((a, b) => a.level - b.level || a.job - b.job);
+    for (const [i, o] of crew.entries()) {
+      if (o.job) continue;
+      // 第一個執行緒專門留給眼前與下一頁；先備頁只用最後一個
+      const at = queue9.findIndex((j) => crew.length < 2 || (i ? j.level < 3 || i === crew.length - 1 : j.level < 2));
+      if (at < 0) continue;
+      const [j] = queue9.splice(at, 1);
+      o.job = j;
+      o.w.postMessage({ ...j.want, job: j.job });
+    }
+    // 眼前這頁沒有空位時，請最不急的先讓開
+    if (queue9[0]?.level === 0) {
+      const slow = crew.filter((o) => o.job?.level > 0 && !o.job.again).sort((a, b) => b.job.level - a.job.level)[0];
+      if (slow && !crew.some((o) => o.job?.again)) {
+        slow.job.again = true;
+        slow.w.postMessage({ stop: slow.job.job });
+      }
+    }
+  }
+  // 交給背景畫，回傳 { promise, cancel }；promise 得到 { pic } 或 { blob }，不適合時是 null
+  function askEng(p, v, x, y, w, h, scale, level, pack) {
+    const id = engOf.get(p.doc || doc),
+      d = engDocs.get(id);
+    if (engOff || !d || d.bad.has("all") || d.bad.has(p.i) || !crew.length) return null;
+    const j = {
+      job: ++engN,
+      level,
+      want: { doc: id, page: p.i, x, y, w, h, W: Math.round(v.width * scale), H: Math.round(v.height * scale), turn: (p.r / 90) & 3, pack },
+    };
+    const promise = new Promise((ok, no) => {
+      j.done = (m) => {
+        if (m.off || j.off) {
+          m.pic?.close();
+          return no(gone());
+        }
+        if (m.no) {
+          if (m.no === "page") d.bad.add(p.i);
+          else if (m.no === "doc") d.bad.add("all");
+          return ok(null);
+        }
+        ok(m);
+      };
+    });
+    promise.catch(() => {});
+    queue9.push(j);
+    feedEng();
+    return {
+      promise,
+      cancel() {
+        j.off = true;
+        const at = queue9.indexOf(j);
+        if (at >= 0) {
+          queue9.splice(at, 1);
+          j.done({ off: true });
+        } else crew.find((o) => o.job === j)?.w.postMessage({ stop: j.job });
+      },
+    };
+  }
+  // 畫到畫布 c。先用背景引擎，不行再用 pdf.js
+  function renderTo(c, p, s, d, level) {
+    let now = askEng(p, s.v, Math.round(s.dx * d), Math.round(s.dy * d), c.width, c.height, d, level),
+      off = false;
+    const task = { eng: !!now, cancel: () => ((off = true), now?.cancel()) };
+    task.promise = (async () => {
+      const got = now && (await now.promise);
+      if (off) {
+        got?.pic.close();
+        throw gone();
+      }
+      if (got) {
+        c.getContext("2d").drawImage(got.pic, 0, 0);
+        got.pic.close();
+        return;
+      }
+      task.eng = false;
+      now = s.pg.render({
+        canvasContext: c.getContext("2d"),
+        viewport: s.v,
+        transform: [d, 0, 0, d, -s.dx * d, -s.dy * d],
+      });
+      await now.promise;
+    })();
+    task.promise.catch(() => {});
+    return task;
+  }
+  // 先備好的頁面：壓成 JPEG 留在記憶體，翻到時立刻能看，再換成最清楚的
+  const stock = new Map();
+  let stockSize = 0,
+    filling = false;
+  const STOCK = 4e8,
+    stockKey = (p) => [engOf.get(p.doc || doc), p.i, p.r, p.crop].join("|");
+  function dropStock(k) {
+    stockSize -= stock.get(k)?.size || 0;
+    stock.delete(k);
+  }
+  async function showStock(p, seq, put) {
+    const b = stock.get(stockKey(p));
+    if (!b || trimC?.kind === "page") return false;
+    try {
+      const pic = await createImageBitmap(b);
+      if (seq === serial) {
+        put(pic);
+        reveal();
+      }
+      pic.close();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async function fillStock() {
+    if (filling || finger() || engOff || !doc) return;
+    filling = true;
+    try {
+      for (;;) {
+        // 從目前這頁往外找還沒備好的
+        let p = null;
+        for (let n = 0; n < pages.length && !p; n++)
+          for (const q of [pages[pos + n], pages[pos - n]]) {
+            const d = q && engDocs.get(engOf.get(q.doc || doc));
+            if (d && !d.bad.has("all") && !d.bad.has(q.i) && !stock.has(stockKey(q))) {
+              p = q;
+              break;
+            }
+          }
+        if (!p || desk.hidden || locked || stockSize > STOCK) return;
+        const s = await rdSize(p),
+          k = Math.min(1, 1900 / Math.max(stage.clientWidth, stage.clientHeight) / devicePixelRatio) * devicePixelRatio,
+          d = k * Math.min(stage.clientWidth / s.w, stage.clientHeight / s.h),
+          key = stockKey(p),
+          t = askEng(p, s.v, Math.round(s.dx * d), Math.round(s.dy * d), Math.max(1, Math.round(s.w * d)), Math.max(1, Math.round(s.h * d)), d, 3, true);
+        if (!t) return;
+        const m = await t.promise;
+        if (m?.blob && engDocs.has(+key.split("|")[0])) {
+          stock.set(key, m.blob);
+          stockSize += m.blob.size;
+        }
+      }
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      filling = false;
+    }
+  }
   function reveal() {
+    if (E("paper").style.visibility === "hidden") stage.scrollTo(0, 0);
     E("paper").dataset.rough = 1;
     E("paper").style.visibility = "visible";
   }
@@ -908,7 +1173,7 @@
           else if (typeof zoom === "number") k = zoom;
           k = Math.max(0.04, k);
           const d = sharp(w, h, k * Math.max(1, devicePixelRatio)),
-            { c, task } = renderPage(q, g, view, d, Math.min(x, u), Math.min(y, v), w, h),
+            { c, task } = renderPage(q, g, view, d, Math.min(x, u), Math.min(y, v), w, h, 1),
             mine = { p: q, key: keyOf(q, d), task };
           mine.done = task.promise.then(
             () => c,
@@ -923,12 +1188,15 @@
       } catch (e) {
         console.warn(e);
       }
-      if (seq === serial) pumpThumbs();
+      if (seq === serial) {
+        pumpThumbs();
+        fillStock();
+      }
     }, 60);
   }
   // 縮圖：只畫看得到的，離畫面中央近的先畫
   async function pumpThumbs() {
-    if (thumbRun || busyPage || !observer || !wantThumb.size) return;
+    if (thumbRun || (busyPage && crew.length < 2) || !observer || !wantThumb.size) return;
     const r = rail.getBoundingClientRect(),
       mid = r.top + r.height / 2;
     let best = null,
@@ -6445,7 +6713,8 @@
   async function keepRecent(f) {
     if (!keepOn || f.size > BIG) return;
     try {
-      const all = await db("recent", (s) => s.getAll()),
+      const body9 = await whole(f),
+        all = await db("recent", (s) => s.getAll()),
         old = all.filter((x) => x.name === f.name && x.size === f.size),
         rest = all
           .filter((x) => !old.includes(x))
@@ -6460,7 +6729,7 @@
             name: f.name,
             size: f.size,
             time: Date.now(),
-            blob: new Blob([solid(f)], { type: "application/pdf" }),
+            blob: new Blob([body9], { type: "application/pdf" }),
           });
         },
         true,
@@ -7928,12 +8197,14 @@
     if (base3 && !base3.getContext("2d").getImageData(1, 1, 1, 1).data[3]) base3 = null;
     if (!base3) {
       base3 = mk(s.w * d, s.h * d);
-      if (busyPage) throw Object.assign(Error("wait"), { name: "RenderingCancelledException" });
-      const task = (thumbTask = s.pg.render({
-        canvasContext: base3.getContext("2d"),
-        viewport: s.v,
-        transform: [d, 0, 0, d, -s.dx * d, -s.dy * d],
-      }));
+      if (busyPage && crew.length < 2) throw Object.assign(Error("wait"), { name: "RenderingCancelledException" });
+      // 已經備好的頁面直接縮小，不用重畫
+      const have = stock.get(stockKey(p)),
+        small = have && (await createImageBitmap(have, { resizeWidth: base3.width, resizeHeight: base3.height, resizeQuality: "high" }).catch(() => null)),
+        task = (thumbTask = small
+          ? { eng: true, promise: Promise.resolve(base3.getContext("2d").drawImage(small, 0, 0)), cancel() {} }
+          : renderTo(base3, p, s, d, 2));
+      small?.close();
       try {
         await task.promise;
       } finally {
@@ -12602,13 +12873,13 @@
     let made, got, bad;
     await work(async () => {
       made = await editable();
+      // 覆寫之前，每份開著的文件都要先有自己的複本
+      for (const d of docs) copyLater(d.source);
+      copyLater(source);
+      await Promise.all(copying);
       await step(0, 0, "寫入檔案…");
       try {
         if (h) {
-          // 覆寫之前，每份開著的文件都要先有自己的複本
-          for (const d of docs) copyLater(d.source);
-          copyLater(source);
-          await Promise.all(copying);
           const w = await h.createWritable();
           try {
             await w.write(made.bytes);
@@ -16495,11 +16766,7 @@
   async function rdDraw(box, p, s, k, token) {
     const d = sharp(s.w, s.h, k * Math.max(1, devicePixelRatio)),
       c = mk(s.w * d, s.h * d);
-    await s.pg.render({
-      canvasContext: c.getContext("2d"),
-      viewport: s.v,
-      transform: [d, 0, 0, d, -s.dx * d, -s.dy * d],
-    }).promise;
+    await renderTo(c, p, s, d, 1).promise;
     if (token !== rd.token) return;
     if (p.marks.length) {
       const o = mk(c.width, c.height);

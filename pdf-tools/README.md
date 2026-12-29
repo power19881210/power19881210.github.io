@@ -33,6 +33,12 @@ Windows 安裝檔為 PDFHelperSetup.msi，內容與網頁版相同，改版時�
 - 相依套件有 pdf-lib 1.17.1、PDF.js 4.10.38、JSZip 3.10.1、docx-preview 0.3.6、html2canvas 1.4.1、PptxGenJS 3.12.0 及 SheetJS 0.18.5（僅輸出）。請保留 licenses 與原有授權聲明。
 
 
+## 3.2
+
+- **大檔更順**：3 MB 以上的檔案改由背景引擎 PDFium（`pdfium/`，`worker.js` 控制）畫頁面，不佔用操作畫面；其他頁先備成 JPEG 留在記憶體（上限 400 MB），翻到就能看，再換成最清楚的。
+- 沒內嵌字型、有表單欄位的頁面，或引擎不能用時，自動改回 pdf.js。3 MB 以下維持 pdf.js。
+- **安裝版邊看邊讀**：`PartStore.cs` 經由 `pdf-part.example` 提供檔案片段，畫面出來後才在背景複製整份。
+
 ## 3.1
 
 - **深色模式**：標題列的太陽／月亮開關，或「檢視 → 外觀」選淺色、深色、跟隨系統（`pdf-theme`）。深色樣式由現有樣式自動產生，頁面本身維持白底。
