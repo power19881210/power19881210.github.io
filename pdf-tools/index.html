@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>PDF 編輯小幫手</title><meta name="description" content="老師用的免費 PDF 工具：註記、合併、拆分、裁成 A4、切成兩頁、遮答案投影、組卷、列印、OCR 與轉檔。檔案只在自己的裝置處理，可離線使用。"><link rel="canonical" href="https://power19881210.github.io/pdf-tools/"><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#edf2f3"><link rel="icon" href="./icon192.png">
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>PDF 編輯小幫手</title><script>try{const k=localStorage.getItem("pdf-theme");if(k==="dark"||(k==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}catch{}</script><meta name="description" content="老師用的免費 PDF 工具：註記、合併、拆分、裁成 A4、切成兩頁、遮答案投影、組卷、列印、OCR 與轉檔。檔案只在自己的裝置處理，可離線使用。"><link rel="canonical" href="https://power19881210.github.io/pdf-tools/"><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#edf2f3"><link rel="icon" href="./icon192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172940;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}main{width:min(680px,93%);margin:5vh auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:14px;font-weight:bold}em{font-style:normal;color:#116957;background:#dbf3ec;padding:4px 12px;border-radius:20px}h1{font-size:clamp(28px,5vw,38px);margin:28px 0 0;letter-spacing:1px}p,small{color:#54667a;margin:4px 0 20px}#compress>section,main>section{background:white;padding:clamp(14px,4vw,30px);border:1px solid #dfe5ee;border-radius:20px;box-shadow:0 10px 38px #19376309}button,a{cursor:pointer;font:inherit;font-weight:bold;display:block;width:100%;padding:13px;border:0;background:#0c7c6c;color:white;text-align:center;border-radius:11px;text-decoration:none}button:disabled{cursor:default;opacity:.5}#pick{background:#f4faf9;border:2px dashed #93d1c6;color:#0a5c50;padding:24px 8px;overflow-wrap:anywhere}#pick:hover,#pick.over{background:#dcf1ed;border-color:#0c7c6c}svg,small{display:block;margin:0 auto 8px}small{font-weight:400;margin:4px 0 0}h2{font-size:16px;margin:22px 0 10px}label{flex:1;text-align:center;cursor:pointer;position:relative}input[type=radio]{position:absolute;opacity:0}label span{display:block;border:1px solid #ced8e5;border-radius:10px;padding:12px 0;font-weight:600}input:checked+span{background:#eaf6f4;color:#0a5c50;border-color:#0c7c6c;box-shadow:0 0 0 1px #0c7c6c}input:focus-visible+span{outline:3px solid orange}#info{font-size:14px;margin:12px 0 20px}#out{background:#107362;margin-top:12px}#msg{overflow-wrap:anywhere;font-weight:bold;margin-top:12px}#msg:empty,[hidden]{display:none}progress{width:100%;accent-color:#0c7c6c}footer{font-size:14px;color:#526379;padding:16px 6px}summary{cursor:pointer;font-weight:bold}details{margin-top:10px}
 </style>
@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>3.0.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>3.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -79,7 +79,7 @@
 <div id="editTools" hidden>
 <div class="bar" id="modes"><button id="menu31" aria-label="功能選單" title="全部功能" aria-haspopup="menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>選單</span></button><button id="railBtn" title="顯示或隱藏頁面縮圖"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v7H4ZM4 14h6v6H4ZM14 5h6M14 9h4M14 15h6M14 19h4"/></svg><span>縮圖</span></button><div class="tabs"><button data-panel="art">註記</button><button data-panel="draw">繪圖</button><button data-panel="organize">頁面</button><button data-panel="classroom">教學</button><button data-panel="publish">匯出與列印</button></div><button id="fold3" aria-controls="tools3"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><div class="views"><button id="readMode" title="單頁、雙頁翻閱或連續捲動"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1ZM12 6v14"/></svg>閱讀模式</button><button id="find3" title="搜尋文字 Ctrl+F"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 .1 0M14.5 14.5 20 20"/></svg>搜尋</button><button id="bookmarks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4Z"/></svg>書籤</button><button id="layers"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5ZM3 14l9 5 9-5"/></svg>物件</button><button id="ocrBar" title="辨識掃描檔的文字"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9"/></svg>OCR</button></div><input id="toolSearch" placeholder="尋找工具，按 Enter" aria-label="尋找工具"><div class="views"><button id="undoEdit" title="復原 Ctrl+Z">↶ 上一步</button><button id="redoEdit" title="重做 Ctrl+Y / Ctrl+Shift+Z">↷ 下一步</button><button id="help31">快捷鍵</button></div></div>
 <div id="tools3"><div id="opt3"><div id="dots"></div><input type=color id=shade value="#c82d34" aria-label="自訂顏色" title="自訂顏色"><select id=weight aria-label="粗細或字級"></select></div>
-<div class="bar" id="art"><button data-tool="read">閱讀</button><button data-tool="pick">選文字</button><button data-tool="edit">編輯內容</button><button data-tool="select">選取</button><button data-tool="text">文字</button><button data-tool="box">文字方塊</button><button data-tool="note">便利貼</button><button data-tool="pen">畫筆</button><button data-tool="light">螢光筆</button><button id="shapeBtn">圖形 ▾</button><button id="measureBtn">測量 ▾</button><button data-tool="erase">整筆擦</button><button data-tool="rub">局部擦</button><button id="insert">插入圖片</button><button id="sign">簽名</button><button data-tool="form">填表單</button><button id="tickBtn">打勾 ▾</button><button data-tool="link">超連結</button><button id="phraseBtn">常用文字 ▾</button><button id="notes3">註記清單</button><button id="swap3">尋找並取代</button></div>
+<div class="bar" id="art"><button data-tool="read">閱讀</button><button data-tool="pick">選文字</button><button data-tool="edit">編輯內容</button><button data-tool="select">選取</button><button data-tool="text">文字</button><button data-tool="box">文字方塊</button><button data-tool="note">便利貼</button><button data-tool="pen">畫筆</button><button data-tool="light">螢光筆</button><button data-tool="under">下底線</button><button data-tool="strike">刪除線</button><button id="shapeBtn">圖形 ▾</button><button id="measureBtn">測量 ▾</button><button data-tool="erase">整筆擦</button><button data-tool="rub">局部擦</button><button id="insert">插入圖片</button><button id="sign">簽名</button><button data-tool="form">填表單</button><button id="tickBtn">打勾 ▾</button><button data-tool="link">超連結</button><button id="phraseBtn">常用文字 ▾</button><button id="notes3">註記清單</button><button id="swap3">尋找並取代</button><button id="attach3">附件</button></div>
 <div class="bar" id="draw" hidden><button data-tool="read">閱讀</button><button data-tool="select">選取</button><button data-tool="pen" class="group3">畫筆</button><button data-tool="light">螢光筆</button><button data-tool="brush">毛筆</button><button data-tool="chalk">粉筆</button><button data-tool="neon">霓虹筆</button><button data-tool="fade">消失筆</button><button id="shapeBtn2">圖形 ▾</button><button data-tool="num">編號</button><button id="sealBtn">印章 ▾</button><button data-tool="erase" class="group3">整筆擦</button><button data-tool="rub">局部擦</button><button id="wipeInk">清除筆跡</button><button id="rulerBtn">尺規 ▾</button><button id="geometry" hidden>尺規</button><button id="gridBtn">底紋 ▾</button><button id="boardBtn">白板 ▾</button><button id="white2" hidden>白板</button><button id="black2" hidden>黑板</button><button id="grab" hidden>擷取螢幕</button><button id="project2" hidden>投影</button><button id="palette">筆盒</button></div>
 <div class="bar" id="organize" hidden><button id="insert3">插入頁面</button><button id="photo3">拍照掃描</button><button id="copy3">複製頁</button><button id="replace3">替換頁</button><button id="move3">移動到</button><button id="turn3">旋轉</button><button data-tool="crop">裁剪</button><button id="batch">批次裁剪</button><button id="trim">去白邊</button><button id="size31">A4 尺寸</button><button id="half">切成兩頁</button><button id="quarter3">切成四頁</button><button id="join2">兩頁拼一頁</button><button id="join4">一張放四份</button><button id="gutter3">裝訂邊</button><button id="toc3">目錄頁</button><button id="cut">刪除此頁</button><button id="split">拆分</button><button id="extract">擷取頁面</button><button id="odd">奇偶頁分離</button></div>
 <div class="bar" id="classroom" hidden><button id="project">全螢幕投影</button><button data-tool="snip">框選題目</button><button id="autoQ">題號切割</button><button id="bank">題庫與組卷</button><button id="speak">朗讀</button><button id="zhuyin">注音</button><button id="qr3">QR Code</button><button data-tool="mask">答案遮罩</button><button id="reveal">揭曉一題</button><button id="resetMask">重遮</button><button data-tool="laser">雷射筆</button><button data-tool="fade">消失筆</button><button data-tool="spot">聚光燈</button><button data-tool="magnify">放大鏡</button><button id="measureBtn2">測量 ▾</button><button id="curtain">遮幕</button><button id="freeze">暫停</button><button id="white">白板</button><button id="timer3">倒數</button><button id="random3">抽號</button><button id="penBox" hidden>筆盒</button><button id="pair3" hidden>雙頁</button><span id="clock"></span></div>
@@ -226,7 +226,7 @@
 </div></div><div class="labFoot"><small>裁剪會隱藏框外內容，不能用於永久塗銷。套用後請另存 PDF。</small><button id="back31" hidden>返回設定</button><button id="check31" hidden>逐頁檢查</button><button id="apply31" class="primary">套用裁剪</button></div>
 </dialog>
 <div id="ctx3" hidden></div>
-<div id="fly3" hidden role="menu"></div><div id="pickBar" hidden><button data-do="copy">複製</button><button data-do="hl" data-color="#ffd400" class="dot3" style="--dot:#ffd400" aria-label="黃色螢光"></button><button data-do="hl" data-color="#5fd38d" class="dot3" style="--dot:#5fd38d" aria-label="綠色螢光"></button><button data-do="hl" data-color="#ff8fb1" class="dot3" style="--dot:#ff8fb1" aria-label="粉紅色螢光"></button><button data-do="hl" data-color="#6cb8ff" class="dot3" style="--dot:#6cb8ff" aria-label="藍色螢光"></button><button data-do="ul" data-color="#1955cc"><u>底線</u></button><button data-do="st" data-color="#c82d34"><s>刪除線</s></button></div><div id="workspace" hidden><div role="navigation" id="left3" aria-label="側邊面板"></div><aside id="toc" hidden><div class="pHead"><b>書籤</b><button id="tocClose" aria-label="關閉書籤">✕</button></div><div class="pIcons"><button id="tocAdd" title="在目前頁新增書籤" aria-label="新增書籤">＋</button><button id="tocName" title="改名">改名</button><button id="tocOut" title="往外一層" aria-label="往外一層">⇤</button><button id="tocIn" title="往內一層" aria-label="往內一層">⇥</button><button id="tocUp" title="上移" aria-label="上移">↑</button><button id="tocDown" title="下移" aria-label="下移">↓</button><button id="tocDel" title="刪除">刪除</button></div><div id="tocList"></div></aside><div id="typeBar" hidden><select id="typeFont" aria-label="字型"><option value="sans-serif">黑體</option><option value="serif">明體</option><option value="kai">標楷體</option><option value="monospace">等寬</option></select><button id="typeLess" aria-label="縮小字級">−</button><output id="typeSize"></output><button id="typeMore" aria-label="放大字級">＋</button><button id="typeBold" aria-label="粗體"><b>B</b></button><input type="color" id="typeColor" aria-label="文字顏色"><button id="typeDel">刪除</button><button id="typeDone" class="primary">完成</button></div><div id="plotBar" hidden><span id="plotTip"></span><button id="plotBack">退一點</button><button id="plotStop">取消</button><button id="plotDone" class="primary">完成</button></div><aside id="rail"></aside><div id="stage" hidden><div id="paper"><canvas id="sheet"></canvas><canvas id="ink"></canvas><textarea id="typer" hidden spellcheck="false" aria-label="在頁面上輸入文字"></textarea><div id="textLayer" hidden></div><div id="formLayer" hidden></div><div id="lens" hidden></div></div></div><aside id="props" hidden></aside><div id="float3" hidden></div><div id="penbox3" hidden></div></div><div id="talkBar" hidden><span id="talkText" role="status"></span><div><button id="talkBack" aria-label="上一句">⏮</button><button id="talkHold">暫停</button><button id="talkNext" aria-label="下一句">⏭</button><label>速度<select id="talkRate"><option value="0.6">很慢</option><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select></label><select id="talkVoice" aria-label="聲音"></select><label><input id="talkAll" type="checkbox" checked> 連續翻頁</label><button id="talkStop">結束</button></div></div><div id="base"><div id="foot" role=status>可用方向鍵翻頁，Ctrl / ⌘ + Z 復原。</div><div id="viewbar" class="bar" hidden><button id="prevEdit" aria-label="上一頁">‹</button><input type=number min=1 id="num" aria-label="跳至頁碼"><span id="total"></span><button id="nextEdit" aria-label="下一頁">›</button><button id="minus" aria-label="縮小">−</button><button id="fitEdit">適寬</button><select id="pct" aria-label="縮放比例"><option value="0" disabled>比例</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1.0">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2.0">200%</option><option value="3.0">300%</option><option value="4.0">400%</option></select><button id="plus" aria-label="放大">＋</button><button id="whole">整頁</button><span id="status3"></span><button id="endProject" hidden>退出</button></div></div>
+<div id="fly3" hidden role="menu"></div><div id="pickBar" hidden><button data-do="copy">複製</button><button data-do="hl" data-color="#ffd400" class="dot3" style="--dot:#ffd400" aria-label="黃色螢光"></button><button data-do="hl" data-color="#5fd38d" class="dot3" style="--dot:#5fd38d" aria-label="綠色螢光"></button><button data-do="hl" data-color="#ff8fb1" class="dot3" style="--dot:#ff8fb1" aria-label="粉紅色螢光"></button><button data-do="hl" data-color="#6cb8ff" class="dot3" style="--dot:#6cb8ff" aria-label="藍色螢光"></button><button data-do="ul" data-color="#1955cc"><u>底線</u></button><button data-do="st" data-color="#c82d34"><s>刪除線</s></button></div><div id="workspace" hidden><div role="navigation" id="left3" aria-label="側邊面板"></div><aside id="toc" hidden><div class="pHead"><b>書籤</b><button id="tocClose" aria-label="關閉書籤">✕</button></div><div class="pIcons"><button id="tocAdd" title="在目前頁新增書籤" aria-label="新增書籤">＋</button><button id="tocName" title="改名">改名</button><button id="tocOut" title="往外一層" aria-label="往外一層">⇤</button><button id="tocIn" title="往內一層" aria-label="往內一層">⇥</button><button id="tocUp" title="上移" aria-label="上移">↑</button><button id="tocDown" title="下移" aria-label="下移">↓</button><button id="tocDel" title="刪除">刪除</button></div><div id="tocList"></div></aside><div id="typeBar" hidden><select id="typeFont" aria-label="字型"></select><button id="typeLess" aria-label="縮小字級">−</button><output id="typeSize"></output><button id="typeMore" aria-label="放大字級">＋</button><button id="typeBold" aria-label="粗體"><b>B</b></button><input type="color" id="typeColor" aria-label="文字顏色"><button id="typeDel">刪除</button><button id="typeDone" class="primary">完成</button></div><div id="plotBar" hidden><span id="plotTip"></span><button id="plotBack">退一點</button><button id="plotStop">取消</button><button id="plotDone" class="primary">完成</button></div><aside id="rail"></aside><div id="stage" hidden><div id="paper"><canvas id="sheet"></canvas><canvas id="ink"></canvas><textarea id="typer" hidden spellcheck="false" aria-label="在頁面上輸入文字"></textarea><div id="textLayer" hidden></div><div id="formLayer" hidden></div><div id="lens" hidden></div></div></div><aside id="props" hidden></aside><div id="float3" hidden></div><div id="penbox3" hidden></div></div><div id="talkBar" hidden><span id="talkText" role="status"></span><div><button id="talkBack" aria-label="上一句">⏮</button><button id="talkHold">暫停</button><button id="talkNext" aria-label="下一句">⏭</button><label>速度<select id="talkRate"><option value="0.6">很慢</option><option value="0.8">慢</option><option value="1" selected>正常</option><option value="1.25">快</option></select></label><select id="talkVoice" aria-label="聲音"></select><label><input id="talkAll" type="checkbox" checked> 連續翻頁</label><button id="talkStop">結束</button></div></div><div id="base"><div id="foot" role=status>可用方向鍵翻頁，Ctrl / ⌘ + Z 復原。</div><div id="viewbar" class="bar" hidden><button id="prevEdit" aria-label="上一頁">‹</button><input type=number min=1 id="num" aria-label="跳至頁碼"><span id="total"></span><button id="nextEdit" aria-label="下一頁">›</button><button id="minus" aria-label="縮小">−</button><button id="fitEdit">適寬</button><select id="pct" aria-label="縮放比例"><option value="0" disabled>比例</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1.0">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2.0">200%</option><option value="3.0">300%</option><option value="4.0">400%</option></select><button id="plus" aria-label="放大">＋</button><button id="whole">整頁</button><span id="status3"></span><button id="endProject" hidden>退出</button></div></div>
 <dialog id="panel3"><b id="caption3"></b><div id="promptBody"></div><div id="warn3" role=status style="color:#ae3535"></div><button class="primary" id="accept3">確定</button><button id="close3">關閉</button></dialog>
 <input type=file id="aux3" hidden>
 
@@ -270,7 +270,7 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk #tools3 .bar .group3{margin-left:17px;padding-left:8px;border-left:1px solid transparent;position:relative}
 #desk #tools3 .bar .group3:before{content:"";position:absolute;left:-10px;top:5px;bottom:5px;width:1px;background:#c9d3e1}
 #desk .bar #shade{width:40px;height:34px;padding:3px;margin-left:6px}
-#desk #shape,#desk #weight{height:34px;font-size:13px}
+#desk #shape,#desk #weight,#desk #lightHow{height:34px;font-size:13px}
 /* 文件分頁 */
 #desk #docs{background:#e2eaec;border-color:var(--line);padding:5px 12px 0;gap:3px}
 #desk #docs div{background:transparent;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0}
@@ -637,7 +637,7 @@ main button,main a{border-radius:8px}
 #desk :is(#dots button,.dot3):before{content:"";position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:50%;background:var(--dot);box-shadow:inset 0 0 0 1px #0002}
 #desk #dots button[aria-pressed=true]:before{outline:2px solid #12394a;outline-offset:2px}
 #desk #opt3 #shade{width:32px;height:30px;padding:2px;margin:0;border-radius:7px}
-#desk #opt3 #weight{height:32px;font-size:13px}
+#desk #opt3 :is(#weight,#lightHow){height:32px;font-size:13px}
 #desk #letter textarea{height:130px}
 @media(min-width:801px) and (max-width:1500px){#desk #opt3{gap:4px;padding:0 8px}#desk #dots button{width:22px;min-width:22px}#desk #dots button:before{width:15px;height:15px}#desk #tools3 :is(#art,#draw){gap:0}#desk #tools3 :is(#art,#draw) button{padding-left:7px;padding-right:7px}}
 @media(min-width:801px) and (max-width:1340px){#desk #dots{display:none}}
@@ -685,6 +685,13 @@ main button,main a{border-radius:8px}
 #desk #typeBar input[type=color]{width:38px;padding:2px}
 #desk #typeBar output{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
 #desk #typeBar #typeDel{color:#a42121}
+#desk #typeBar #typeFont{max-width:150px}#desk #props #family{max-width:100%}
+#desk #fontPick{width:min(520px,94vw);max-height:86dvh;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-sizing:border-box}#desk #fontPick[open]{display:flex;flex-direction:column;gap:10px}
+#desk #fontPick h2{margin:0;font-size:18px}#desk #fontPick p{margin:0;font-size:13px;color:var(--muted)}#desk #fontSeek{width:100%;min-height:42px;box-sizing:border-box}
+#desk #fontList{flex:1;min-height:120px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#desk #fontList button{display:block;width:100%;margin:0;padding:8px 14px;border:0;border-bottom:1px solid #e8f0ee;border-radius:0;background:none;text-align:left;font-weight:400;content-visibility:auto;contain-intrinsic-size:auto 58px}
+#desk #fontList button:hover{background:#e7f3f0}#desk #fontList small{display:block;font-size:12px;color:var(--muted)}#desk #fontList span{font-size:20px;line-height:1.4;color:var(--ink)}
+#desk #fontPick .row{display:flex;justify-content:flex-end;gap:8px}
 /* 縮圖直接操作 */
 #desk #rail .th{cursor:pointer;text-align:center;user-select:none;-webkit-user-select:none;outline-offset:-2px}
 #desk #rail .th>span{display:block;line-height:1.5}
@@ -729,12 +736,12 @@ main button,main a{border-radius:8px}
 #desk #menu31[aria-expanded=true]{background:var(--sel);color:#0a5c50}
 @media(max-width:1200px){#desk #menu31 span{display:none}}
 /* 書籤與物件面板 */
-#desk #toc{flex:0 0 232px;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);padding:10px 12px;min-height:0}
-#desk #tocList{flex:1;overflow:auto;margin-top:8px;scrollbar-width:thin}
-#desk #tocList button{display:flex;gap:8px;justify-content:space-between;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
-#desk #tocList button:hover{background:#eef6f5}
-#desk #tocList button[aria-pressed=true]{background:var(--sel);color:#0a5c50;font-weight:600}
-#desk #tocList i{flex:none;font-style:normal;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+#desk :is(#toc,#clip3){flex:0 0 232px;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);padding:10px 12px;min-height:0}
+#desk :is(#tocList,#clipList){flex:1;overflow:auto;margin-top:8px;scrollbar-width:thin}
+#desk :is(#tocList,#clipList) button{display:flex;gap:8px;justify-content:space-between;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+#desk :is(#tocList,#clipList) button:hover{background:#eef6f5}
+#desk :is(#tocList,#clipList) button[aria-pressed=true]{background:var(--sel);color:#0a5c50;font-weight:600}
+#desk :is(#tocList,#clipList) i{flex:none;font-style:normal;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 #desk .pHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 #desk .pHead b{font-size:15px;font-weight:600}
 #desk .pHead button{margin:0;padding:3px 9px;border-color:transparent;color:var(--muted)}
@@ -788,8 +795,8 @@ main button,main a{border-radius:8px}
 #desk .recent small{display:block;margin:0;font-weight:400;color:var(--muted)}
 #desk #introEdit .recent button:last-child{color:var(--muted)}
 @media(max-width:800px){
-#desk #toc{position:absolute;z-index:6;inset:0 auto 0 0;width:min(280px,82vw);box-shadow:0 0 14px #0d2b3a40}
-#desk #tocList button{min-height:44px}
+#desk :is(#toc,#clip3){position:absolute;z-index:6;inset:0 auto 0 0;width:min(280px,82vw);box-shadow:0 0 14px #0d2b3a40}
+#desk :is(#tocList,#clipList) button{min-height:44px}
 #desk #tilePic{max-height:38vh}
 #desk .withSide:has(#tileSet)>:last-child{order:-1}
 #desk #ctx3{position:fixed;inset:0;z-index:50;background:#0b263255}
@@ -1004,7 +1011,7 @@ main button,main a{border-radius:8px}
 #desk.wide #left3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:none;width:100%;min-height:44px;margin:0;padding:3px 0;border:0;border-radius:7px;background:transparent;font-size:12px;font-weight:500;line-height:1.25;color:#34465f}
 #desk.wide #left3 button:hover{background:#fff}
 #desk.wide #left3 svg{display:block;width:21px;height:21px;margin:0;fill:none;stroke:#176b61;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#desk.wide #left3 button[aria-pressed=true],#desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks{background:var(--sel);color:#0a5c50;font-weight:600}
+#desk.wide #left3 button[aria-pressed=true],#desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks,#desk.wide:has(#clip3:not([hidden])) #clip8{background:var(--sel);color:#0a5c50;font-weight:600}
 #desk.wide #left3 button:nth-child(2){margin-bottom:7px;position:relative}
 #desk.wide #left3 button:nth-child(2):after{content:"";position:absolute;left:6px;right:6px;bottom:-6px;height:1px;background:#cdd9db}
 #desk.wide #base{background:#f1f5f5}
@@ -1084,12 +1091,47 @@ main button,main a{border-radius:8px}
 #desk .row4 small{margin:0;color:var(--muted);font-weight:400;text-align:right}
 #desk .row4:is(.at4,:hover){background:#e4f3f0}
 @media(max-width:800px){#desk #introEdit .drop{grid-template-columns:auto 1fr;padding:14px;column-gap:12px;row-gap:4px}#desk #introEdit .drop>svg{width:48px;height:48px}#desk #introEdit .drop p{font-size:14px}#desk #introEdit .drop .primary{grid-column:1/-1;grid-row:3;margin-top:8px}#desk #introEdit .quick{grid-template-columns:1fr 1fr;gap:8px}#desk #introEdit .quick .go4{padding:10px!important}#desk .go4 b{font-size:15px;padding-right:20px}#desk .row4 small{display:none}}
-/* 縮圖：平常只有頁面，按「編輯頁面」才出現工具 */
-#desk #rail{padding-top:52px;scroll-padding-top:52px}#desk #rail:before{display:none}
-#desk #railHead{position:absolute;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:4px;height:46px;padding:0 8px 0 12px;box-sizing:border-box;background:#fff;border-bottom:1px solid var(--line);font-size:13px;color:#45536a}
-#desk #railHead b{font-weight:600;white-space:nowrap}
-#desk #railHead button{min-height:32px;margin:0;padding:3px 8px;font-size:13px;white-space:nowrap}
-#desk #railHead.editing{background:#e7f3f0}#desk #railHead.editing button{padding:3px 16px;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+/* 側邊面板 */
+#rail .th:not(:has(canvas))::before{content:"";display:block;margin:0 auto;width:calc((var(--th,123px) - 18px)*var(--pw,.877));aspect-ratio:var(--pr,.707);background:#fff;border:1px solid #d3dcdf;border-radius:2px;box-sizing:border-box}
+#desk #defBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 14px;padding:10px 14px;border:1px solid #9fcfc4;border-radius:12px;background:#e7f3f0;font-size:14px;text-align:left}#desk #defBox[hidden]{display:none}#desk #defBox span{flex:1 1 260px}#desk #introEdit #defBox button{margin:0;padding:6px 14px;font-size:14px}
+#desk.wide #quick3 button[hidden]{display:none}#desk.wide #quick3 button:disabled{opacity:.35}
+@media(min-width:1180px) and (max-width:1339px){#desk.wide #modes .tabs button{padding:0 7px}}
+@media(max-width:1179px){#desk.wide #modes :is(#keep3,#saveEdit){display:none}#desk.wide #modes #fold3{margin-left:auto}}
+#desk #clip3 .pHead{display:flex;align-items:center;justify-content:space-between}#desk #clipList span{overflow-wrap:anywhere}#desk #clipList p{margin:8px 4px;font-size:14px;color:var(--muted)}#desk #clipTools{gap:8px}
+#desk #rail:before{display:none}#desk #rail:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--th,123px),100%),1fr));align-content:start;gap:0 2px}
+#desk #rail .th{margin-bottom:6px}#desk #rail .th .acts,#desk #rail:has(.th:hover) .th .acts{display:none!important}
+#desk #rail.cols .th.to-top:before{top:0;bottom:0;left:-3px;right:auto;width:4px;height:auto}#desk #rail.cols .th.to-end:after{top:0;bottom:0;right:-3px;left:auto;width:4px;height:auto}
+#desk #railHead{position:absolute;z-index:6;box-sizing:border-box;padding:6px 8px 6px 10px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
+#desk .rowG{display:flex;align-items:center;gap:2px}#desk .rowG[hidden]{display:none}#desk #railHead .rowG+.rowG{margin-top:5px;gap:8px}
+#desk #railHead b{flex:1;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+#desk .icoG{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#34465f}
+#desk .icoG:hover:not(:disabled){background:#e7f3f0;color:#0a5c50}#desk .icoG:disabled{opacity:.35}
+#desk .icoG svg{display:block;width:20px;height:20px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#desk #editPagesBtn{flex:none;min-height:28px;margin:0;padding:2px 8px;font-size:13px;white-space:nowrap;background:#c2410c;border-color:#c2410c;color:#fff;font-weight:600}
+#desk #railHead.editing{background:#e7f3f0}#desk #railHead.editing #editPagesBtn{padding:2px 14px;background:var(--blue);border-color:var(--blue)}
+#desk #sizeBox{display:flex;align-items:center;gap:4px;flex:1;min-width:0;margin:0}#desk #sizeBox input{position:static;flex:1;min-width:0;width:30px;max-width:180px;height:20px;margin:0 0 0 auto;padding:0;accent-color:var(--blue)}
+#desk #sizeBox i{flex:none;border:solid transparent;border-bottom-color:#7a8b99;border-top:0}#desk #sizeBox .smallG{margin-left:auto;border-width:0 5px 7px}#desk #sizeBox .smallG+input{margin-left:0}#desk #sizeBox .bigG{border-width:0 8px 11px}
+#desk #railHead #toolsG{gap:2px;justify-content:flex-start}#desk #toolsG hr{width:1px;height:20px;margin:0 2px;border:0;background:var(--line)}#desk #toolsG [data-do=刪除]{color:#b3372f}#desk #railHead #toolsG .icoG{width:24px}
+#desk :is(#toc,#clip3){padding:8px 10px}#desk :is(#toc,#clip3) .pHead b{font-size:14px}#desk :is(#tocTools,#clipTools){padding:6px 0;border-bottom:1px solid var(--line);gap:4px}#desk :is(#tocTools,#clipTools) .icoG{width:32px;height:32px}#desk :is(#tocTools,#clipTools) .icoG svg{width:22px;height:22px}#desk #tocMenu{margin-right:6px}
+#desk #gripG{position:absolute;top:0;bottom:0;width:8px;z-index:7;cursor:col-resize;touch-action:none}#desk #gripG[hidden]{display:none}#desk #gripG.shut{width:0;cursor:default}
+#desk #gripG:not(.shut):is(:hover,.pull){background:linear-gradient(90deg,transparent 3px,var(--blue) 3px 5px,transparent 5px)}
+#desk #foldG{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:16px;height:52px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 9px 9px 0;background:#fff;color:#34465f;cursor:pointer}
+#desk #gripG.shut #foldG{left:0}#desk #foldG:hover{background:var(--blue);color:#fff}#desk #foldG svg{width:12px;height:12px;margin:0;fill:currentColor;stroke:none}
+#desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks,#desk.wide:has(#clip3:not([hidden])) #clip8{box-shadow:inset 3px 0 0 var(--blue)}
+@media(pointer:coarse){#desk #rail .th{touch-action:pan-y}#desk #editPagesBtn{min-height:36px}#desk .icoG{width:34px;height:36px}#desk #railHead #toolsG .icoG{width:28px;height:42px}#desk #foldG{width:24px;height:64px}#desk #sizeBox input{height:30px}
+#desk #rail:not(.editing) .th input{display:none}#desk #rail.editing .th input{width:28px;height:28px}}
+#textLayer.live,#textLayer.live .textLayer{pointer-events:none}#textLayer.live .textLayer span{pointer-events:none}#textLayer.live.on .textLayer span:not(.markedContent){pointer-events:auto}#textLayer.live.hold,#textLayer.live.hold .textLayer,#textLayer.live.hold .textLayer span{pointer-events:auto;cursor:text}
+.textLayer ::selection{background:#3f8fd166}
+#desk .theme3,#desk>.strip:first-child .theme3{position:relative;display:inline-flex;align-items:center;justify-content:space-between;flex:none;width:62px;height:32px;min-height:0;margin:0 0 0 6px;padding:0 7px;box-sizing:border-box;border:1px solid #c98a1b!important;border-radius:16px;background:#ffe9b8!important;color:#8a5200!important;transition:background .2s}
+#desk .theme3 svg{position:relative;z-index:1;width:18px!important;height:18px!important;margin:0;padding:0;background:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#desk .theme3 i{position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
+#desk .theme3 svg+svg{opacity:.55}
+#desk:not(.wide) #modes #theme9{display:none!important}#desk.wide #modes #theme9{display:inline-flex;height:26px;width:52px;padding:0 5px;border-radius:13px}#desk.wide #theme9 i{width:20px;height:20px}#desk.wide #theme9 svg{width:16px!important;height:16px!important}
+@media(max-width:1179px){#desk.wide #modes #theme9{width:28px;height:28px;margin:0;padding:0;justify-content:center}#desk.wide #theme9 i,:root:not(.dark) #desk.wide #theme9 svg+svg,:root.dark #desk.wide #theme9 svg:first-child{display:none!important}}
+@media(max-width:1060px){#desk.wide #menus3>:last-child{display:none}}
+@media(max-width:420px){#desk>.strip:first-child .theme3{width:52px;margin-left:0;padding:0 4px}#desk>.strip:first-child{padding-left:8px;padding-right:8px}#desk>.strip:first-child button:not(.theme3){padding-left:7px;padding-right:7px}}
+@media(prefers-reduced-motion:reduce){#desk .theme3,#desk .theme3 i{transition:none}}
+#desk #railHead.editing{background:#e7f3f0}#desk #railHead.editing #editPagesBtn{padding:3px 16px;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 #desk #rail .th .acts,#desk #rail:has(.th:hover) .th .acts{display:none!important}
 #desk #rail.editing .th[aria-pressed=true] .acts{display:grid!important;grid-template-columns:repeat(4,1fr) 8px 1fr;position:static;margin:4px 0 6px;padding:3px}
 #desk #rail .acts button{width:auto;height:30px}#desk #rail .acts button:last-child{grid-column:-2;color:#ffb4a8}
@@ -1105,7 +1147,530 @@ main button,main a{border-radius:8px}
 <main><button id="backEdit">回到 PDF 編輯器</button><header><span>PDF 編輯小幫手　／　文件工具</span><em>●　本機處理</em></header>
 <style>
 nav{display:flex;gap:4px;background:#e0eaea;border-radius:13px;padding:5px;margin-top:22px}nav button{background:transparent;color:#3f5660;padding:10px 2px;font-size:clamp(13px,3.3vw,16px)}nav button[aria-pressed=true]{background:white;color:#0c7c6c;box-shadow:0 1px 5px #0a5c5022}#convert input[type=file]{width:100%;border:2px dashed #93d1c6;background:#f4faf9;padding:22px 10px;border-radius:12px;font:inherit}::file-selector-button{background:#dcf1ed;color:#0a5c50;padding:10px;border:0;border-radius:6px;margin-right:8px}#convert>*+*{margin-top:16px}#convert .stop[hidden]{display:none}#strategy{width:100%}#strategy[hidden]{display:none}#lookBox{display:grid;gap:6px;text-align:left;margin-bottom:12px;font-weight:600}#lookBox[hidden]{display:none}#docx{display:block;background:#0c7c6c;color:#fff;text-align:center;text-decoration:none;font-weight:700;padding:14px;border-radius:12px}textarea{width:100%;padding:12px;font:inherit;min-height:230px;border:1px solid #93d1c6;border-radius:10px}#images img{width:100%;border:1px solid #dae2f0}#images a,#export a{background:#107362;margin:8px 0 20px}#render{position:absolute;left:-30000px;top:0;width:1200px}#status{color:#0a5c50}select{padding:8px;border:1px solid #93d1c6;border-radius:8px;font:inherit;max-width:100%}
-#quit[hidden]{display:none!important}</style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
+#quit[hidden]{display:none!important}</style><style id="darkCss">
+:root.dark body{background:#192433;color:#c3d4e9}
+:root.dark em{color:#90dfcf;background:#1a3c32}
+:root.dark p,:root.dark small{color:#acb8c6}
+:root.dark #compress>section,:root.dark main>section{background:#1b2224;border:1px solid #3c4a5e;box-shadow:0 10px 38px #0001}
+:root.dark button,:root.dark a{border:0;background:#0c7c6c;color:white}
+:root.dark #pick{background:#1e2a28;border:2px dashed #446a63;color:#90dfd3}
+:root.dark #pick:hover,:root.dark #pick.over{background:#1c3b35;border-color:#31c4af}
+:root.dark label span{border:1px solid #3f4f63}
+:root.dark input:checked+span{background:#1a3530;color:#90dfd3;border-color:#31c4af;box-shadow:0 0 0 1px #000f}
+:root.dark input:focus-visible+span{outline:3px solid orange}
+:root.dark #out{background:#107362}
+:root.dark progress{accent-color:#0c7c6c}
+:root.dark footer{color:#adb9c8}
+:root.dark #desk{background:#242d3d;color:#c9d3e0}
+:root.dark #desk button{color:#c1cfe1;background:#1b2224;border:1px solid #3d495e}
+:root.dark #desk button:hover,:root.dark #desk button[aria-pressed=true]{color:#90dfd3;background:#18253e;border-color:#495672}
+:root.dark #desk .primary{background:#1955cc;color:white;border-color:#3162c4}
+:root.dark #desk .strip{background:#1b2224;border-bottom:1px solid #3e4c61}
+:root.dark #desk :is(select,input,textarea){border:1px solid #414f66;background:#1b2224;color:inherit}
+:root.dark #paper{background:white;box-shadow:0 3px 18px #14223526}
+:root.dark #desk #foot{background:#1d2129}
+:root.dark #desk #letter{border:0;color:#c2d1e4}
+:root.dark #desk .line{background:#273345}
+:root.dark #desk{--navy:#cfe6ec;--blue:#4fc7b4;--bg:#121a1e;background:var(--bg)}
+:root.dark #desk>.strip:first-child{background:#17465a;color:white;border:none}
+:root.dark #desk>.strip:first-child button:not(.primary){background:#263d59;color:#fff;border-color:#5c7699}
+:root.dark #desk .brand b{color:#8bdacb}
+:root.dark #desk .drop{border:2px dashed #47596f;background:#1b2224}
+:root.dark #desk .quick button{color:var(--navy)}
+:root.dark #desk .quick button:hover{border-color:#35c0aa}
+:root.dark #desk .bar{background:#1b2224;border-bottom:1px solid #3d4a60}
+:root.dark #desk .bar button{border-color:transparent}
+:root.dark #desk #modes button.active{border-bottom:3px solid #35c0aa;color:var(--blue)}
+:root.dark #desk #rail{background:#1c2029;border-right:1px solid #3d4d60}
+:root.dark #rail canvas{box-shadow:0 1px 4px #0004}
+:root.dark #desk #props{background:#1b2224}
+:root.dark #desk #stage{background:#2c3a4a}
+:root.dark #desk dialog{border:0;color:#b9cbe4}
+:root.dark #desk dialog::backdrop{background:#11243b85}
+:root.dark #desk #promptBody .q{border-bottom:1px solid #45586d}
+:root.dark #desk #clock{color:#df9090}
+:root.dark #desk #viewbar button{border-color:#3d4a5f}
+:root.dark #desk.projection #stage{background:#242d3e}
+@media(max-width:800px){:root.dark #desk #props,:root.dark #desk #rail{box-shadow:0 0 12px #0005}}
+:root.dark #desk #introEdit :is(#install3,#guide8){color:#90dfd3;background:transparent;border:none}
+:root.dark #desk #classroom button,:root.dark #desk #publish button,:root.dark #desk #organize button{border-right:1px solid #3c495e}
+:root.dark #desk #tools3 button:hover{background:#17223b}
+:root.dark #desk #tools3 button[aria-pressed=true]{box-shadow:inset 0 -2px #000f}
+:root.dark #desk #docs{background:#223144;border-bottom:1px solid #435368}
+:root.dark #desk #docs div{background:#1b2939;border-top:3px solid transparent}
+:root.dark #desk #docs div.current{background:#1b2224;border-color:#316dc4}
+:root.dark #desk #docs button{background:transparent;border:none}
+:root.dark #desk #docs div.current button{color:#90b0df}
+:root.dark #desk #docs button:hover{background:#1e334d}
+:root.dark #desk #modes{background:#1d242c}
+:root.dark #desk #modes .active{background:#1b2224}
+:root.dark #desk .bar button svg{stroke:#90b4df;fill:none}
+:root.dark #desk #tools3 button[aria-pressed=true]{background:#192940}
+:root.dark #desk #tools3 .bar button:hover{background:#18263d}
+:root.dark #desk .bar #cut svg,:root.dark #desk .bar #insert svg,:root.dark #desk .bar #artPen svg{stroke:#df9098}
+:root.dark #desk #rail .th.chosen{border:2px solid #c67c32;background:#392b16}
+:root.dark #desk #rail:before{color:#b5bfcf}
+:root.dark #desk #selected3{background:#382c16}
+:root.dark #desk #status3{color:#aebdd1}
+:root.dark #desk #props{border-left:1px solid #44566b}
+:root.dark #desk #tools3 .bar .group3{border-left:1px solid #435269}
+:root.dark #desk #modes .active{background:#1a2943;color:#90b1df}
+:root.dark #desk #rail .th[aria-pressed=true]{border-color:#31c4af;box-shadow:0 0 0 1px #000f}
+:root.dark #desk #rail .th.chosen{box-shadow:0 0 0 2px #e39a41}
+:root.dark #desk #deskhelp{border:0;background:transparent;color:#a1b9dd}
+:root.dark #desk #art button[data-tool=pen] svg{stroke:#df9095}
+:root.dark #desk #art button[data-tool=light] svg{stroke:#dfc590;fill:#ffe47c}
+:root.dark #desk #cropLab{background:#1b2224}
+:root.dark #cropLab .labHead,:root.dark #cropLab .labFoot{background:#1b2224}
+:root.dark #cropLab .labHead{border-bottom:1px solid #3d4a5f}
+:root.dark #cropLab .labFoot{border-top:1px solid #3d4a5f}
+:root.dark #cropLab .labPreview{background:#1f2b3d}
+:root.dark #cropLab #frameCanvas{box-shadow:0 1px 8px #0004;background:#1b2224}
+:root.dark #desk #outMini{border:1px solid #475669}
+:root.dark #cropLab #summary31{background:#162439}
+:root.dark #desk #trimBox31{border:1px solid var(--line)}
+:root.dark #desk #trimBox31 legend{color:var(--muted)}
+:root.dark #desk #msg31{color:#dfac90}
+:root.dark body,:root.dark #desk{--bg:#121a1e;--navy:#cfe6ec;--blue:#4fc7b4;--ink:#e3eaee;--muted:#a3b3bd;--line:#33434b;--soft:#121a1e;--sel:#1c4640;--canvas:#0b1114}
+:root.dark #desk{background:var(--soft);color:var(--ink)}
+:root.dark #desk button{border-color:var(--line);color:var(--ink)}
+:root.dark #desk .primary{color:#fff;background:#0c7c6c;border-color:#35c0aa}
+:root.dark #desk .primary:hover:not(:disabled){color:#fff;background:#095f53;border-color:#31c4af}
+:root.dark #desk :focus-visible,:root.dark main :focus-visible{outline:3px solid #716048}
+:root.dark #desk :is(select,input,textarea){border-color:#425167}
+:root.dark #desk>.strip:first-child button:not(.primary){background:transparent;border-color:transparent;color:#dfe8f4}
+:root.dark #desk>.strip:first-child button:not(.primary):hover{background:#1f4f63;color:#fff}
+:root.dark #desk>.strip:first-child .primary{background:#0e8573;border-color:#31c4ae}
+:root.dark #desk .brand{border-right:1px solid #498fac}
+:root.dark #desk #titleFile{color:#dfe8f4}
+:root.dark #desk #modes{background:#1b2224;border-bottom:1px solid var(--line)}
+:root.dark #desk #modes .tabs{border:solid var(--line);border-width:0 1px}
+:root.dark #desk #modes button{background:transparent;color:#b8c6d8}
+:root.dark #desk #modes button:hover:not(:disabled){background:#1e3432;color:var(--ink);border-color:transparent}
+:root.dark #desk #modes button svg{stroke:currentColor}
+:root.dark #desk #modes .tabs button{border-width:3px 0}
+:root.dark #desk #modes .tabs button.active{background:transparent;color:var(--blue);border-bottom:3px solid #35c0aa}
+:root.dark #desk #toolSearch{background:var(--soft)}
+:root.dark #desk #tools3 .bar{background:var(--soft);border-color:var(--line)}
+:root.dark #desk #tools3 .bar button{border:1px solid transparent;background:transparent;color:#bdcadd}
+:root.dark #desk #tools3 .bar button svg{stroke:#90dfd6}
+:root.dark #desk #tools3 .bar button:hover{background:#1b2224;border-color:var(--line)}
+:root.dark #desk #tools3 .bar button[aria-pressed=true]{background:var(--sel);border-color:#446a63;box-shadow:none;color:#90dfd3}
+:root.dark #desk #tools3 .bar .group3{border-left:1px solid transparent}
+:root.dark #desk #tools3 .bar .group3:before{background:#2b3a4e}
+:root.dark #desk #docs{background:#23353a;border-color:var(--line)}
+:root.dark #desk #docs div{background:transparent;border:1px solid transparent;border-bottom:0}
+:root.dark #desk #docs div:hover{background:#1d3131}
+:root.dark #desk #docs div.current{background:#1b2224;border-color:var(--line);box-shadow:inset 0 2px var(--blue)}
+:root.dark #desk #docs div.current button:first-child{color:var(--ink)}
+:root.dark #desk #docs button:hover{background:transparent}
+:root.dark #desk #docs button:last-child{color:var(--muted)}
+:root.dark #desk #docs button:last-child:hover{background:#253346;color:var(--ink)}
+:root.dark #desk #rail{background:#1b2224;border-color:var(--line)}
+:root.dark #desk #rail:before{color:var(--muted)}
+:root.dark #desk #rail .th{border:2px solid transparent;color:var(--muted);background:transparent}
+:root.dark #desk #rail .th:hover{background:var(--soft)}
+:root.dark #desk #rail .th[aria-pressed=true]{background:var(--sel);border-color:#35c0aa;box-shadow:none;color:#90dfd3}
+:root.dark #desk #rail .th.chosen{border-color:#c68432;box-shadow:none}
+:root.dark #rail canvas{box-shadow:0 0 0 1px #d5dde8,0 1px 4px #0003}
+:root.dark #rail input{accent-color:#c8720f}
+:root.dark #desk #stage{background:var(--canvas)}
+:root.dark #paper{box-shadow:0 1px 2px #1422352e,0 6px 22px #1422351f}
+:root.dark #desk #props{border-color:var(--line)}
+:root.dark #desk #delObj{color:#df9090;border-color:#674242}
+:root.dark #desk #selected3{background:#372b15;border-color:#61553e}
+:root.dark #desk #selected3 button{background:#1b2224;border-color:#645740}
+:root.dark #desk #selected3 #delete3{color:#df9090}
+:root.dark #desk #selected3 #cancel3{background:transparent;border-color:transparent}
+:root.dark #desk #base{background:#1b2224;border-top:1px solid var(--line)}
+:root.dark #desk #foot{background:transparent;color:var(--muted)}
+:root.dark #desk #viewbar{border:0;background:transparent}
+:root.dark #desk #viewbar button{border-color:transparent}
+:root.dark #desk #viewbar button:hover:not(:disabled){background:var(--sel)}
+:root.dark #desk #viewbar #total{color:var(--muted)}
+:root.dark #desk #viewbar #status3{color:var(--muted)}
+:root.dark #desk #introEdit :is(#install3,#deskhelp,#guide8){color:var(--blue)}
+:root.dark #desk .drop{border:2px dashed #446b64}
+:root.dark #desk #introEdit .quick button svg{background:#1c3832;stroke:var(--blue);fill:none}
+:root.dark #desk #introEdit .quick small{color:var(--muted)}
+:root.dark #desk #introEdit .note{color:var(--muted)}
+:root.dark #desk dialog{box-shadow:0 18px 60px #0008;color:var(--ink)}
+:root.dark #desk #cropLab .labPreview{background:#1f2a3a}
+:root.dark #desk #cropLab label{color:var(--muted)}
+:root.dark #desk #cropLab :is(input:not([type=checkbox]),select){color:var(--ink)}
+:root.dark #cropLab #summary31{background:#1a332d}
+:root.dark #desk #portal3{border:0;background:transparent;color:var(--blue)}
+:root.dark #desk a.get3{background:#0c7c6c;color:#fff}
+:root.dark #desk a.get3:hover{background:#095f53}
+:root.dark #desk #pickSide{border:1px solid var(--line);background:var(--soft)}
+:root.dark #desk #pickCount{color:var(--blue)}
+:root.dark #desk #pickText[aria-invalid=true]{border-color:#c43f31;background:#371a15}
+:root.dark #desk #pickQuick button{background:#1b2224}
+:root.dark #desk .pick{border:2px solid transparent;background:#1b2224}
+:root.dark #desk .pick.on{border-color:#35c0aa;background:var(--sel)}
+:root.dark #desk .pick.view{box-shadow:inset 0 0 0 2px #f0a030}
+:root.dark #desk .pick button{border:0;background:transparent}
+:root.dark #desk .pick button span{background:#1b2224;box-shadow:0 0 0 1px #d5dde8}
+:root.dark #desk .pick input{accent-color:var(--blue)}
+:root.dark #desk #turnWrap{background:#1f2a3a}
+:root.dark #turnPage{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk #turnNo{color:var(--muted)}
+:root.dark #desk .chk3{color:var(--ink)}
+:root.dark #desk .chk3 input{accent-color:var(--blue)}
+:root.dark #desk .nav3 span{color:var(--ink)}
+:root.dark #desk #redWrap{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk .step3{color:var(--ink)}
+:root.dark #desk .chips3 button[aria-pressed=true]{border-color:#35c0aa;background:var(--sel);color:#90dfd3}
+:root.dark #desk #mgInfo{color:var(--ink)}
+:root.dark #phPoly{fill:#90dfd422;stroke:#90dfd3}
+:root.dark #desk .corner3{border:3px solid #31c4af;background:#1b222480}
+:root.dark #desk #phResult canvas{box-shadow:0 1px 8px #0005}
+:root.dark #desk #talkBar{background:#1b2224;border-top:2px solid #35c0aa}
+:root.dark #desk #talkText{color:var(--ink)}
+:root.dark #desk #dfView figcaption{color:var(--muted)}
+:root.dark #desk #dfView canvas{box-shadow:0 1px 8px #0005}
+:root.dark #desk #dfSet p{color:var(--ink)}
+:root.dark #desk #dfList button[aria-pressed=true]{border-color:#35c0aa;background:var(--sel)}
+:root.dark #desk #qrInfo,:root.dark #desk #zyInfo{color:var(--ink)}
+:root.dark #desk #zyView{background:#1f2a3a}
+:root.dark #desk #zyView canvas{background:#1b2224}
+:root.dark #desk #gtPic{box-shadow:0 1px 8px #0005;background:#24313d}
+:root.dark #desk #tcFrom{color:var(--ink)}
+:root.dark #desk #redSum{color:var(--ink)}
+:root.dark #desk #joinWrap{background:#1f2a3a}
+:root.dark #desk #joinPic{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk #joinNo{color:var(--ink)}
+:root.dark #desk #halfNo{color:var(--muted)}
+:root.dark #desk #halfWrap{background:#1f2a3a}
+:root.dark #desk #halfBox{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk :is(#swapList,#noteList){border:1px solid #405d59}
+:root.dark #desk #swapList label{border-bottom:1px solid #3a5a52}
+:root.dark #desk #swapList span{border:0;background:none}
+:root.dark #desk #swapList b{color:#90dfd4}
+:root.dark #desk #swapList mark{background:#625218;color:inherit}
+:root.dark #desk #noteList button{border:0;border-bottom:1px solid #3a5a52;background:none}
+:root.dark #desk #noteList button:hover{background:#1d3630}
+:root.dark #desk #noteList b{color:#90dfd4}
+:root.dark #desk #noteList i{border:1px solid #7a7a7a22}
+:root.dark #desk #noteList .dim{color:#a6b4c3}
+:root.dark #desk #whitePair canvas{box-shadow:0 1px 8px #0005}
+:root.dark #desk #whitePair figcaption{color:#aebdd1}
+:root.dark #desk #halfAt{accent-color:var(--blue)}
+:root.dark #desk .line3 span{color:var(--ink)}
+:root.dark #desk #reader{background:#2a323e}
+:root.dark #desk :is(#rdTop,#rdBottom){background:#12394a;color:#e8eef7}
+:root.dark #desk :is(#rdTop,#rdBottom) button{background:transparent;border:1px solid transparent;color:#e8eef7}
+:root.dark #desk :is(#rdTop,#rdBottom) button:hover:not(:disabled){background:#1f4f63}
+:root.dark #desk #rdDoc{background:#1a4354;color:#e8eef7;border-color:#498fac}
+:root.dark #desk #rdDoc:disabled{background:transparent;border-color:transparent}
+:root.dark #desk .seg{background:#0b2632}
+:root.dark #desk #rdTop button[aria-pressed=true]{background:#1c3b35;color:#90dfd3}
+:root.dark #rdView{outline:0;color:#fff}
+:root.dark #desk #rdView:focus-visible{outline:0}
+:root.dark .rdPage{background:#fff;box-shadow:0 2px 14px #0006}
+:root.dark #job3{border:0;box-shadow:0 18px 60px #0008;color:var(--ink)}
+:root.dark #job3::backdrop{background:#0d1f3a5c}
+:root.dark #job3 progress{accent-color:var(--blue)}
+:root.dark #job3 p{color:var(--muted)}
+:root.dark #job3 button,:root.dark main .stop{border:1px solid #425167;background:#1b2224;color:var(--ink)}
+:root.dark #desk #review31{background:#1b2224;border:1px solid var(--line)}
+:root.dark #desk .revNav label{color:var(--ink)}
+:root.dark #desk #state31{color:var(--muted)}
+:root.dark #desk #state31.bad{color:#dfb090}
+:root.dark #desk #state31.good{color:#90dfb1}
+:root.dark #desk #bad31{color:var(--muted)}
+:root.dark #desk #bad31 button{background:#372b15;border-color:#61553e}
+:root.dark #desk #bad31 button[aria-pressed=true]{background:#a2480a;border-color:#c46d31;color:#fff}
+:root.dark #desk #check31{border-color:#35c0aa;color:var(--blue)}
+:root.dark body{color:var(--ink);background:var(--soft)}
+:root.dark main #backEdit{color:var(--blue);background:#1b2224;border:1px solid var(--line)}
+:root.dark main #backEdit:hover{background:var(--sel)}
+:root.dark main nav{background:#24333a}
+:root.dark #compress>section,:root.dark main>section{border-color:var(--line);box-shadow:none}
+@media(max-width:1080px){:root.dark #desk #foot{border-bottom:1px solid #394859}}
+@media(max-width:800px){:root.dark #desk .brand{border:0}}
+@media(min-width:1000px){:root.dark #desk>.strip:first-child #docs{background:transparent;border:0}
+:root.dark #desk>.strip:first-child #docs div{border:0;background:#1c4a5e}
+:root.dark #desk>.strip:first-child #docs div:hover{background:#2b5f74}
+:root.dark #desk>.strip:first-child #docs div.current{background:#1b2224;box-shadow:inset 0 3px #ff8a5c}
+:root.dark #desk>.strip:first-child #docs button{background:transparent;border:0;color:#d3deed}
+:root.dark #desk>.strip:first-child #docs button:last-child{color:inherit}
+:root.dark #desk>.strip:first-child #docs div.current button{color:#c5d2e5}}
+:root.dark #desk .seg3 button{background:#1b2224;border:1px solid var(--line)}
+:root.dark #desk .seg3 button small{color:var(--muted)}
+:root.dark #desk .seg3 button[aria-pressed=true]{border-color:#35c0aa;background:var(--sel);color:#90dfd3;box-shadow:inset 0 0 0 1px var(--blue)}
+:root.dark #desk #viewbar #endProject{background:var(--sel);color:#90dfd3}
+:root.dark #desk .primary{background:#0c7c6c;border-color:#35c0aa}
+:root.dark #desk .primary:hover:not(:disabled){background:#095f53;border-color:#31c4af}
+:root.dark #desk button:hover:not(:disabled):not(.primary){border-color:#426760;color:var(--ink)}
+:root.dark #desk .brand b{color:#ffb08f}
+:root.dark #desk>.strip:first-child button:not(.primary):hover:not(:disabled){color:#fff;border-color:transparent}
+:root.dark #desk #modes .tabs button.active{color:#90dfd3;border-bottom-color:#31c4af}
+:root.dark #desk #modes{box-shadow:0 1px 0 var(--line)}
+:root.dark #desk #tools3{background:#1b2224;border-bottom:1px solid var(--line)}
+:root.dark #desk #tools3 .bar{background:#1b2224;border:0}
+:root.dark #desk #tools3 .bar button:hover:not(:disabled){background:#1b322f;border-color:transparent}
+:root.dark #desk #tools3 .bar button[aria-pressed=true]{border-color:transparent}
+:root.dark #desk #tools3 .bar .group3:before{background:#26363d}
+:root.dark #desk #opt3{border-left:1px solid var(--line);background:#1b2224}
+:root.dark #desk :is(#dots button,.dot3){border:0;background:transparent}
+:root.dark #desk :is(#dots button,.dot3):before{background:var(--dot);box-shadow:inset 0 0 0 1px #0002}
+:root.dark #desk #dots button[aria-pressed=true]:before{outline:2px solid #3197c4}
+:root.dark #desk #fly3{background:#1b2224;border:1px solid var(--line);box-shadow:0 14px 40px #0005}
+:root.dark #desk #fly3 button{border-color:transparent}
+:root.dark #desk #fly3 svg{fill:none;stroke:#90dfd6}
+:root.dark #desk #fly3 button:hover{background:#1b322f}
+:root.dark #desk #fly3 button[aria-pressed=true]{background:var(--sel)}
+:root.dark .textLayer{caret-color:CanvasText}
+:root.dark .textLayer :is(span,br){color:transparent}
+:root.dark .textLayer ::selection{background:#0c7c6c55}
+:root.dark .textLayer br::selection{background:transparent}
+:root.dark #desk #pickBar{background:#12394a;box-shadow:0 10px 30px #0009}
+:root.dark #desk #pickBar button{background:transparent;border:0;color:#fff}
+:root.dark #desk #pickBar button:hover{background:#1f4f63;color:#fff}
+:root.dark #desk #formLayer :is(input,select,textarea){border:1px solid #31c4af;background:#1a3731;color:#d0d9eb}
+:root.dark #desk #formLayer :is([type=checkbox],[type=radio]){accent-color:#0c7c6c}
+:root.dark #desk #formLayer :focus{background:#1b2224;outline:2px solid #716048}
+:root.dark #desk #barC{background:#1d3630;border-top:1px solid #446a61}
+:root.dark #desk #barC b{color:#90dfd4}
+:root.dark #desk #barC span{color:#aebdd1}
+:root.dark #desk #plotBar{background:#1b2224;border:1px solid var(--line);box-shadow:0 10px 30px #0005}
+:root.dark #desk #typer{border:0;background:transparent;outline:1.5px solid #0c7c6c;caret-color:#0c7c6c}
+:root.dark #desk #typeBar{background:#1b2224;border:1px solid var(--line);box-shadow:0 10px 30px #0005}
+:root.dark #desk #typeBar #typeDel{color:#df9090}
+:root.dark #desk #fontPick{border:1px solid var(--line);background:#1b2224;color:var(--ink)}
+:root.dark #desk #fontPick p{color:var(--muted)}
+:root.dark #desk #fontList{border:1px solid var(--line)}
+:root.dark #desk #fontList button{border:0;border-bottom:1px solid #3a5a52;background:none}
+:root.dark #desk #fontList button:hover{background:#1d3630}
+:root.dark #desk #fontList small{color:var(--muted)}
+:root.dark #desk #fontList span{color:var(--ink)}
+:root.dark #desk #rail .th.marked>span:after{color:#dfbc90}
+:root.dark #desk #rail .th.to-top:before,:root.dark #desk #rail .th.to-end:after{background:#622d18}
+:root.dark #desk #rail .acts{background:#12394a;box-shadow:0 3px 10px #0007}
+:root.dark #desk #rail .acts button{border:0;background:transparent;color:#fff}
+:root.dark #desk #rail .acts button:hover{background:#2b5f74;color:#fff}
+:root.dark #desk #rail .acts button:last-child:hover{background:#b3372f}
+:root.dark #desk #rail .acts svg{fill:none;stroke:currentColor}
+:root.dark #desk #tileSet .chk3 input{accent-color:var(--blue)}
+:root.dark #desk #tilePic{background:#253339;box-shadow:0 2px 14px #0005}
+:root.dark #desk #tileInfo{color:var(--ink)}
+:root.dark #desk .withSide small a{background:none;color:var(--blue)}
+:root.dark #desk .menu3{background:#1b2224;border:1px solid var(--line);box-shadow:0 14px 40px #0006}
+:root.dark #desk .menu3 button{border:0;background:transparent}
+:root.dark #desk .menu3 button:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled){background:var(--sel);color:#90dfd3}
+:root.dark #desk .menu3 button.sep:before{background:var(--line)}
+:root.dark #desk .menu3 .head3{color:var(--muted)}
+:root.dark #desk .menu3 svg{fill:none;stroke:#90dfd6}
+:root.dark #desk .menu3 kbd{color:var(--muted)}
+:root.dark #desk .menu3 .now>span:after{color:#90dfd4}
+:root.dark #desk #menu31[aria-expanded=true]{background:var(--sel);color:#90dfd3}
+:root.dark #desk :is(#toc,#clip3){background:#1b2224;border-right:1px solid var(--line)}
+:root.dark #desk :is(#tocList,#clipList) button{border:0;background:transparent}
+:root.dark #desk :is(#tocList,#clipList) button:hover{background:#1b322f}
+:root.dark #desk :is(#tocList,#clipList) button[aria-pressed=true]{background:var(--sel);color:#90dfd3}
+:root.dark #desk :is(#tocList,#clipList) i{color:var(--muted)}
+:root.dark #desk .pHead button{border-color:transparent;color:var(--muted)}
+:root.dark #desk .pIcons button{border-color:transparent;background:#1d3030}
+:root.dark #desk .pIcons svg{fill:none;stroke:currentColor}
+:root.dark #desk #props .pRow>span{color:var(--muted)}
+:root.dark #desk #props .pRow input[type=range]{accent-color:var(--blue)}
+:root.dark #desk #props .pRow button[aria-pressed=true],:root.dark #desk #multiObj[aria-pressed=true]{background:var(--sel);border-color:#446a63;color:#90dfd3}
+:root.dark #desk #props .pBlock{border-top:1px solid var(--line)}
+:root.dark #desk #props .pBlock small{color:var(--muted)}
+:root.dark #desk #letter .strip{border:0;background:transparent}
+:root.dark #desk .drop{border:1.5px dashed #446b64;background:linear-gradient(#1b2224,#1d2926)}
+:root.dark #desk #introEdit .quick button{background:#1b2224}
+:root.dark #desk #introEdit .quick button:hover{border-color:#446a63;background:#1a2428}
+:root.dark #desk #recentBox{background:#1b2224;border:1px solid var(--line)}
+:root.dark #desk #recentBox label input{accent-color:var(--blue)}
+:root.dark #desk #recentBox>small{color:var(--muted)}
+:root.dark #desk #recentList p{color:var(--muted)}
+:root.dark #desk .recent{border:1px solid var(--line)}
+:root.dark #desk .recent.unsaved{border-color:#6a5344;background:#2b221c}
+:root.dark #desk #introEdit .recent button{border:0;background:transparent}
+:root.dark #desk .recent small{color:var(--muted)}
+:root.dark #desk #introEdit .recent button:last-child{color:var(--muted)}
+@media(max-width:800px){:root.dark #desk :is(#toc,#clip3){box-shadow:0 0 14px #0007}
+:root.dark #desk #ctx3{background:#0b263255}
+:root.dark #desk .menu3 button.head3{background:#1b2224;color:#90dfd3;border-bottom:1px solid var(--line)}
+:root.dark #desk #props{border-left:0;border-top:1px solid var(--line);box-shadow:0 -6px 24px #0005}
+:root.dark #desk #opt3{border-left:0;border-top:1px solid var(--line)}}
+:root.dark #desk :is(#float3,#penbox3){background:#1c2427;border:1px solid #414d5f;box-shadow:0 8px 24px #0007;color:#c9cfd9}
+:root.dark #desk :is(#float3,#penbox3) .sep{background:#2a3c44}
+:root.dark #desk .tb{border:0;background:transparent;color:#c9cfd9}
+:root.dark #desk .tb:hover:not(:disabled){background:#1f2736}
+:root.dark #desk .tb.act{background:#1e2632}
+:root.dark #desk .tb[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--blue)}
+:root.dark #desk .tb.txt,:root.dark #desk .tb.txt:hover:not(:disabled){color:#fff;background:#d97706}
+:root.dark #desk .tb.txt.go,:root.dark #desk .tb.txt.go:hover:not(:disabled){background:#15803d}
+:root.dark #desk .tb.txt.done,:root.dark #desk .tb.txt.done:hover:not(:disabled){background:#2563eb}
+:root.dark #desk #float3 .grip{color:#a4aab3}
+:root.dark #desk :is(#float3,#penbox3) .close{border:0;background:transparent;color:#b0b4bc}
+:root.dark #desk :is(#float3,#penbox3) .close:hover{background:#d11a2a;color:#fff}
+:root.dark #desk .boxbtn{border:1px solid #444e61;background:#1b2224;color:#c9cfd9}
+:root.dark #desk .boxbtn[aria-pressed=true]{background:var(--sel);border-color:#35c0aa}
+:root.dark #desk #float3 .slider input{border:0;accent-color:var(--blue)}
+:root.dark #desk .pencil{border:0;background:transparent}
+:root.dark #desk .pencil:hover:not(:disabled){background:#1f2736}
+:root.dark #desk #penbox3 .pencil[aria-pressed=true]{background:var(--sel)}
+:root.dark #desk #penbox3 .more{border:0;background:#1e2632;color:#b8c6d8}
+:root.dark #desk .printBox fieldset{border:1px solid var(--line)}
+:root.dark #desk .printBox legend{color:#90dfd3}
+:root.dark #desk #promptBody .printBox input:is([type=radio],[type=checkbox]){accent-color:var(--blue)}
+:root.dark #desk #printView{background:#1f2a3a}
+:root.dark #desk #printPic{box-shadow:0 1px 10px #0008}
+:root.dark #desk #promptBody #printNav input{border:0;accent-color:var(--blue)}
+:root.dark #desk #pDoc{color:var(--ink)}
+:root.dark #desk #pWarn{background:#371c15;color:#df9f90}
+:root.dark #desk #rdView[data-look=warm]{background:#4a4234}
+:root.dark #desk #rdView[data-look=dark]{background:#0d1114}
+:root.dark #desk #rdSpeed{border:0;accent-color:#5fd3c0}
+:root.dark #desk.wide>.strip:first-child .brand{border:0}
+:root.dark #desk.wide #modes{background:#1f2d33;box-shadow:none;border:0}
+:root.dark #desk.wide #quick3{border-right:1px solid #445b61}
+:root.dark #desk.wide #quick3 button{border:0;color:#c0cfdf;background:transparent}
+:root.dark #desk.wide #quick3 button:hover:not(:disabled){background:#1b2224}
+:root.dark #desk.wide #quick3 svg{fill:none;stroke:currentColor}
+:root.dark #desk.wide #modes .tabs{border:0}
+:root.dark #desk.wide #modes .tabs button{border:0;color:#c0cfdf}
+:root.dark #desk.wide #modes .tabs button:hover{background:#1b222488}
+:root.dark #desk.wide #modes .tabs button.active{border:0;color:#90dfd3}
+:root.dark #desk.wide #modes .tabs button.active:after{background:#0c7c6c}
+:root.dark #desk.wide #modes #keep3{color:#fff;background:#0c7c6c}
+:root.dark #desk.wide #modes #keep3:hover{background:#095f53;color:#fff}
+:root.dark #desk.wide #modes #saveEdit{color:#90dfd3;background:#1b2224;border:1px solid #436962}
+:root.dark #desk.wide #modes #keep3[hidden]+#saveEdit{color:#fff;background:#0c7c6c}
+:root.dark #desk #keep3[hidden]+#saveEdit{color:#fff;background:#0c7c6c}
+:root.dark #desk #noteK{background:#0a5c50f2;color:#fff}
+:root.dark #desk #noteK.bad{background:#a42121f2}
+:root.dark #desk.wide #menus3{border-left:1px solid #445b61}
+:root.dark #desk.wide #menus3 button{border:0;background:transparent;color:#b8c6d8}
+:root.dark #desk.wide #menus3 button:hover{background:#1b2224}
+:root.dark #desk.wide #menus3 svg{background:var(--c);fill:none;stroke:#fff}
+:root.dark #desk.wide #menus3 i{color:var(--muted)}
+:root.dark #desk.wide #docs{border:0;background:#1f2d33}
+:root.dark #desk.wide #docs div{border:0;background:#244942;box-shadow:none}
+:root.dark #desk.wide #docs div:hover{background:#2a534b}
+:root.dark #desk.wide #docs div.current{background:#0c7c6c}
+:root.dark #desk.wide #docs div button{border:0;background:transparent;color:#90dfd2}
+:root.dark #desk.wide #docs div.current button{color:#fff}
+:root.dark #desk.wide #docs div button:last-child:hover{background:#0b4a4033}
+:root.dark #desk.wide #docs div.current button:last-child:hover{background:#1b222440}
+:root.dark #desk:not(.wide) #docs div{background:#244942}
+:root.dark #desk:not(.wide) #docs div button{color:#90dfd2}
+:root.dark #desk:not(.wide) #docs div.current{border-color:transparent;background:#0c7c6c;box-shadow:none}
+:root.dark #desk:not(.wide) #docs div.current button{color:#fff}
+:root.dark #desk.wide #docs .plus3{border:0;background:transparent;color:#b8c5cf}
+:root.dark #desk.wide #view3 #toolSearch{background:#1b2224}
+:root.dark #desk.wide #base #foot{border:0}
+:root.dark #desk.wide #ver3{color:var(--muted)}
+:root.dark #desk.wide #tools3{background:#1f2d33;border:0}
+:root.dark #desk.wide #tools3 .bar{background:#1b2224;box-shadow:0 1px 4px #0005}
+:root.dark #desk.wide #tools3 #opt3{border:0;background:#1b2224;box-shadow:0 1px 4px #0005}
+:root.dark #desk.wide .grp{border-right:1px solid #40575c}
+:root.dark #desk.wide .grp:last-child{border:0}
+:root.dark #desk.wide #tools3 .grp button:not([hidden]){border:0}
+:root.dark #desk.wide #tools3 .grp button svg{fill:none;stroke:#90dfd6}
+:root.dark #desk.wide #tools3 .bar button:hover:not(:disabled){background:#1f3533}
+:root.dark #desk.wide #tools3 .bar button[aria-pressed=true]{background:var(--sel)}
+:root.dark #desk.wide #left3{background:#1e2a2f;border-right:1px solid var(--line)}
+:root.dark #desk.wide #left3 button{border:0;background:transparent;color:#b8c6d8}
+:root.dark #desk.wide #left3 button:hover{background:#1b2224}
+:root.dark #desk.wide #left3 svg{fill:none;stroke:#90dfd6}
+:root.dark #desk.wide #left3 button[aria-pressed=true],:root.dark #desk.wide:has(#rail:not([hidden])) #railBtn,:root.dark #desk.wide:has(#toc:not([hidden])) #bookmarks,:root.dark #desk.wide:has(#clip3:not([hidden])) #clip8{background:var(--sel);color:#90dfd3}
+:root.dark #desk.wide #left3 button:nth-child(2):after{background:#2d3f46}
+:root.dark #desk.wide #base{background:#1e2a2f}
+:root.dark #desk.wide #viewbar .end3{background:transparent}
+:root.dark #desk.wide #viewbar .end3 svg{fill:none;stroke:currentColor}
+:root.dark #desk>.strip:first-child{background:#1f2d33;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
+:root.dark #desk>.strip:first-child :is(.brand,#titleFile){color:#90c7df}
+:root.dark #desk>.strip:first-child .brand b{color:#dfa790}
+:root.dark #desk>.strip:first-child button:not(.primary){color:#c0cfdf}
+:root.dark #desk>.strip:first-child button:not(.primary):hover:not(:disabled){background:#1b2224;color:var(--ink)}
+:root.dark #desk.projection.top9 #editTools,:root.dark #desk.projection.foot9 #base,:root.dark #desk #reader.full9.top9 #rdTop,:root.dark #desk #reader.full9.foot9 #rdBottom{box-shadow:0 0 18px #0007}
+:root.dark #desk.projection #paper{box-shadow:none}
+:root.dark #desk .corner9 button{border:1px solid #45454555;background:#12394ad9;color:#fff}
+:root.dark #desk .corner9 svg{fill:none;stroke:currentColor}
+:root.dark #desk.projection>.tip9.on,:root.dark #desk #reader.full9>.tip9.on{background:#12394ae0;color:#fff}
+:root.dark #desk .seek4{background:#1b2224;border:1px solid var(--line)}
+:root.dark #desk .seek4:focus-within{border-color:#35c0aa;box-shadow:0 0 0 2px #0005}
+:root.dark #desk #introEdit .seek4 svg{fill:none;stroke:var(--muted)}
+:root.dark #desk .seek4 input{border:0;outline:0;background:transparent}
+:root.dark #desk #bench4 h2{color:var(--navy)}
+:root.dark #desk #pinList4 p{color:var(--muted)}
+:root.dark #desk #introEdit .chip4{border:1px solid var(--line);background:#1b2224}
+:root.dark #desk #introEdit .chip4:hover{border-color:var(--h)}
+:root.dark #desk .ic4{background:color-mix(in srgb,var(--h) 13%,#1b2224)}
+:root.dark #desk #introEdit .quick .go4 .ic4 svg,:root.dark #desk #introEdit .ic4 svg,:root.dark #desk .row4 .ic4 svg{background:none;fill:none;stroke:var(--h)}
+:root.dark #desk #introEdit #allBtn4{border:0;background:transparent;color:var(--blue)}
+:root.dark #desk #introEdit .quick .go4{border:1px solid var(--line);background:#1b2224}
+:root.dark #desk #introEdit .quick .go4:hover{border-color:var(--h);box-shadow:0 3px 12px #0003}
+:root.dark #desk .go4 b{color:var(--navy)}
+:root.dark #desk #introEdit .go4 small{color:var(--muted)}
+:root.dark #desk #introEdit .go4 em{background:none;color:var(--h)}
+:root.dark #desk #introEdit .quick .pin4{border:0;background:transparent}
+:root.dark #desk #introEdit .quick .pin4:is(:hover,:focus-visible,[aria-pressed=true]){background:#1e3232}
+:root.dark #desk #introEdit .quick .pin4 svg{background:none;fill:none;stroke:var(--ink)}
+:root.dark #desk #introEdit .quick .pin4[aria-pressed=true] svg{fill:var(--h);stroke:var(--h)}
+:root.dark #desk #none4{color:var(--muted)}
+:root.dark #desk #seek4{border:0;box-shadow:0 12px 50px #000b}
+:root.dark #desk .row4{border:0;background:transparent}
+:root.dark #desk .row4 small{color:var(--muted)}
+:root.dark #desk .row4:is(.at4,:hover){background:#1c3832}
+:root.dark #rail .th:not(:has(canvas))::before{background:#1b2224;border:1px solid #43565d}
+:root.dark #desk #defBox{border:1px solid #446a61;background:#1d3630}
+:root.dark #desk #clipList p{color:var(--muted)}
+:root.dark #desk #railHead{background:#1b2224;border-bottom:1px solid var(--line)}
+:root.dark #desk #railHead b{color:var(--ink)}
+:root.dark #desk .icoG{border:0;background:transparent;color:#b8c6d8}
+:root.dark #desk .icoG:hover:not(:disabled){background:#1d3630;color:#90dfd3}
+:root.dark #desk .icoG svg{fill:none;stroke:currentColor}
+:root.dark #desk #editPagesBtn{background:#c2410c;border-color:#c45c31;color:#fff}
+:root.dark #desk #railHead.editing{background:#1d3630}
+:root.dark #desk #railHead.editing #editPagesBtn{background:#0c7c6c;border-color:#35c0aa}
+:root.dark #desk #sizeBox input{accent-color:var(--blue)}
+:root.dark #desk #sizeBox i{border:solid transparent;border-bottom-color:#7a8b99;border-top:0}
+:root.dark #desk #sizeBox .smallG{border-width:0 5px 7px}
+:root.dark #desk #sizeBox .bigG{border-width:0 8px 11px}
+:root.dark #desk #toolsG hr{border:0;background:var(--line)}
+:root.dark #desk #toolsG [data-do=刪除]{color:#df9590}
+:root.dark #desk :is(#tocTools,#clipTools){border-bottom:1px solid var(--line)}
+:root.dark #desk #gripG:not(.shut):is(:hover,.pull){background:linear-gradient(90deg,transparent 3px,#0c7c6c 3px 5px,transparent 5px)}
+:root.dark #desk #foldG{border:1px solid var(--line);border-left:0;background:#1b2224;color:#b8c6d8}
+:root.dark #desk #foldG:hover{background:#0c7c6c;color:#fff}
+:root.dark #desk #foldG svg{fill:currentColor;stroke:none}
+:root.dark #desk.wide:has(#rail:not([hidden])) #railBtn,:root.dark #desk.wide:has(#toc:not([hidden])) #bookmarks,:root.dark #desk.wide:has(#clip3:not([hidden])) #clip8{box-shadow:inset 3px 0 0 var(--blue)}
+:root.dark .textLayer ::selection{background:#3f8fd166}
+:root.dark #desk .theme3,:root.dark #desk>.strip:first-child .theme3{border:1px solid #c48f31!important;background:#403419!important;color:#dfbf90!important}
+:root.dark #desk .theme3 svg{background:none;fill:none;stroke:currentColor}
+:root.dark #desk .theme3 i{background:#1b2224;box-shadow:0 1px 3px #0009}
+:root.dark #desk #railHead.editing{background:#1d3630}
+:root.dark #desk #railHead.editing #editPagesBtn{background:#0c7c6c;border-color:#35c0aa;color:#fff}
+:root.dark #desk #rail .acts button:last-child{color:#ffb4a8}
+:root.dark nav{background:#24333a}
+:root.dark nav button{background:transparent;color:#b5c7ce}
+:root.dark nav button[aria-pressed=true]{background:#1b2224;color:#90dfd4;box-shadow:0 1px 5px #0004}
+:root.dark #convert input[type=file]{border:2px dashed #446a63;background:#1e2a28}
+:root.dark ::file-selector-button{background:#1c3b35;color:#90dfd3;border:0}
+:root.dark #docx{background:#0c7c6c;color:#fff}
+:root.dark textarea{border:1px solid #446a63}
+:root.dark #images img{border:1px solid #3d495f}
+:root.dark #images a,:root.dark #export a{background:#107362}
+:root.dark #status{color:#90dfd3}
+:root.dark select{border:1px solid #446a63}
+:root.dark{color-scheme:dark}
+:root.dark ::file-selector-button{color:#d5f3ec}
+:root.dark dialog{background:#1a2429;color:#e3eaee;border-color:#3a4b54}
+:root.dark #desk #introEdit .go4 em{color:color-mix(in srgb,var(--h) 50%,#fff)}:root.dark #desk #introEdit .go4 i{color:color-mix(in srgb,var(--h) 50%,#fff)}:root.dark #desk #introEdit .go4 i svg{stroke:color-mix(in srgb,var(--h) 50%,#fff)}
+:root.dark #desk .theme3,:root.dark #desk>.strip:first-child .theme3{background:#1d2c55!important;border-color:#5b74c4!important;color:#cfdcff!important}
+:root.dark #desk .theme3 i{background:#40579c;transform:translateX(30px)}
+:root.dark #desk.wide #theme9 i{transform:translateX(26px)}
+:root.dark #desk .theme3 svg{opacity:.55}:root.dark #desk .theme3 svg+svg{opacity:1}
+:root.dark #desk #editPagesBtn{background:#e8590c;border-color:#e8590c;color:#1a0d04}
+:root.dark #desk #railHead.editing #editPagesBtn{background:#0c7c6c;border-color:#2a9786;color:#fff}
+@media(max-width:420px){:root.dark #desk>.strip:first-child .theme3 i{transform:translateX(20px)}}
+</style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
 <section><input hidden type=file accept=".pdf,application/pdf" id=file><button id=pick><svg width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M9 3H32L46 17V55H9Z" fill="#fff"/><path d="M32 3V17H46M27 45V25M18 34L27 25L36 34"/></svg><strong id=namebox>選擇 PDF 或拖曳到這裡</strong><small id=sizebox>一次處理一份，檔案不會上傳</small></button>
 <h2>壓縮程度</h2><div class=row>
 <label><input type=radio name=q value=0><span>保留細節<small>列印講義</small></span></label>
