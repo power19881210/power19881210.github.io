@@ -1596,11 +1596,16 @@
         }
         let { W, H } = page;
         const seen = page.atoms.map((a) => a.text).join("");
-        if (!seen.trim() && page.hidden.length) page.atoms = page.hidden;
+        // 整頁掃描圖加上看不見的文字層（可搜尋的 PDF）：當成掃描檔處理，否則字會疊在圖上
+        const veiled = !seen.trim() && page.hidden.length > 0,
+          sheet = (b) => (b[2] - b[0]) * (b[3] - b[1]) > W * H * 0.85,
+          scan = veiled && page.pics.some(sheet);
+        if (veiled) page.atoms = page.hidden;
+        if (scan) page.pics = page.pics.filter((b) => !sheet(b));
         const words = page.atoms.map((a) => a.text).join("").trim();
         let ocr =
           o.how === "ocr" ||
-          (o.how !== "text" && (!words || words.includes("\ufffd") || /^\d{1,4}$/.test(words)));
+          (o.how !== "text" && (scan || !words || words.includes("\ufffd") || /^\d{1,4}$/.test(words)));
         // 完全空白或只有向量圖的頁面不必辨識
         if (ocr && o.how !== "ocr" && !words && pg && !page.pics.length && !page.shapes.length) ocr = false;
         const big = (b) => (b[2] - b[0]) * (b[3] - b[1]) > W * H * 0.85;

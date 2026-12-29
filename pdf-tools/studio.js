@@ -107,7 +107,28 @@
     document.body.style.overflow = on ? "hidden" : "";
     if (on && doc) show();
   }
-  E("other").onclick = () => toggle(false);
+  // 開著文件時，壓縮與轉檔直接用目前的內容，不必重新選檔
+  E("other").onclick = async () => {
+    let f;
+    if (doc && !locked) {
+      endType();
+      await work(async () => {
+        f = new File([await make(pages)], base() + ".pdf", { type: "application/pdf" });
+      }, "帶入目前的文件");
+      if (!f) return;
+    }
+    toggle(false);
+    if (!f) return;
+    const put = new DataTransfer();
+    put.items.add(f);
+    document.querySelectorAll("nav button")[0].click();
+    // 壓縮與轉檔各有一個選檔欄位，兩邊都帶入
+    for (const id of ["file", "source"]) {
+      const box = document.getElementById(id);
+      box.files = put.files;
+      box.dispatchEvent(new Event("change"));
+    }
+  };
   E("backEdit").onclick = () => toggle(true);
   toggle(true);
   E("openBtn").onclick = E("startEdit").onclick = () => file.click();
@@ -1757,8 +1778,8 @@
   }
   const firstPick = () =>
     picked.size && !picked.has(pos) ? Math.min(...picked) : pos;
-  function sidePick(onView) {
-    let set = picked.size ? new Set(picked) : new Set([pos]),
+  function sidePick(onView, every) {
+    let set = picked.size ? new Set(picked) : new Set(every ? pages.keys() : [pos]),
       view = firstPick(),
       last = view,
       bad = false;
@@ -3880,10 +3901,24 @@
       "<div class=withSide>" +
         sideHtml +
         "<div><div id=ocrKind class=seg3><button data-v=text aria-pressed=true>取得文字<small>可複製、下載</small></button><button data-v=pdf aria-pressed=false>可搜尋的 PDF<small>外觀不變，可選字</small></button></div><p>辨識繁體中文和英文。歪斜、有陰影、橫放、顛倒、直排和左右兩欄的頁面都會自動處理。手寫字、公式和表格容易出錯，請核對。</p><p>第一次使用會下載約 27 MB 的辨識模型，之後可離線使用。每頁約幾秒到十幾秒，可中途取消。可搜尋的 PDF 只包含所選的頁面。</p></div></div>",
-      async () => {
+      async function go(sure) {
         const set = chosen(),
           index = [...set].sort((a, b) => a - b),
           list = index.map((i) => pages[i]);
+        // 本來就有文字的 PDF 不必 OCR，重新辨識反而容易認錯
+        if (sure !== true && (await hasWords(list))) {
+          popup(
+            "這份文件不用 OCR",
+            "<p>裡面本來就有文字，可以直接選取、複製和搜尋。重新辨識反而容易認錯字，表格也會變亂。</p><p>要改成 Word，請按「匯出 Word」。</p><button id=ocrAnyway>仍要用 OCR 辨識</button>",
+            () => void setTimeout(() => E("word3").click()),
+            "匯出 Word",
+          );
+          E("ocrAnyway").onclick = () => {
+            E("close3").click();
+            work(() => go(true), "OCR 文字辨識");
+          };
+          return false;
+        }
         if (kind === "pdf") return ocrPdf(list);
         const text = await ocrText(list);
         if (!text.some(Boolean))
@@ -3942,7 +3977,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.8.0" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.8.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -11363,7 +11398,7 @@
     ]),
     wrap3("編輯", [tool8("edit", "編輯內容", "big"), tool8("text"), tool8("light"), go8("sign", "簽名"), go8("insert", "插入圖片"), tool8("erase"), go8("palette", "筆盒")]),
     wrap3("上課", [go8("project", "全螢幕投影", "big"), tool8("mask"), go8("reveal", "揭曉一題"), go8("zhuyin", "注音")]),
-    wrap3("轉換與保護", [go8("ocrBar", "OCR", "big", paths.ocr3), go8("word3", "轉 Word", "", paths.word3), go8("other", "壓縮", "", "M4 8h14l-4-4M20 16H6l4 4"), go8("tile3", "分割列印"), go8("redact", "永久塗黑")]),
+    wrap3("轉換與保護", [go8("ocrBar", "OCR", "big", paths.ocr3), go8("word3", "匯出 Word", "", paths.word3), go8("other", "壓縮", "", "M4 8h14l-4-4M20 16H6l4 4"), go8("tile3", "分割列印"), go8("redact", "永久塗黑")]),
   );
   view3.append(
     wrap3("閱讀", [go8("readMode", "閱讀模式", "big", ICON3.book), go8("project", "全螢幕投影", "big")]),
@@ -11675,32 +11710,69 @@
 
   // ----- 首頁：推薦工具、釘選與尋找工具 -----
   // [按鈕 id 或 tool:名稱, 名稱, 說明, 色系, 是否要先開檔, 搜尋用別名]
-  // 轉 Word：把檔案直接帶到轉檔頁，選好輸出方式就能開始
-  function toWord(f) {
-    E("other").click();
-    document.querySelectorAll("nav button")[2].click();
-    const box = document.getElementById("source"),
-      put = new DataTransfer();
-    put.items.add(f);
-    box.files = put.files;
-    box.dispatchEvent(new Event("change"));
-    scrollTo(0, 0);
-    document.getElementById("start").focus();
-  }
-  on("word3", async () => {
+  // 匯出 Word：直接用目前打開的文件，在原畫面轉好就下載
+  on("word3", () => {
     if (!doc || locked) return;
     endType();
-    let f;
-    await work(async () => {
-      f = new File([await make(pages)], base() + ".pdf", { type: "application/pdf" });
-    }, "準備轉 Word");
-    if (f) toWord(f);
+    let chosen,
+      look = "layout";
+    popup(
+      "匯出 Word",
+      "<div class=withSide>" +
+        sideHtml +
+        "<div><p id=wordFile></p><div id=wordLook class=seg3><button data-v=layout aria-pressed=true>可以編輯<small>保留版面、文字和表格</small></button><button data-v=image aria-pressed=false>和原檔一樣<small>每頁一張圖，不能改字</small></button></div><p>直接用目前打開的內容，包含註記、刪頁和裁剪，不用重新選檔。</p><p>掃描檔會自動辨識文字。沒有框線的表格和複雜算式可能會跑掉，請核對。</p></div></div>",
+      async () => {
+        const list = [...chosen()].sort((a, b) => a - b).map((n) => pages[n]),
+          f = new File([await make(list)], base() + ".pdf", { type: "application/pdf" });
+        let r;
+        try {
+          r = await PdfWord.make(f, {
+            look,
+            how: "auto",
+            until,
+            say: (t) => {
+              if (job && !job.off) E("jobText").textContent = "正在轉換" + t;
+            },
+            read: (image, label) =>
+              until(
+                PdfOcr.read(image, (t) => {
+                  if (job && !job.off) E("jobText").textContent = label + "，" + t;
+                }),
+              ),
+          });
+        } finally {
+          PdfOcr.close();
+        }
+        download(r.blob, base() + ".docx");
+        tellK(
+          "已匯出 Word，共 " + r.pages + " 頁" +
+            (r.tables ? "、" + r.tables + " 個表格" : "") +
+            (r.ocr ? "。其中 " + r.ocr + " 頁是掃描檔，請核對文字" : "") + "。",
+        );
+      },
+      "匯出 Word",
+    );
+    E("wordFile").textContent = "檔案：" + (docs[active].disk?.name || source.name);
+    segment("wordLook", (v) => (look = v));
+    chosen = sidePick(null, true);
   });
-  on("wordGo", () =>
-    doc
-      ? E("word3").click()
-      : askFiles(".pdf,.jpg,.jpeg,.png,.webp", (fs) => fs[0] && toWord(fs[0])),
-  );
+  // 頁面是否本來就有文字；看不見的 OCR 文字層也算
+  async function hasWords(list) {
+    const lib = await import("./pdf.min.mjs"),
+      d = await until(
+        lib.getDocument({ data: await make(list), isEvalSupported: false, cMapUrl: new URL("cmaps/", document.baseURI).href, cMapPacked: true }).promise,
+      );
+    let n = 0;
+    try {
+      for (let i = 1; i <= d.numPages; i++) {
+        const text = (await until((await d.getPage(i)).getTextContent())).items.map((x) => x.str || "").join("");
+        if (text.replace(/\s/g, "").length > 20 && !text.includes("\ufffd")) n++;
+      }
+    } finally {
+      await d.destroy();
+    }
+    return n > d.numPages / 2;
+  }
   const list4 = [
       ["join2", "兩頁拼一頁", "A4 拼 B4 · A3 · 8K", "page", 1, "合併 併頁 b4 講義 縮印"],
       ["insert3", "合併 PDF", "接上另一份檔案 · 空白頁", "page", 1, "插入 頁面 檔案 加頁"],
@@ -11708,7 +11780,7 @@
       ["palette", "筆盒", "六種筆 · 圖形 · 印章", "mark", 1, "畫筆 螢光筆 重點 毛筆 粉筆"],
       ["print3", "列印", "先看預覽 · 小冊子", "out", 1, "列印中心 印表機 每張多頁"],
       ["quickOcr", "OCR 辨識", "掃描檔、照片轉文字", "scan", 0, "文字辨識 掃描 辨識 取字"],
-      ["wordGo", "PDF 轉 Word", "保留版面 · 可改字", "turn", 0, "doc docx 轉檔 轉換 文書"],
+      ["word3", "PDF 轉 Word", "保留版面 · 可改字", "turn", 1, "匯出 doc docx 轉檔 轉換 文書"],
       ["quickConvert", "壓縮 PDF", "縮小檔案，方便寄送", "turn", 0, "壓縮與轉檔 瘦身 變小 轉檔"],
       ["project", "全螢幕投影", "點畫面翻頁 · 遮答案", "teach", 1, "上課 投影 簡報"],
       ["redact", "永久塗黑", "姓名 · 電話 · 個資", "safe", 1, "遮蔽 個資 隱私"],
@@ -11740,7 +11812,6 @@
     best4 = 12,
     home4 = E("introEdit").querySelector(".quick"),
     more4 = {
-      wordGo: paths.word3,
       quickConvert: "M4 8h14l-4-4M20 16H6l4 4",
       quickOcr: "M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9",
       photoGo: "M3 7h4l2-3h6l2 3h4v13H3ZM12 9.5a4 4 0 1 1-.1 0",
@@ -11760,7 +11831,7 @@
     next4 = null,
     all4 = false;
   try {
-    pins4 = JSON.parse(localStorage.getItem("pdf-pins") || "[]").filter((id) => list4.some((t) => t.id === id));
+    pins4 = JSON.parse(localStorage.getItem("pdf-pins") || "[]").map((id) => (id === "wordGo" ? "word3" : id)).filter((id) => list4.some((t) => t.id === id));
   } catch {}
   // 需要文件的工具：還沒開檔就先請使用者選檔，開好後接著打開工具
   function use4(t) {
@@ -13113,7 +13184,7 @@
         viaBtn("抽號…", "random3"),
       ],
       convert: () => [
-        viaBtn("Word…", "word3"),
+        viaBtn("匯出 Word…", "word3"),
         viaBtn("OCR 文字辨識…", "ocr3"),
         viaBtn("PNG 圖片…", "pngs", "", true),
         viaBtn("JPG 圖片…", "jpg"),
@@ -13121,7 +13192,7 @@
         viaBtn("Excel", "excel"),
         viaBtn("Markdown", "md"),
         viaBtn("點陣化另存", "flatten", "", true),
-        viaBtn("壓縮 PDF 與其他轉檔", "other"),
+        viaBtn("壓縮 PDF…", "other"),
       ],
     },
     group = (name, key, path, sep) => [
@@ -13652,7 +13723,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.8 操作說明",
+      "PDF 編輯小幫手 2.8.1 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
