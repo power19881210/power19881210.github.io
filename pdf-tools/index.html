@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.8.1</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>2.8.2</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -1077,7 +1077,7 @@ main button,main a{border-radius:8px}
 <main><button id="backEdit">回到 PDF 編輯器</button><header><span>PDF 編輯小幫手　／　文件工具</span><em>●　本機處理</em></header>
 <style>
 nav{display:flex;gap:4px;background:#e0eaea;border-radius:13px;padding:5px;margin-top:22px}nav button{background:transparent;color:#3f5660;padding:10px 2px;font-size:clamp(13px,3.3vw,16px)}nav button[aria-pressed=true]{background:white;color:#0c7c6c;box-shadow:0 1px 5px #0a5c5022}#convert input[type=file]{width:100%;border:2px dashed #93d1c6;background:#f4faf9;padding:22px 10px;border-radius:12px;font:inherit}::file-selector-button{background:#dcf1ed;color:#0a5c50;padding:10px;border:0;border-radius:6px;margin-right:8px}#convert>*+*{margin-top:16px}#convert .stop[hidden]{display:none}#strategy{width:100%}#strategy[hidden]{display:none}#lookBox{display:grid;gap:6px;text-align:left;margin-bottom:12px;font-weight:600}#lookBox[hidden]{display:none}#docx{display:block;background:#0c7c6c;color:#fff;text-align:center;text-decoration:none;font-weight:700;padding:14px;border-radius:12px}textarea{width:100%;padding:12px;font:inherit;min-height:230px;border:1px solid #93d1c6;border-radius:10px}#images img{width:100%;border:1px solid #dae2f0}#images a,#export a{background:#107362;margin:8px 0 20px}#render{position:absolute;left:-30000px;top:0;width:1200px}#status{color:#0a5c50}select{padding:8px;border:1px solid #93d1c6;border-radius:8px;font:inherit;max-width:100%}
-</style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
+#quit[hidden]{display:none!important}</style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
 <section><input hidden type=file accept=".pdf,application/pdf" id=file><button id=pick><svg width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M9 3H32L46 17V55H9Z" fill="#fff"/><path d="M32 3V17H46M27 45V25M18 34L27 25L36 34"/></svg><strong id=namebox>選擇 PDF 或拖曳到這裡</strong><small id=sizebox>一次處理一份，檔案不會上傳</small></button>
 <h2>壓縮程度</h2><div class=row>
 <label><input type=radio name=q value=0><span>保留細節<small>列印講義</small></span></label>
@@ -1136,30 +1136,14 @@ SOFTWARE.
 const $=id=>document.getElementById(id),pick=$('pick'),file=$('file'),go=$('go'),msg=$('msg'),out=$('out'),bar=$('bar'),rad=[...document.querySelectorAll('[name=q]')],mode=()=>rad.findIndex(x=>x.checked),fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'
 let f,busy=false,quit=false
 $('quit').onclick=()=>{quit=true;msg.textContent='正在取消…'}
-function clearResult(){if(out.hasAttribute('href'))URL.revokeObjectURL(out.href);out.removeAttribute('href');out.hidden=true;msg.textContent='';$('info').textContent=['圖片長邊最多 3200 像素，適合保留小字與細線。','圖片長邊最多 2000 像素，兼顧清晰度與檔案大小。','圖片長邊最多 1280 像素，掃描文字可能較模糊。'][mode()]}
+function clearResult(){if(out.hasAttribute('href'))URL.revokeObjectURL(out.href);out.removeAttribute('href');out.hidden=true;msg.textContent='';$('info').textContent=['圖片畫質最高，適合列印和保留小字、細線。','投影、傳送和一般列印都夠清楚。','檔案最小，掃描文字可能較模糊。'][mode()]}
 clearResult();rad.forEach(r=>r.onchange=clearResult)
 function choose(fs){if(busy)return;clearResult();f=fs.length===1&&/\.pdf$/i.test(fs[0].name)?fs[0]:null;go.disabled=!f;$('namebox').textContent=f?f.name:'選擇 PDF 或拖曳到這裡';$('sizebox').textContent=f?fmt(f.size)+'　·　點此更換檔案':'一次處理一份，檔案不會上傳';if(!f)msg.textContent='請選擇一份 PDF。'}
 pick.onclick=()=>file.click();file.onchange=()=>{if(file.files.length)choose(file.files);file.value=''}
 window.ondragover=e=>{e.preventDefault();pick.classList.add('over')};window.ondragleave=()=>pick.classList.remove('over');window.ondrop=e=>{e.preventDefault();pick.classList.remove('over');choose(e.dataTransfer.files)}
-const {PDFDocument,PDFName,PDFRawStream,PDFNumber,decodePDFRawStream}=PDFLib,N=s=>PDFName.of(s)
-async function shrink(doc,ref,o){
-const d=o.dict,v=k=>d.lookup(N(k)),s=k=>String(v(k)),w=+s('Width'),h=+s('Height'),cs=v('ColorSpace'),icc=cs instanceof PDFLib.PDFArray&&String(cs.get(0))==='/ICCBased'&&String(cs.lookup(1)?.dict?.get(N('N')))==='3',rgb=icc||s('ColorSpace')==='/DeviceRGB',filter=s('Filter'),jpeg=filter==='/DCTDecode'
-if((d.has(N('DecodeParms'))&&!/^<<\s*>>$/.test(s('DecodeParms')))||!w||!h||w*h>22000000||Math.max(w,h)>16000||s('BitsPerComponent')!=='8'||(!rgb&&s('ColorSpace')!=='/DeviceGray')||['Mask','SMask','Decode','ImageMask','F'].some(k=>d.has(N(k)))||o.contents.length<2048)return 0
-const limit=[3200,2000,1280][mode()],ratio=Math.min(1,limit/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*ratio));c.height=Math.max(1,Math.round(h*ratio));const g=c.getContext('2d');g.imageSmoothingQuality='high'
-if(jpeg){if(!rgb)return 0;const b=await createImageBitmap(new Blob([o.contents],{type:'image/jpeg'}),{imageOrientation:'none'});if(b.width!==w||b.height!==h){b.close();return 0}g.drawImage(b,0,0,c.width,c.height);b.close()}
-else{
-if(d.has(N("Filter"))&&filter!=="/FlateDecode")return 0
-const a=!d.has(N("Filter"))?o.contents:decodePDFRawStream(o).decode();if(a.length!==w*h*(rgb?3:1))return 0
-const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;const ctx=tmp.getContext('2d'),im=ctx.createImageData(w,h),p=im.data
-for(let i=0,j=0;i<p.length;i+=4){p[i]=a[j++];p[i+1]=rgb?a[j++]:p[i];p[i+2]=rgb?a[j++]:p[i];p[i+3]=255}
-ctx.putImageData(im,0,0);g.drawImage(tmp,0,0,c.width,c.height);tmp.width=0}
-const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',[.9,.76,.52][mode()]));if(!blob||blob.type!=='image/jpeg'||blob.size>=o.contents.length)return 0
-const bytes=new Uint8Array(await blob.arrayBuffer()),nd=d.clone();for(const [k,x] of Object.entries({Width:c.width,Height:c.height,Length:bytes.length,Filter:'DCTDecode',ColorSpace:'DeviceRGB'}))nd.set(N(k),typeof x==='number'?PDFNumber.of(x):N(x))
-if(icc)nd.set(N("ColorSpace"),d.get(N("ColorSpace")));doc.context.assign(ref,PDFRawStream.of(nd,bytes));c.width=0;return 1}
 go.onclick=async()=>{if(!f||busy)return;clearResult();busy=true;quit=false;$('quit').hidden=false;go.disabled=pick.disabled=true;rad.forEach(r=>r.disabled=true);msg.textContent='正在讀取 PDF…';bar.hidden=false;bar.removeAttribute('value')
-try{const doc=await PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false}),imgs=doc.context.enumerateIndirectObjects().filter(([,o])=>o instanceof PDFRawStream&&String(o.dict.get(N('Subtype')))==='/Image');let n=0;bar.max=imgs.length||1
-for(let i=0;i<imgs.length;i++){msg.textContent='處理圖片 '+(i+1)+' / '+imgs.length;try{n+=await shrink(doc,...imgs[i])}catch{}bar.value=i+1;if(i%4===0)await new Promise(r=>setTimeout(r,0));if(quit)throw Error('quit')}
-msg.textContent='正在建立 PDF…';const data=await doc.save({addDefaultPage:false});if(quit)throw Error('quit');if(data.length>=f.size*.9995){msg.textContent='原檔已較小，建議保留原檔。已重新壓縮 '+n+' 張圖片。';return}
-out.href=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));out.download=f.name.slice(0,-4)+'_壓縮.pdf';out.hidden=false;out.textContent='下載 PDF（'+fmt(data.length)+'）';msg.textContent=doc.getPageCount()+' 頁 · '+fmt(f.size)+' → '+fmt(data.length)+' · 節省 '+((1-data.length/f.size)*100).toFixed(1)+'%';$('msg').appendChild(document.createElement('small')).textContent='共 '+imgs.length+' 個圖片物件，'+(n?'已重壓 '+n+' 個。':'僅最佳化文件結構。')
+try{const r=await squeezePdf(new Uint8Array(await f.arrayBuffer()),{level:mode(),quit:()=>quit,step:(i,n)=>{msg.textContent=i<n?'處理圖片 '+(i+1)+' / '+n:'正在建立 PDF…';bar.max=n||1;bar.value=i}}),data=r.data
+if(data.length>=f.size*.9995){msg.textContent='原檔已較小，建議保留原檔。已檢查 '+r.images+' 張圖片。';return}
+out.href=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));out.download=f.name.slice(0,-4)+'_壓縮.pdf';out.hidden=false;out.textContent='下載 PDF（'+fmt(data.length)+'）';msg.textContent=r.pages+' 頁 · '+fmt(f.size)+' → '+fmt(data.length)+' · 節省 '+((1-data.length/f.size)*100).toFixed(1)+'%';$('msg').appendChild(document.createElement('small')).textContent='共 '+r.images+' 張圖片，'+(r.done?'已重壓 '+r.done+' 張。':'僅最佳化文件結構。')
 }catch(e){msg.textContent=e.message==='quit'?'已取消，原檔沒有變更。':/encrypt/i.test(e.message)?'檔案已加密，請改用未加密的副本。':'處理失敗，請確認 PDF 可正常開啟，或改用較小的檔案。'}finally{busy=false;go.disabled=pick.disabled=bar.hidden=false;bar.hidden=$('quit').hidden=true;rad.forEach(r=>r.disabled=false)}}
-</script><script src="studio.js"></script></html>
+</script><script src="squeeze.js?v=1"></script><script src="studio.js"></script></html>

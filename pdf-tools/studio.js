@@ -3977,7 +3977,7 @@
       "安裝 PDF 編輯小幫手",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.8.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=2.8.2" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -11695,15 +11695,49 @@
     swipe9 = e.timeStamp;
     turn9(x < 0 ? 1 : -1);
   });
+  // 滾輪翻頁：頁面還能捲就先捲，到頂端或底端再滾才換頁
+  let push9 = 0,
+    moved9 = 0,
+    last9 = 0,
+    used9 = false;
+  async function roll9(d) {
+    const to = pos + d,
+      full = desk.classList.contains("projection");
+    if (to < 0 || to >= pages.length) {
+      if (full) turn9(d);
+      return;
+    }
+    pos = to;
+    if (full) tip9(to + 1 + " / " + pages.length);
+    await show();
+    // 往下從新頁開頭看起，往上則接到前一頁的底部
+    if (pos === to) stage.scrollTop = d > 0 ? 0 : stage.scrollHeight;
+  }
   stage.addEventListener(
     "wheel",
     (e) => {
-      if (!free9() || e.ctrlKey || e.metaKey || Math.abs(e.deltaY) < 4 || skip9(e.target)) return;
-      if (stage.scrollHeight > stage.clientHeight + 2) return;
+      if (!doc || locked || typing || e.buttons || e.ctrlKey || e.metaKey || e.shiftKey || skip9(e.target)) return;
+      const y = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1),
+        room = stage.scrollHeight - stage.clientHeight;
+      if (!y || Math.abs(y) < Math.abs(e.deltaX)) return;
+      // 觸控板一次滑動會送出很多小量，停手前只換一頁
+      if (e.timeStamp - last9 > 150 || Math.abs(y) >= 60) used9 = false;
+      last9 = e.timeStamp;
+      if (room > 2 && (y > 0 ? stage.scrollTop < room - 2 : stage.scrollTop > 2)) {
+        push9 = 0;
+        moved9 = e.timeStamp;
+        return;
+      }
       e.preventDefault();
-      if (e.timeStamp - wheel9 < 280) return;
+      // 剛換頁或觸控板慣性還在滑時，不要一次跳過好幾頁
+      if (used9 || e.timeStamp - wheel9 < 280) return;
+      push9 = Math.sign(push9) === Math.sign(y) ? push9 + y : y;
+      const glide = room > 2 && e.timeStamp - moved9 < 250;
+      if (Math.abs(push9) < (glide ? 240 : 40)) return;
+      push9 = 0;
+      used9 = Math.abs(y) < 60;
       wheel9 = e.timeStamp;
-      turn9(e.deltaY > 0 ? 1 : -1);
+      roll9(y > 0 ? 1 : -1);
     },
     { passive: false },
   );
@@ -13723,7 +13757,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 2.8.1 操作說明",
+      "PDF 編輯小幫手 2.8.2 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>「選文字」可複製原文或沿文字畫螢光、底線、刪除線，掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖可直接旋轉、複製、插入、刪除與拖曳排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );

@@ -1,0 +1,474 @@
+// PDF 壓縮：重壓圖片（含透明圖片）、合併重複內容、移除用不到的資料
+// squeezePdf(位元組, { level: 0 保留細節 | 1 平衡 | 2 強力, step, quit }) → { data, pages, images, done }
+(() => {
+  "use strict";
+  const { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFArray, PDFDict, PDFRef, PDFStream, decodePDFRawStream } = PDFLib,
+    N = (s) => PDFName.of(s),
+    SIDE = [3200, 2000, 1280], // 圖片長邊像素上限
+    PPI = [300, 150, 100], // 依圖片在頁面上的實際大小換算
+    QUALITY = [0.9, 0.62, 0.42],
+    get = (d, k) => d.lookup(N(k)),
+    str = (d, k) => String(get(d, k)),
+    rest = () => new Promise((r) => setTimeout(r));
+
+  // ----- 讀出圖片像素 -----
+  function filters(d) {
+    const f = get(d, "Filter");
+    if (!f) return [];
+    return f instanceof PDFArray ? f.asArray().map((x, i) => String(f.lookup(i))) : [String(f)];
+  }
+  const isImage = (o) => o instanceof PDFRawStream && str(o.dict, "Subtype") === "/Image";
+  // 解開 DCTDecode 以外的包裝；無法處理時傳回 null
+  function unwrap(o) {
+    const d = o.dict,
+      list = filters(d),
+      jpeg = list.at(-1) === "/DCTDecode",
+      outer = jpeg ? list.slice(0, -1) : list;
+    if (outer.some((f) => !["/FlateDecode", "/LZWDecode", "/ASCII85Decode", "/ASCIIHexDecode", "/RunLengthDecode"].includes(f))) return null;
+    let parm = get(d, "DecodeParms");
+    if (parm instanceof PDFArray) {
+      const all = parm.asArray().map((x, i) => parm.lookup(i)).filter((x) => x instanceof PDFDict && x.keys().length);
+      if (all.length > 1 || (all.length && list.length > 1)) return null;
+      parm = all[0];
+    }
+    if (!(parm instanceof PDFDict) || !parm.keys().length) parm = null;
+    if (jpeg && parm) return null;
+    let bytes = o.contents;
+    if (outer.length) {
+      const c = d.clone();
+      c.delete(N("DecodeParms"));
+      c.set(N("Filter"), d.context.obj(outer.map((f) => f.slice(1))));
+      bytes = decodePDFRawStream(PDFRawStream.of(c, bytes)).decode();
+    }
+    if (parm && !(bytes = unpredict(bytes, parm))) return null;
+    return { bytes, jpeg };
+  }
+  // 還原 PNG 預測
+  function unpredict(a, parm) {
+    const num = (k, v) => (parm.has(N(k)) ? +str(parm, k) : v),
+      kind = num("Predictor", 1);
+    if (kind === 1) return a;
+    if (kind < 10) return null;
+    const colors = num("Colors", 1),
+      bits = num("BitsPerComponent", 8),
+      line = Math.ceil((colors * bits * num("Columns", 1)) / 8),
+      bpp = Math.max(1, (colors * bits) >> 3),
+      rows = Math.floor(a.length / (line + 1)),
+      out = new Uint8Array(rows * line);
+    for (let y = 0; y < rows; y++) {
+      const t = a[y * (line + 1)],
+        from = y * (line + 1) + 1,
+        to = y * line;
+      for (let x = 0; x < line; x++) {
+        const l = x >= bpp ? out[to + x - bpp] : 0,
+          u = y ? out[to + x - line] : 0,
+          c = y && x >= bpp ? out[to + x - line - bpp] : 0;
+        let p = 0;
+        if (t === 1) p = l;
+        else if (t === 2) p = u;
+        else if (t === 3) p = (l + u) >> 1;
+        else if (t === 4) {
+          const q = l + u - c,
+            pl = Math.abs(q - l),
+            pu = Math.abs(q - u),
+            pc = Math.abs(q - c);
+          p = pl <= pu && pl <= pc ? l : pu <= pc ? u : c;
+        }
+        out[to + x] = a[from + x] + p;
+      }
+    }
+    return out;
+  }
+  // 色彩成分數：只處理 RGB 與灰階
+  function parts(d) {
+    const cs = get(d, "ColorSpace");
+    if (cs instanceof PDFArray) {
+      const kind = String(cs.lookup(0));
+      if (kind === "/ICCBased") {
+        const n = +String(cs.lookup(1)?.dict?.get(N("N")));
+        return n === 3 || n === 1 ? n : 0;
+      }
+      return kind === "/CalRGB" ? 3 : kind === "/CalGray" ? 1 : 0;
+    }
+    return { "/DeviceRGB": 3, "/DeviceGray": 1, "/RGB": 3, "/G": 1 }[String(cs)] || 0;
+  }
+  const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  // 回傳原尺寸 RGBA
+  async function pixels(o) {
+    const d = o.dict,
+      w = +str(d, "Width"),
+      h = +str(d, "Height"),
+      n = parts(d);
+    if (!w || !h || !n || w * h > 40e6 || Math.max(w, h) > 16000 || d.has(N("Decode"))) return null;
+    const bits = +str(d, "BitsPerComponent");
+    if (bits !== 8 && !(n === 1 && [1, 2, 4].includes(bits))) return null;
+    const u = unwrap(o);
+    if (!u) return null;
+    const c = canvas(w, h),
+      g = c.getContext("2d", { willReadFrequently: true });
+    if (u.jpeg) {
+      const b = await createImageBitmap(new Blob([u.bytes], { type: "image/jpeg" }), { imageOrientation: "none", colorSpaceConversion: "none" });
+      if (b.width !== w || b.height !== h) return b.close(), null;
+      g.drawImage(b, 0, 0);
+      b.close();
+      return { c, g, w, h, n };
+    }
+    let a = u.bytes;
+    if (bits < 8) {
+      // 1、2、4 位元灰階展開成 8 位元
+      const line = Math.ceil((w * bits) / 8),
+        top = (1 << bits) - 1,
+        b = new Uint8Array(w * h);
+      if (a.length < line * h) return null;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) b[y * w + x] = (((a[y * line + ((x * bits) >> 3)] >> (8 - bits - ((x * bits) & 7))) & top) * 255) / top;
+      a = b;
+    }
+    if (a.length < w * h * n) return null;
+    const im = g.createImageData(w, h),
+      p = im.data;
+    for (let i = 0, j = 0; i < p.length; i += 4) {
+      p[i] = a[j++];
+      p[i + 1] = n === 3 ? a[j++] : p[i];
+      p[i + 2] = n === 3 ? a[j++] : p[i];
+      p[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return { c, g, w, h, n };
+  }
+  function resize(c, w, h) {
+    if (c.width === w && c.height === h) return c;
+    let from = c;
+    // 縮小超過一半時分段處理，細線比較不會斷
+    while (from.width > w * 2 && from.height > h * 2) {
+      const t = canvas(Math.ceil(from.width / 2), Math.ceil(from.height / 2));
+      t.getContext("2d").drawImage(from, 0, 0, t.width, t.height);
+      from = t;
+    }
+    const t = canvas(w, h),
+      g = t.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(from, 0, 0, w, h);
+    return t;
+  }
+
+  // ----- 透明遮罩：用無失真格式，一定是灰階 -----
+  function maskStream(ctx, a, w, h, level) {
+    let soft = 0;
+    for (let i = 0; i < a.length; i++) {
+      a[i] = a[i] < 8 ? 0 : a[i] > 247 ? 255 : a[i];
+      if (a[i] && a[i] < 255) soft++;
+    }
+    const few = level && soft < a.length * 0.12,
+      line = few ? (w + 1) >> 1 : w,
+      raw = new Uint8Array(line * h);
+    if (few) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw[y * line + (x >> 1)] |= Math.round(a[y * w + x] / 17) << (x & 1 ? 0 : 4);
+    // 柔邊較多的遮罩保留 64 階，避免看出色階
+    else for (let i = 0; i < a.length; i++) raw[i] = level ? Math.round((Math.round((a[i] / 255) * 63) / 63) * 255) : a[i];
+    const up = new Uint8Array((line + 1) * h);
+    for (let y = 0; y < h; y++) {
+      up[y * (line + 1)] = 2;
+      for (let x = 0; x < line; x++) up[y * (line + 1) + 1 + x] = raw[y * line + x] - (y ? raw[(y - 1) * line + x] : 0);
+    }
+    const base = { Type: "XObject", Subtype: "Image", Width: w, Height: h, ColorSpace: "DeviceGray", BitsPerComponent: few ? 4 : 8 },
+      one = ctx.flateStream(raw, base),
+      two = ctx.flateStream(up, { ...base, DecodeParms: { Predictor: 15, Colors: 1, BitsPerComponent: few ? 4 : 8, Columns: w } });
+    return one.contents.length <= two.contents.length ? one : two;
+  }
+  // 完全透明的地方填入附近的顏色，JPEG 會小很多，邊緣也不會有雜色
+  function fillClear(c, alpha) {
+    const { width: w, height: h } = c,
+      g = c.getContext("2d", { willReadFrequently: true }),
+      im = g.getImageData(0, 0, w, h),
+      p = im.data;
+    for (let i = 0; i < alpha.length; i++) p[i * 4 + 3] = alpha[i];
+    const cut = canvas(w, h);
+    cut.getContext("2d").putImageData(im, 0, 0);
+    const under = canvas(w, h),
+      u = under.getContext("2d", { willReadFrequently: true });
+    u.imageSmoothingQuality = "high";
+    for (const k of [128, 32, 8, 3]) {
+      const t = resize(cut, Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k))),
+        tg = t.getContext("2d"),
+        ti = tg.getImageData(0, 0, t.width, t.height);
+      for (let i = 3; i < ti.data.length; i += 4) if (ti.data[i] > 8) ti.data[i] = 255;
+      tg.putImageData(ti, 0, 0);
+      u.drawImage(t, 0, 0, w, h);
+    }
+    const f = u.getImageData(0, 0, w, h).data;
+    for (let i = 0; i < alpha.length; i++) {
+      if (alpha[i] < 8) for (let k = 0; k < 3; k++) p[i * 4 + k] = f[i * 4 + 3] ? f[i * 4 + k] : 255;
+      p[i * 4 + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  }
+
+  // ----- 圖片在頁面上實際多大 -----
+  function* tokens(s) {
+    const re = /[\x00\t\n\f\r ]+|%[^\r\n]*|\/[^\x00\t\n\f\r ()<>[\]{}\/%]*|<<|>>|<[^>]*>|[[\]{}]|\(|[^\x00\t\n\f\r ()<>[\]{}\/%]+|[)>]/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const t = m[0];
+      if (t === "(") {
+        let deep = 1,
+          i = re.lastIndex;
+        for (; i < s.length && deep; i++) {
+          const c = s[i];
+          if (c === "\\") i++;
+          else if (c === "(") deep++;
+          else if (c === ")") deep--;
+        }
+        re.lastIndex = i;
+        yield "()";
+      } else if (t === "ID") {
+        // 內嵌圖片：跳到 EI
+        const e = /[\x00\t\n\f\r ]EI(?=[\x00\t\n\f\r ]|$)/g;
+        e.lastIndex = re.lastIndex;
+        const x = e.exec(s);
+        re.lastIndex = x ? e.lastIndex : s.length;
+        yield "EI";
+      } else if (!/^[\x00\t\n\f\r %]/.test(t)) yield t;
+    }
+  }
+  const mul = (a, b) => [
+    a[0] * b[0] + a[1] * b[2],
+    a[0] * b[1] + a[1] * b[3],
+    a[2] * b[0] + a[3] * b[2],
+    a[2] * b[1] + a[3] * b[3],
+    a[4] * b[0] + a[5] * b[2] + b[4],
+    a[4] * b[1] + a[5] * b[3] + b[5],
+  ];
+  const latin = new TextDecoder("latin1");
+  function sizes(doc) {
+    const big = new Map();
+    let left = 6000;
+    const text = (o) => (o instanceof PDFRawStream ? latin.decode(decodePDFRawStream(o).decode()) : o instanceof PDFStream ? latin.decode(o.getUnencodedContents?.() ?? o.getContents()) : "");
+    const run = (s, res, m, deep) => {
+      const xo = res && get(res, "XObject"),
+        stack = [];
+      let args = [];
+      for (const t of tokens(s)) {
+        if (t === "q") stack.push(m);
+        else if (t === "Q") m = stack.pop() || m;
+        else if (t === "cm") {
+          const v = args.slice(-6).map(Number);
+          if (v.length === 6 && v.every(Number.isFinite)) m = mul(v, m);
+        } else if (t === "Do" && xo instanceof PDFDict) {
+          const name = N(String(args.at(-1)).slice(1)),
+            ref = xo.get(name),
+            o = xo.lookup(name);
+          if (isImage(o) && ref instanceof PDFRef) {
+            const w = Math.hypot(m[0], m[1]),
+              h = Math.hypot(m[2], m[3]),
+              was = big.get(ref.tag) || [0, 0];
+            big.set(ref.tag, [Math.max(w, was[0]), Math.max(h, was[1])]);
+          } else if (o instanceof PDFStream && str(o.dict, "Subtype") === "/Form" && deep < 8 && left-- > 0) {
+            const a = get(o.dict, "Matrix"),
+              v = a instanceof PDFArray && a.size() === 6 ? a.asArray().map((x, i) => +String(a.lookup(i))) : null;
+            run(text(o), get(o.dict, "Resources") || res, v ? mul(v, m) : m, deep + 1);
+          }
+        } else if (/^[+-.\d/]/.test(t)) {
+          args.push(t);
+          continue;
+        }
+        args = [];
+      }
+    };
+    for (const page of doc.getPages()) {
+      const c = page.node.Contents(),
+        list = c instanceof PDFArray ? c.asArray().map((x, i) => c.lookup(i)) : c ? [c] : [],
+        unit = +String(page.node.lookup(N("UserUnit"))) || 1;
+      run(list.map(text).join("\n"), page.node.Resources(), [unit, 0, 0, unit, 0, 0], 0);
+    }
+    if (left <= 0) return new Map();
+    return big;
+  }
+
+  // ----- 合併重複、清掉沒用到的物件 -----
+  function each(o, fn) {
+    if (o instanceof PDFStream) o = o.dict;
+    if (o instanceof PDFDict)
+      for (const [k, v] of o.entries()) {
+        const r = fn(v);
+        if (r) o.set(k, r);
+      }
+    else if (o instanceof PDFArray)
+      for (let i = 0; i < o.size(); i++) {
+        const r = fn(o.get(i));
+        if (r) o.set(i, r);
+      }
+  }
+  const walk = (o, fn) =>
+    each(o, (v) => {
+      if (v instanceof PDFRef) return fn(v);
+      if (v instanceof PDFDict || v instanceof PDFArray) walk(v, fn);
+    });
+  function hash(a) {
+    let x = 0x811c9dc5,
+      y = 0x1000193;
+    for (let i = 0; i < a.length; i++) {
+      x = Math.imul(x ^ a[i], 0x01000193);
+      y = Math.imul(y ^ a[i], 0x5bd1e995) + i;
+    }
+    return a.length + "." + (x >>> 0) + "." + (y >>> 0);
+  }
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function merge(ctx) {
+    const sums = new Map();
+    for (let turn = 0; turn < 4; turn++) {
+      const first = new Map(),
+        swap = new Map();
+      for (const [ref, o] of ctx.enumerateIndirectObjects()) {
+        if (!(o instanceof PDFRawStream)) continue;
+        const d = o.dict;
+        // 只合併內容固定的資料：圖片、色彩描述、字型檔
+        if (!isImage(o) && !(d.has(N("N")) && !d.has(N("Type"))) && !d.has(N("Length1"))) continue;
+        if (!sums.has(o)) sums.set(o, hash(o.contents));
+        const key = sums.get(o) + String(d),
+          was = first.get(key);
+        if (!was) first.set(key, [ref, o]);
+        else if (same(was[1].contents, o.contents)) swap.set(ref.tag, was[0]);
+      }
+      if (!swap.size) return;
+      for (const [ref, o] of ctx.enumerateIndirectObjects()) if (!swap.has(ref.tag)) walk(o, (r) => swap.get(r.tag));
+      for (const tag of swap.keys()) ctx.delete(PDFRef.of(...tag.split(" ").slice(0, 2).map(Number)));
+    }
+  }
+  function sweep(ctx) {
+    const live = new Set(),
+      todo = [];
+    const mark = (r) => {
+      if (live.has(r.tag)) return;
+      live.add(r.tag);
+      todo.push(r);
+    };
+    for (const v of Object.values(ctx.trailerInfo)) {
+      if (v instanceof PDFRef) mark(v);
+      else if (v instanceof PDFDict || v instanceof PDFArray) walk(v, mark);
+    }
+    while (todo.length) {
+      const o = ctx.lookup(todo.pop());
+      if (o) walk(o, mark);
+    }
+    if (live.size < 3) return;
+    for (const [ref] of ctx.enumerateIndirectObjects()) if (!live.has(ref.tag)) ctx.delete(ref);
+  }
+
+  // ----- 一張圖片 -----
+  async function shrink(doc, ref, o, level, shown, masks) {
+    const ctx = doc.context,
+      d = o.dict,
+      w = +str(d, "Width"),
+      h = +str(d, "Height"),
+      mref = d.get(N("SMask")),
+      mask = mref ? d.lookup(N("SMask")) : null;
+    if (["ImageMask", "F", "SMaskInData"].some((k) => d.has(N(k))) || get(d, "Mask") instanceof PDFArray) return 0;
+    if (mref && (!(mref instanceof PDFRef) || !isImage(mask) || mask.dict.has(N("Matte")))) return 0;
+    // 舊版壓縮會把遮罩誤存成彩色 JPEG，順便修好
+    const broken = mask && parts(mask.dict) === 3,
+      weight = o.contents.length + (mask ? mask.contents.length : 0);
+    if (weight < 2048 && !broken) return 0;
+    let k = Math.min(1, SIDE[level] / Math.max(w, h));
+    const at = shown.get(ref.tag);
+    if (at && at[0] > 0 && at[1] > 0) k = Math.min(k, Math.max((at[0] / 72) * PPI[level] / w, (at[1] / 72) * PPI[level] / h));
+    if (k > 0.88) k = 1;
+    const tw = Math.max(1, Math.round(w * k)),
+      th = Math.max(1, Math.round(h * k)),
+      src = await pixels(o);
+    if (!src) return 0;
+    let made = null,
+      out = src.c;
+    if (mask) {
+      const m = await pixels(mask);
+      if (!m) return 0;
+      const full = m.g.getImageData(0, 0, m.w, m.h).data;
+      if (m.w === w && m.h === h) {
+        // 帶著透明度一起縮小，邊緣顏色才不會混到背景
+        const im = src.g.getImageData(0, 0, w, h);
+        for (let i = 0; i < full.length; i += 4) im.data[i + 3] = full[i];
+        if (k < 1) src.g.putImageData(im, 0, 0);
+      }
+      const mw = Math.max(1, Math.round(m.w * k)),
+        mh = Math.max(1, Math.round(m.h * k)),
+        small = resize(m.c, mw, mh).getContext("2d", { willReadFrequently: true }).getImageData(0, 0, mw, mh).data,
+        a = new Uint8Array(mw * mh);
+      for (let i = 0; i < a.length; i++) a[i] = small[i * 4];
+      out = resize(src.c, tw, th);
+      if (mw === tw && mh === th) fillClear(out, a.slice());
+      else {
+        const g = out.getContext("2d");
+        g.globalCompositeOperation = "destination-over";
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, tw, th);
+      }
+      const was = masks.get(mref.tag);
+      made = was && was.w >= mw ? was.s : maskStream(ctx, a, mw, mh, level);
+      if (made.contents.length >= mask.contents.length && k === 1 && !broken) made = mask;
+      if (!was || was.w < mw) masks.set(mref.tag, { w: mw, s: made });
+      m.c.width = 0;
+    } else out = resize(src.c, tw, th);
+    const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", QUALITY[level]));
+    src.c.width = out.width = 0;
+    if (!blob || blob.type !== "image/jpeg") return 0;
+    const bytes = new Uint8Array(await blob.arrayBuffer()),
+      better = bytes.length < o.contents.length * 0.97;
+    if (better) {
+      const nd = d.clone();
+      nd.delete(N("DecodeParms"));
+      nd.set(N("Width"), PDFNumber.of(tw));
+      nd.set(N("Height"), PDFNumber.of(th));
+      nd.set(N("Length"), PDFNumber.of(bytes.length));
+      nd.set(N("Filter"), N("DCTDecode"));
+      // 畫布輸出一律是 RGB；原本的 RGB 色彩描述保留
+      if (src.n !== 3) nd.set(N("ColorSpace"), N("DeviceRGB"));
+      ctx.assign(ref, PDFRawStream.of(nd, bytes));
+    }
+    if (mask && made !== mask && (broken || made.contents.length < mask.contents.length)) ctx.assign(mref, made);
+    return better || broken ? 1 : 0;
+  }
+
+  window.squeezePdf = async (bytes, { level = 1, step = () => {}, quit = () => false } = {}) => {
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false }),
+      ctx = doc.context,
+      stop = () => {
+        if (quit()) throw Error("quit");
+      };
+    merge(ctx);
+    sweep(ctx);
+    await rest();
+    stop();
+    let shown = new Map();
+    try {
+      shown = sizes(doc);
+    } catch (e) {
+      console.warn("無法計算圖片大小，改用像素上限", e);
+    }
+    const all = ctx.enumerateIndirectObjects().filter(([, o]) => isImage(o)),
+      helper = new Set();
+    for (const [, o] of all)
+      for (const k of ["SMask", "Mask"]) {
+        const r = o.dict.get(N(k));
+        if (r instanceof PDFRef) helper.add(r.tag);
+      }
+    // 頁面效果用的遮罩（ExtGState）不是圖片物件，不受影響
+    const list = all.filter(([r]) => !helper.has(r.tag)),
+      masks = new Map();
+    let done = 0;
+    for (const [i, [ref, o]] of list.entries()) {
+      step(i, list.length);
+      try {
+        done += await shrink(doc, ref, o, level, shown, masks);
+      } catch (e) {
+        console.warn("略過一張圖片", e);
+      }
+      if (i % 3 === 0) await rest();
+      stop();
+    }
+    step(list.length, list.length);
+    merge(ctx);
+    sweep(ctx);
+    const data = await doc.save({ addDefaultPage: false });
+    stop();
+    return { data, pages: doc.getPageCount(), images: list.length, done };
+  };
+})();

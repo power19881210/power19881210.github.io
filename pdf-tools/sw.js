@@ -1,4 +1,4 @@
-const id = "pdf-helper-2.8.1",
+const id = "pdf-helper-2.8.2",
   files = [
     "./",
     "./index.html",
@@ -8,6 +8,7 @@ const id = "pdf-helper-2.8.1",
     "./studio.js",
     "./tools.js?v=53",
     "./word.js?v=54",
+    "./squeeze.js?v=1",
     "./qrcode.js",
     "./bpmf/data.txt",
     "./qpdf/worker.js",
