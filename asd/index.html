@@ -190,6 +190,13 @@ body.dark{background:#16253d;color:#fbf1dc}body.dark footer{color:#c3cfdf}body.d
 .feel{background:#fde6df;border-left:4px solid #e2604a;padding:8px 12px;margin:0;font-size:1.05rem;color:#16253d}.feel b{display:block;font-size:.85rem;color:#a3402b}.feel strong{display:block;font-size:1.25rem;margin:2px 0}
 .try{display:grid;gap:8px;border:2px dashed #e2604a;border-radius:6px;padding:10px 12px}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{min-height:48px;padding:8px 14px;font-size:1.05rem;font-weight:700;border:2px solid #16253d;background:#fff;color:#16253d;border-radius:6px}.acts button[aria-pressed=true]{background:#e9e2d2}.acts button:disabled{opacity:.55}.re{margin:0;padding-left:1.2em;display:grid;gap:4px;font-size:1.02rem;color:#7a2a1a}.re li:last-child{font-weight:800}
 .left{margin:0;font-weight:800;font-size:1.05rem;color:#a3402b;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.left.ok{color:#2f6f6d}.pips{letter-spacing:3px;font-size:1.1rem}.acts button:not(:disabled){box-shadow:0 0 0 3px #f2b84f}
+.pour{border-top:2px dashed #9fb3c8;padding-top:10px;display:grid;gap:8px}.pour h3,.hpour h3{margin:0;font-size:1.1rem}.ph{margin:4px 0 0;font-weight:800;color:#2f6f6d}.ptip{margin:0;color:#4a5a6e}.pbtn{justify-self:start;min-height:48px;padding:8px 18px;font-weight:800;border:2px solid #2f6f6d;color:#2f6f6d;background:#e6f3f1;border-radius:6px}
+.pres{margin:0;padding-left:1.2em;display:grid;gap:6px;color:#7a2a1a;font-weight:700}.pres.ok{color:#245e5c}.pres small{display:block;font-weight:600;color:#4a5a6e}
+.hpour{display:grid;grid-template-columns:110px 1fr;gap:14px;background:#fffaf0;color:#16253d;border-radius:6px;padding:14px 16px;margin-bottom:12px}.hcup{display:grid;justify-items:center;align-content:start;font-size:.85rem;font-weight:700}.hcup svg{width:90px;height:auto}.hpour .acts button small.was{display:block;font-size:.75rem;color:#a3402b}
+.pcard{margin-top:12px;background:#e6f3f1;color:#16253d;border-left:4px solid #2f6f6d;border-radius:6px;padding:10px 14px;display:grid;gap:4px}.pcard p{margin:0}.pcard span{display:inline-block;min-width:3.5em;font-weight:800;color:#2f6f6d}.pcard small{color:#4a5a6e}
+@media (max-width:820px){.hpour{grid-template-columns:70px 1fr;padding:12px}.hcup svg{width:60px}}
+.pour .acts button,.hpour .acts button{box-shadow:none;min-height:44px;font-size:1rem}.pour .acts button[aria-pressed=true],.hpour .acts button[aria-pressed=true]{background:#2f6f6d;color:#fff;border-color:#2f6f6d}
+.hpour .acts button[aria-pressed=true] small.was{color:#ffe3c9}.hcup{position:sticky;top:72px}
 
 </style>
 </head>
@@ -501,6 +508,38 @@ self:[['孩子（我自己）','不懂的時候問「我哪裡讓你不舒服？
 hit:[['孩子（我自己）','快滿的時候先握拳、離開，或去找大人。冷靜後再和同學和好。'],['同學','對方說不要，就停下來。'],['老師','早一點處理持續的捉弄，事後陪兩個人一起和好。']]});
 /* 打人的時刻：肯定感受，也說清楚界線 */
 const KIDOK={'hit-2':'那種停不下來的感覺是真的。可是打人會讓別人受傷。下次快滿的時候，可以先握拳、離開，或去找大人。'},ADOK={'hit-2':'孩子也懂這種感覺。可以告訴他：「那種停不下來的感覺是真的，但打人不行。我們一起想下次快滿時可以怎麼做。」'};
+/* ───── 倒水：我需要什麼、我可以做什麼 ───── */
+const NEED=[['安靜一點','大人請大家先小聲，周圍安靜下來了。','關掉電視、請家人小聲，給他一段安靜的時間。','請全班先小聲，或讓他坐到比較安靜的位子。'],
+['不要碰我','大家退開一步，沒有人再碰你。','靠近前先問，用他習慣的方式陪他。','碰觸前先問，提醒同學保持一點距離。'],
+['給我時間','大人說：「慢慢來，我等你。」','說完一句話，等他回答，不要一直追問。','給他多幾秒鐘回應，不要當場催。'],
+['一次說一件事','大人只說一件事：「先做這個就好。」','一次只交代一件事，做完再說下一件。','一次只給一個步驟，寫在黑板上。'],
+['說清楚會發生什麼','大人說清楚接下來要做什麼、要多久。','改變之前先預告，說清楚要多久。','用課表或圖卡預告改變。'],
+['有人陪我','大人坐到旁邊，安靜地陪著你。','坐在旁邊陪他，不用說話。','讓他知道有大人在，需要時可以來找你。']];
+const SELF=[['深呼吸三次','大人陪你一起慢慢吸、慢慢吐。','在家一起練習慢慢吸、慢慢吐。','在教室貼一張呼吸提示卡。'],
+['戴上耳罩','大人說可以戴，聲音變小了。','準備一副耳罩，放在他知道的地方。','允許他在吵的時候戴耳罩。'],
+['舉起休息卡','大人看到休息卡，點點頭讓你休息。','做一張休息卡，在家先練習怎麼用。','和他約好休息卡，看到就讓他休息。'],
+['去安靜的地方','大人讓你到安靜角坐一下。','在家布置一個可以躲一下的小角落。','在教室設一個安靜角。'],
+['握緊再放鬆','大人遞給你一顆減壓球。','準備一顆減壓球或可以捏的東西。','在他的抽屜放一顆減壓球。'],
+['喝一口水','大人說：「去喝水，回來再說。」','提醒他累的時候可以先喝水、休息。','允許他隨時去喝水、走一走。']];
+const POUR={},HPOUR={},OPEN={};
+const pourOf=key=>POUR[key]||(POUR[key]={n:-1,a:-1});
+const hpOf=k=>HPOUR[k]||(HPOUR[k]={n:[],a:[]});
+const tipOf=it=>me==='parent'?'在家可以：'+it[2]:'在教室可以：'+it[3];
+const chips=(list,g,on,act)=>`<div class="acts">${list.map((it,i)=>`<button data-a="${act}" data-g="${g}" data-i="${i}" aria-pressed="${on(i)}">${it[0]}</button>`).join('')}</div>`;
+const pourHead=()=>me==='kid'?['我需要什麼？','我可以做什麼？']:['問問孩子：你需要什麼？','問問孩子：你可以做什麼？'];
+function rawPour(k,j){const key=k+'-'+j,o=pourOf(key),h=pourHead();
+ if(!OPEN[key]&&o.n<0&&o.a<0)return `<div class="pour"><p class="ptip">水越來越滿了。你可以試著倒一點水。</p><button class="secondary pbtn" data-a="popen" data-v="${key}">倒一點水</button></div>`;
+ const lines=[];if(o.n>=0)lines.push(me==='kid'?`你說「${NEED[o.n][0]}」。可是沒有人聽見，水降不下來。`:`孩子說「${NEED[o.n][0]}」，可是身邊沒有人回應，水降不下來。`);
+ if(o.a>=0)lines.push(me==='kid'?`你想「${SELF[o.a][0]}」，可是這裡不能這樣做，也沒有人幫你。水還是降不下來。`:`孩子想「${SELF[o.a][0]}」，可是身邊沒有人允許或幫忙，水還是降不下來。`);
+ return `<div class="pour open"><h3>倒一點水</h3><p class="ph">${h[0]}</p>${chips(NEED,'n',i=>o.n===i,'pour')}<p class="ph">${h[1]}</p>${chips(SELF,'a',i=>o.a===i,'pour')}${lines.length?`<ul class="pres" role="status">${lines.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${lines.length&&me!=='kid'?`<p class="ptip">沒有支持的時候，孩子說了也沒有用。下一段看看大人回應會怎樣。</p>`:''}</div>`}
+const rawPicks=k=>{const n=new Set,a=new Set;S[k].ev.forEach((_,j)=>{const o=POUR[k+'-'+j];if(o){if(o.n>=0)n.add(o.n);if(o.a>=0)a.add(o.a)}});return {n:[...n],a:[...a]}};
+const helpLevel=k=>{const h=hpOf(k);return Math.max(20,100-14*(h.n.length+h.a.length))};
+function helpPour(k){const h=hpOf(k),rp=rawPicks(k),lv=helpLevel(k),hd=pourHead(),was=(g,i)=>rp[g].includes(i)?'<small class="was">剛剛說過</small>':'';
+ const ch=(list,g)=>`<div class="acts">${list.map((it,i)=>`<button data-a="hpour" data-g="${g}" data-i="${i}" aria-pressed="${h[g].includes(i)}">${it[0]}${was(g,i)}</button>`).join('')}</div>`;
+ const got=[...h.n.map(i=>NEED[i]),...h.a.map(i=>SELF[i])];
+ return `<div class="hpour"><div class="hcup" aria-label="心裡的水位：${cupText(lv)}">${cup(lv)}<span>水位</span></div><div><h3>${me==='kid'?'把剛剛的需要說出來，這一次有人接住了。':'同樣的需要說出來，這一次大人回應了。'}</h3><p class="ph">${hd[0]}</p>${ch(NEED,'n')}<p class="ph">${hd[1]}</p>${ch(SELF,'a')}${got.length?`<ul class="pres ok" role="status">${got.map(it=>`<li>${it[1]}${me==='kid'?'':`<small>${tipOf(it)}</small>`}</li>`).join('')}</ul>`:''}${lv<=44?`<p class="fb">${me==='kid'?'水倒掉了。說出需要、有人接住，就不會滿出來。':'水倒掉了。孩子說出需要、大人接住，就不會滿出來。'}</p>`:''}</div></div>`}
+function pourCard(k){const rp=rawPicks(k),h=hpOf(k),n=[...new Set([...rp.n,...h.n])],a=[...new Set([...rp.a,...h.a])];if(!n.length&&!a.length)return '';
+ return `<div class="pcard"><b>${me==='kid'?'我的倒水卡':'孩子的倒水卡'}</b>${n.length?`<p><span>我需要</span>${n.map(i=>NEED[i][0]).join('、')}</p>`:''}${a.length?`<p><span>我可以</span>${a.map(i=>SELF[i][0]).join('、')}</p>`:''}${me==='kid'?'<small>可以拿給家人或老師看。</small>':`<small>${[...n.map(i=>NEED[i]),...a.map(i=>SELF[i])].slice(0,3).map(tipOf).join(' ')}</small>`}</div>`}
 const STEPS=['開場','沒有支持 1','沒有支持 2','沒有支持 3','停下來聊聊','有支持','比一比'];
 const app_=h=>{app.innerHTML=h};
 const kidOK=['原來你也懂這種感覺。這不是你的錯。','你也遇過，對不對？很多人都會這樣。','你願意說出來，很勇敢。這種感覺是真的。'];
@@ -526,14 +565,14 @@ function render(){const {k,p}=st,c=S[k],raw=p>=1&&p<=4,a=loadsOf(k,'raw'),b=load
  if(p===0){body=`<div class="fbody">${pic(k,{l:c.start,b:-1},'',c.start)}<div class="fcard"><h2>${c.intro}</h2><p>${me==='kid'?'現在，你就是這個孩子。每個時刻先換你做做看，再看看你的感覺。如果你也有這種感覺，就按「會」。':me==='parent'?'這是一個孩子的一天。陪孩子一起看，每個畫面下面有一句可以和孩子聊的話。':'這是一個孩子在學校的一天。每個畫面會寫出孩子心裡可能的感受，和一句在教室可以做的事。'}</p><p class="note2">先看沒有人幫忙的三個時刻，再看有人先想到的同一天。畫面會慢慢變暗，聲音${on?'開著':'關著'}，不舒服可以隨時按「停止」。</p>${nav(0,'開始')}</div></div>`}
  else if(p<=3){const j=p-1,e=c.ev[j].raw,t=tryOf(k,j),need=e.re.length,done=t.n>=need,l0=j?a[j-1]:c.start,l=Math.round(l0+(a[j]-l0)*Math.min(t.n,need)/need);
   const after=me==='kid'?askKid(k+'-'+j):`<dl class="adult"><dt>你會看到</dt><dd>${e.out}</dd><dt>孩子心裡可能是</dt><dd>${e.ins}</dd></dl><p class="talk"><b>${me==='parent'?'和孩子聊聊':'在教室可以'}</b>${TALK[k][j][me==='parent'?0:1]}</p>${me==='parent'?askKid(k+'-'+j):''}`;
-  body=`<div class="fbody">${pic(k,{l,b:j},e.in,l)}<div class="fcard"><p class="say"><b>${e.who}</b><span>${e.say}</span></p>${tryBox(k,j,e,t)}${done?feelBox(k,j)+after+nav(p):'<div class="fnav"><button class="secondary" data-a="prev">上一步</button><button class="secondary" data-a="skiptry">跳過這一步</button></div>'}</div></div>`}
+  body=`<div class="fbody">${pic(k,{l,b:j},e.in,l)}<div class="fcard"><p class="say"><b>${e.who}</b><span>${e.say}</span></p>${tryBox(k,j,e,t)}${done?feelBox(k,j)+after+rawPour(k,j)+nav(p):'<div class="fnav"><button class="secondary" data-a="prev">上一步</button><button class="secondary" data-a="skiptry">跳過這一步</button></div>'}</div></div>`}
  else if(p===4){const bd=c.body[0],good=c.resp.filter(r=>r[1]<0).map(r=>r[0].replace(/^「|」$/g,''));
-  body=`<div class="fbody">${pic(k,{l:100,b:2,body:0},bd[2],100)}<div class="fcard"><h2>水滿出來了。</h2><p class="say"><b>外面看到的</b><span>${bd[1]}</span></p>${me==='kid'?`<p class="ask">這時候，你最希望別人怎麼做？</p><div class="pick col">${good.map((g,i)=>`<button data-a="want" data-i="${i}" aria-pressed="${st.want===i}">${g}</button>`).join('')}</div>${st.want===undefined?'':'<p class="fb" role="status">你說出了自己需要什麼。大人知道了，就比較知道怎麼幫你。</p>'}`:`<p class="talk"><b>這時候先別講道理，可以這樣說</b>${c.speech}</p><p class="talk"><b>${me==='parent'?'和孩子聊聊':'在教室可以'}</b>${me==='parent'?'如果是你，這時候希望大人怎麼做？':'先讓周圍安靜、請其他人退開一點，不要求他馬上回答。'}</p>`}${nav(p,'看看有人幫忙的同一天')}</div></div>`}
- else if(p===5){body=`<p class="sum">同一天、同樣的事，這一次有人先想到了。</p><div class="hms">${c.ev.map((e,j)=>`<article class="hm">${art(k,{l:b[j],b:j,h:1,thumb:1})}<div><h3>${j+1}. ${e.n}</h3><p class="say"><b>${e.help.who}</b><span>${e.help.say}</span></p><p class="think2">他心裡：${e.help.in}</p></div></article>`).join('')}</div>${nav(p,'比一比兩個版本')}`}
+  body=`<div class="fbody">${pic(k,{l:100,b:2,body:0},bd[2],100)}<div class="fcard"><h2>水滿出來了。</h2>${(()=>{const r=rawPicks(k),w=[...r.n.map(i=>NEED[i][0]),...r.a.map(i=>SELF[i][0])];return w.length?`<p class="note2">${me==='kid'?'你剛剛':'孩子剛剛'}試過「${w.slice(0,3).join('」「')}」，可是沒有人接住。下一段，看看有人回應會怎樣。</p>`:''})()}<p class="say"><b>外面看到的</b><span>${bd[1]}</span></p>${me==='kid'?`<p class="ask">這時候，你最希望別人怎麼做？</p><div class="pick col">${good.map((g,i)=>`<button data-a="want" data-i="${i}" aria-pressed="${st.want===i}">${g}</button>`).join('')}</div>${st.want===undefined?'':'<p class="fb" role="status">你說出了自己需要什麼。大人知道了，就比較知道怎麼幫你。</p>'}`:`<p class="talk"><b>這時候先別講道理，可以這樣說</b>${c.speech}</p><p class="talk"><b>${me==='parent'?'和孩子聊聊':'在教室可以'}</b>${me==='parent'?'如果是你，這時候希望大人怎麼做？':'先讓周圍安靜、請其他人退開一點，不要求他馬上回答。'}</p>`}${nav(p,'看看有人幫忙的同一天')}</div></div>`}
+ else if(p===5){body=`<p class="sum">同一天、同樣的事，這一次有人先想到了。</p>${helpPour(k)}<div class="hms">${c.ev.map((e,j)=>`<article class="hm">${art(k,{l:b[j],b:j,h:1,thumb:1})}<div><h3>${j+1}. ${e.n}</h3><p class="say"><b>${e.help.who}</b><span>${e.help.say}</span></p><p class="think2">他心裡：${e.help.in}</p></div></article>`).join('')}</div>${nav(p,'比一比兩個版本')}`}
  else{DONE[k]=1;save_('asd-done3',DONE);const yes=c.ev.map((_,j)=>RES[k+'-'+j]===1),n=yes.filter(Boolean).length,nx=IDS[IDS.indexOf(k)+1];
   const acts=[['孩子（我自己）',ACT3[k][0][1],'kid'],['家長',PARENT[k],'parent'],['老師',ACT3[k][2][1],'teacher']],mine=acts.find(x=>x[2]===me)||acts[0],oth=acts.filter(x=>x!==mine);
   body=`<p class="sum">${n?(me==='kid'?`你按了「會」的時刻有 ${n} 個，已經標出來了。可以拿給家人或老師看。`:`孩子對 ${n} 個時刻有同感，已經標出來了。可以從這裡開始聊。`):'同樣的事，有人先幫忙，結果就不一樣。'}</p><div class="cmp">${c.ev.map((e,j)=>`<article><h3>${e.n}${yes[j]?'<span class="star">★ 孩子說：我也有這種感覺</span>':''}</h3><div><small>沒有支持</small><p>${e.raw.out}</p><div class="bar" role="img" aria-label="水位 ${a[j]}"><i style="width:${a[j]}%;background:#e2604a"></i></div></div><div><small>有支持</small><p>${e.help.out}</p><div class="bar" role="img" aria-label="水位 ${b[j]}"><i style="width:${b[j]}%;background:#4c9694"></i></div></div></article>`).join('')}</div>
-  <div class="mine"><b>${me==='kid'?'你可以做的一件事':`${mine[0]}可以做的一件事`}</b><p>${mine[1]}</p></div><div class="others">${oth.map(x=>`<p><b>${x[0]}</b>${x[1]}</p>`).join('')}</div>
+  <div class="mine"><b>${me==='kid'?'你可以做的一件事':`${mine[0]}可以做的一件事`}</b><p>${mine[1]}</p></div><div class="others">${oth.map(x=>`<p><b>${x[0]}</b>${x[1]}</p>`).join('')}</div>${pourCard(k)}
   <div class="fnav"><button class="secondary" data-a="prev">上一步</button><button class="primary" data-a="go" data-v="${nx?'s-'+nx:'tools'}">${nx?'下一個情境：'+S[nx].title.split('：')[0]:'全部走完了：看支持工具箱'}</button><button class="secondary" data-a="go" data-v="home">回首頁</button></div>`}
  app_(`<section class="flow ${raw?'raw':'help'}">${head(c,p)}${body}</section>`);
  if(p>=1&&p<=3)sfx(c.snd[p-1]);else hush()}
@@ -566,6 +605,9 @@ function resume(){stopped=false;if(st&&view.startsWith('s-'))render();else go(vi
 const step=d=>{st.p=Math.max(0,Math.min(6,st.p+d));delete st.want;render();window.scrollTo(0,0);const b=app.querySelector('.fnav .primary');if(b)b.focus({preventScroll:true})};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=+b.dataset.i,v=b.dataset.v;({
  go:()=>go(v),next:()=>step(1),prev:()=>step(-1),
+ popen:()=>{OPEN[v]=1;render();const f=app.querySelector('[data-a=pour]');if(f)f.focus({preventScroll:false})},
+ pour:()=>{const g=b.dataset.g,o=pourOf(st.k+'-'+(st.p-1));o[g]=i;render();const f=app.querySelector(`[data-a=pour][data-g=${g}][data-i="${i}"]`);if(f)f.focus({preventScroll:true})},
+ hpour:()=>{const g=b.dataset.g,h=hpOf(st.k);if(!h[g].includes(i))h[g].push(i);render();const f=app.querySelector(`[data-a=hpour][data-g=${g}][data-i="${i}"]`);if(f)f.focus({preventScroll:true})},
  act:()=>{const {k,p}=st,j=p-1,e=S[k].ev[j].raw,t=tryOf(k,j);if(t.n>=e.re.length)return;t.n++;t.used.push(i);try{sfx(S[k].snd[j])}catch(_){}render();const f=t.n>=e.re.length?app.querySelector('.feel'):app.querySelector('[data-a=act]:not([disabled])');if(f){if(f.classList.contains('feel'))f.setAttribute('tabindex','-1');f.focus({preventScroll:false})}},
  skiptry:()=>{const {k,p}=st,j=p-1,e=S[k].ev[j].raw,t=tryOf(k,j);while(t.n<e.re.length){t.n++;t.used.push(t.n-1)}render();const f=app.querySelector('.feel');if(f){f.setAttribute('tabindex','-1');f.focus()}},
  res:()=>{RES[v]=i;save_('asd-res',RES);render();const f=app.querySelector(`[data-a=res][data-i="${i}"]`);if(f)f.focus({preventScroll:true})},
