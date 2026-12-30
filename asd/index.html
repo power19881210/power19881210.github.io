@@ -248,9 +248,10 @@ function noise(hx,hy,n,near,dk,wd,src,warm){let o='';const c=MIX('#6d86a3','#a9c
  return `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${o}${t}</g>`}
 const PAL={wall:['#f6e6c6','#3a567a'],floor:['#dfa877','#263c5c'],board:['#4c7b74','#2b4567'],glass:['#cfe7ee','#6f91b3'],bar:['#fff6e2','#3a567a'],wood:['#b9774a','#1e3251'],leg:['#96593a','#1a2b47'],metal:['#8aa79d','#21375a'],skin:['#f1c6a0','#34507a'],sky:['#cde8ee','#2f4c72'],grass:['#a9c98b','#223a59'],leaf:['#7fae7b','#1f3556'],sofa:['#8fb1c4','#22395b'],
  a:['#7ba3bd','#24395a'],b:['#d97f66','#2a4266'],c:['#a3b36e','#263d60'],d:['#c79bb0','#2d466c'],hair:['#4a3630','#1b2b47'],hair2:['#7a5238','#20344f'],pants:['#55677c','#1f3250'],t:['#5b939a','#1f3352']};
+const BASE={lunch:'class',sub:'class',pe:'recess',self:'topic',hit:'class'};
 const HX={class:[628,312],recess:[600,292],topic:[628,312],home:[598,306]};
 /* v: l 負荷, b 事件, h 有支持, rest 已恢復, body 過載反應, thumb */
-function art(k,v){const {l,b,h,rest,body=0}=v,dk=v.dk!==undefined?v.dk:rest?.08:h?Math.max(0,Math.min(.22,(l-25)/160)):Math.max(0,Math.min(1,(l-24)/70)),p={};for(const c in PAL)p[c]=MIX(PAL[c][0],PAL[c][1],dk);
+function art(k,v){const K=k;k=BASE[k]||k;const {l,b,h,rest,body=0}=v,dk=v.dk!==undefined?v.dk:rest?.08:h?Math.max(0,Math.min(.22,(l-25)/160)):Math.max(0,Math.min(1,(l-24)/70)),p={};for(const c in PAL)p[c]=MIX(PAL[c][0],PAL[c][1],dk);
  const over=l>=99&&!h&&!rest,fa=1-dk,hm=rest||l<50?'calm':l<80?'sad':'shut',bow=rest?2:l<50?0:l<80?9:15,O=(c,o={})=>({top:p[c],hair:p[o.h||'hair'],pants:p.pants,skin:p.skin,chair:p.metal,face:'#5a3430',fa,...o}),H=(o={})=>({...HERO,chair:p.metal,mood:hm,bow,...o});
  const [hx,hy]=HX[k],txt=(x,y,t,s,c)=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="800" fill="${c}">${t}</text>`,cream=MIX('#fffaf0','#8fb0d0',dk);
  const card=(x,y,w,a)=>`<rect x="${x}" y="${y}" width="${w}" height="${a.length*36+18}" rx="4" fill="#fffaf0"/>${a.map((t,i)=>txt(x+12,y+36+i*36,t,25,'#16253d')).join('')}`;
@@ -258,28 +259,28 @@ function art(k,v){const {l,b,h,rest,body=0}=v,dk=v.dk!==undefined?v.dk:rest?.08:
  const room=(y)=>`<rect x="-2400" y="-1800" width="6000" height="${1800+y}" fill="${p.wall}"/><rect x="-2400" y="${y}" width="6000" height="2400" fill="${p.floor}"/>`;
  const win=(x,y)=>blob(`M${x} ${y}l180-5l4 186l-188 4z`,p.glass)+limb(`M${x+90} ${y}v182M${x} ${y+92}h184`,10,p.bar);
  if(k==='class'||k==='topic'){bg=room(410)+(dk<.6?`<path d="M56 300L240 296L560 640L150 640Z" fill="#fff6d2" opacity="${(.55*(1-dk)).toFixed(2)}"/>`:'');back=win(54,114)+blob('M396 116L874 112L878 270L392 274Z',p.board);
-  if(k==='class'){back+=txt(424,156,'1 國語',27,cream)+txt(424,200,'2 數學',27,cream)+txt(424,244,'3 美勞',27,cream)+(b>-1?limb('M420 236L508 233',5,'#f2a93b')+txt(520,244,'小組活動','27','#f2c05f'):'')+(h&&b>0?card(700,122,158,['① 併桌子','② 開課本','③ 等一下']):'');
+  if(k==='class'){back+=(K==='class'?txt(424,156,'1 國語',27,cream)+txt(424,200,'2 數學',27,cream)+txt(424,244,'3 美勞',27,cream)+(b>-1?limb('M420 236L508 233',5,'#f2a93b')+txt(520,244,'小組活動','27','#f2c05f'):'')+(h&&b>0?card(700,122,158,['① 併桌子','② 開課本','③ 等一下']):''):(S[K].board||[]).map((t,i)=>txt(424,156+i*44,t,27,i?cream:'#f2c05f')).join('')+(h&&b>0&&S[K].hcard?card(700,122,190,S[K].hcard):''));
    back+=adult(300,176,.86,O('t',{point:!h||b<1,cross:!h&&b>1&&!rest}));
    back+=sit(912,262,.72,O('a',{pose:h?'desk':'up',h:'hair2'}))+table(866,352,.72,p.wood,p.leg)+sit(1086,268,.74,O('d',{long:1,flip:!h,pose:'desk'}))+table(h?1040:1132,360,.74,p.wood,p.leg);
    front=sit(196,322,1,O('b',{flip:1,pose:'desk'}))+table(272,450,1,p.wood,p.leg)+sit(1056,326,1,O('c',{long:1,pose:h?'desk':'up',h:'hair2'}))+table(994,454,1,p.wood,p.leg);src=[[400,250],[230,320],[1010,320],[880,260],[1090,270],[60,150]];
-   heroG=over&&body===2?kid(hx+20,hy+4,1,H({pose:'ears',chair:0})):sit(hx,hy,1,H({pose:over?(body===1?'lap':'ears'):'desk',bow:over&&body===1?24:bow}));heroG+=table(hx-64,hy+128,1,p.wood,p.leg)+(b<1&&l<30?`<rect x="${hx-150}" y="${hy+100}" width="40" height="22" fill="#e2604a"/><rect x="${hx-106}" y="${hy+106}" width="30" height="16" fill="#7fbab0"/>`:'')+(h&&b>1?`<rect x="${hx-150}" y="${hy+92}" width="62" height="30" rx="4" fill="#bfe6cf"/>${txt(hx-144,hy+116,'休息',24,'#16253d')}`:'')}
-  else{back+=limb('M440 190H700M470 230H640',6,cream)+`<g fill="none" stroke-width="9" stroke-linecap="round"><path d="M730 230V170H820" stroke="${MIX('#e2604a','#e2604a',0)}"/><path d="M710 200H840" stroke="#f2a93b"/></g>`;
+   heroG=over&&body===2?kid(hx+20,hy+4,1,H({pose:'ears',chair:0})):sit(hx,hy,1,H({pose:over?(body===1?'lap':'ears'):'desk',bow:over&&body===1?24:bow}));heroG+=table(hx-64,hy+128,1,p.wood,p.leg)+(K==='lunch'?`<rect x="${hx-176}" y="${hy+104}" width="120" height="20" rx="6" fill="#d9e4e8"/><ellipse cx="${hx-144}" cy="${hy+104}" rx="24" ry="9" fill="#f2c05f"/><ellipse cx="${hx-92}" cy="${hy+104}" rx="20" ry="8" fill="#e07a4f"/>`:'')+(K==='class'&&b<1&&l<30?`<rect x="${hx-150}" y="${hy+100}" width="40" height="22" fill="#e2604a"/><rect x="${hx-106}" y="${hy+106}" width="30" height="16" fill="#7fbab0"/>`:'')+(K==='hit'&&h&&b>1?`<circle cx="${hx-120}" cy="${hy+108}" r="15" fill="#7fbab0"/>`:'')+(K!=='hit'&&K!=='lunch'&&h&&b>1?`<rect x="${hx-150}" y="${hy+92}" width="62" height="30" rx="4" fill="#bfe6cf"/>${txt(hx-144,hy+116,'休息',24,'#16253d')}`:'')}
+  else{back+=K==='topic'?limb('M440 190H700M470 230H640',6,cream)+`<g fill="none" stroke-width="9" stroke-linecap="round"><path d="M730 230V170H820" stroke="${MIX('#e2604a','#e2604a',0)}"/><path d="M710 200H840" stroke="#f2a93b"/></g>`:txt(440,200,'遊戲時間',34,cream)+limb('M440 230H640',6,cream);
    back+=kid(872,232,.86,O('d',{long:1,pose:!h&&b>0?'reach':'down',h:'hair2'}));front=sit(356,316,1,O('b',{flip:1,pose:h?'desk':b>0&&!rest?'up':'desk'}))+(h||rest?'':'')+sit(1010,322,1,O('c',{long:1,pose:'desk'}));
    src=[[400,310],[850,240],[970,320],[330,300],[60,150]];
-   heroG=over&&body===0?curl(hx-6,hy+6,1,H()):sit(hx,hy,1,H({pose:over?'ears':b<1||h?'up':'desk',chair:p.metal}));heroG+=table(hx-20,hy+134,1,p.wood,p.leg,150)+`<rect x="${hx-150}" y="${hy+116}" width="230" height="14" fill="#fffaf0"/><path d="M${hx-130} ${hy+114}h60M${hx-40} ${hy+114}h70" stroke="${h?'#5b939a':'#f2a93b'}" stroke-width="5"/>`}}
+   heroG=over&&body===0?curl(hx-6,hy+6,1,H()):sit(hx,hy,1,H({pose:over?'ears':b<1||h?'up':'desk',chair:p.metal}));heroG+=table(hx-20,hy+134,1,p.wood,p.leg,150)+(K==='self'?`<circle cx="${hx-118}" cy="${hy+108}" r="10" fill="#4a78c2"/><circle cx="${hx-80}" cy="${hy+108}" r="10" fill="#5fa36b"/><circle cx="${hx-42}" cy="${hy+108}" r="10" fill="#e2604a"/>`:'')+`<rect x="${hx-150}" y="${hy+116}" width="230" height="14" fill="#fffaf0"/><path d="M${hx-130} ${hy+114}h60M${hx-40} ${hy+114}h70" stroke="${h?'#5b939a':'#f2a93b'}" stroke-width="5"/>`}}
  else if(k==='recess'){const n=h||rest?0:Math.max(0,l-68)*2.4;bg=`<rect x="-2400" y="-1800" width="6000" height="2220" fill="${p.sky}"/><rect x="-2400" y="420" width="6000" height="2400" fill="${p.grass}"/><circle cx="1040" cy="170" r="42" fill="${MIX('#ffe7a3','#8fb0d0',dk)}"/>`+blob('M700 420V250H1700V420Z',MIX('#ecd2ac','#2a4468',dk));
-  back=limb('M120 480V300',30,p.leg)+blob('M20 250Q10 130 124 120Q240 124 232 246Q220 330 124 324Q30 326 20 250Z',p.leaf)+limb('M-600 520H1900',7,MIX('#fff6e2','#58779c',dk))+`<g fill="${p.glass}">${[760,850,940,1130].map(x=>`<rect x="${x}" y="290" width="52" height="54"/>`).join('')}</g>`+(h?limb('M330 470V330',9,p.leg)+card(236,232,196,['① 站在線外','② 接到就換人']):'');
+  back=limb('M120 480V300',30,p.leg)+blob('M20 250Q10 130 124 120Q240 124 232 246Q220 330 124 324Q30 326 20 250Z',p.leaf)+limb('M-600 520H1900',7,MIX('#fff6e2','#58779c',dk))+`<g fill="${p.glass}">${[760,850,940,1130].map(x=>`<rect x="${x}" y="290" width="52" height="54"/>`).join('')}</g>`+(h?limb('M330 470V330',9,p.leg)+card(236,232,196,K==='recess'?['① 站在線外','② 接到就換人']:S[K].hcard):'');
   const other=over&&body===2?-150:0;back+=kid(1010-n*1.6,268,.96,O('d',{long:1,pose:n?'reach':'up',h:'hair2'}));front=kid(812-n+(h&&b>1?70:0),282,1,O('a',{pose:n?'reach':h&&b>1?'down':'up'}))+(h?'':kid(330+n*1.3,284,1,O('c',{flip:1,pose:n?'reach':'down'})));
   heroG=over?(body===0?curl(hx,hy,1.02,H()):body===2?kid(hx+other,hy,.86,H({pose:'ears',flip:0})):kid(hx,hy,1.02,H({pose:'ears'}))):kid(hx,hy,1.02,H({pose:l>=80&&!rest?'ears':b<1?'up':'down'}));front+=`<g><circle cx="${b>0?500:700}" cy="${b>0?538:210}" r="22" fill="#e07a4f"/></g>`;src=[[800,280],[340,280],[960,270],[700,190],[1100,200]];if(h)src.splice(1,1)}
  else{bg=room(424);const off=h||rest;back=`<rect x="70" y="180" width="240" height="150" rx="8" fill="${off?MIX('#59686b','#16253d',dk):'#d8efff'}" stroke="${p.leg}" stroke-width="11"/>${off?'':'<circle cx="150" cy="250" r="26" fill="#f2a93b"/><path d="M190 300q44-74 96 0z" fill="#e2604a"/>'}`+blob('M50 336H330V430H50Z',p.wood)+limb('M1090 470V200',9,p.leg)+blob('M1040 210L1066 130H1118L1144 210Z',off?p.glass:'#ffe7a3')+`<circle cx="470" cy="166" r="36" fill="${cream}"/>`+limb('M470 166V142M470 166L486 178',5,'#16253d')+(h&&b>0?card(640,118,156,['休息到','四點半']):'');
   back+=blob('M430 474V356Q430 324 470 324H740Q780 324 780 356V474Z',p.sofa);const door=b<1&&!over&&!rest&&!h;
   heroG=over?(body===0?curl(hx,hy+4,1.04,H({blanket:1})):curl(hx,hy+4,1.04,H())):door?kid(hx+20,hy-8,1.02,H({bag:'#b5553d',pose:'down',flip:1})):sit(hx-4,hy-6,.98,H({chair:0,pose:'lap',bow:Math.max(4,bow)}));
   front=adult(912,196,1.02,O('c',{short:1,h:'hair',cross:!off&&b>1,point:!off,flip:1,top:MIX('#7d9f74','#24395a',dk)}))+(over||door?'':blob('M392 562V404Q392 376 420 376T448 404V476H760V404Q760 376 788 376T816 404V562Z',MIX('#a9c5d4','#2a4266',dk)));src=[[310,250],[800,270],[1090,170],[470,160],[320,300]]}
- const span=h||rest?0:Math.max(0,(l-S[k].start)/(100-S[k].start)),n=v.quiet?0:h?(rest?0:1+b):rest?0:Math.round(3+span*27),near=h?210:220-span*104;
- const spot=[[90,150],[1010,140],[250,250],[900,220],[470,560],[60,400],[1050,400],[720,170],[230,545],[860,540]],wn=v.thumb||rest?0:h?Math.min(2,b):Math.min(10,Math.round(span*9)+(b>0?1:0)),wd=S[k].words.slice(h?1:0,(h?1:0)+wn).map((w,i)=>[w,...spot[i]]);
+ const span=h||rest?0:Math.max(0,(l-S[K].start)/(100-S[K].start)),n=v.quiet?0:h?(rest?0:1+b):rest?0:Math.round(3+span*27),near=h?210:220-span*104;
+ const spot=[[90,150],[1010,140],[250,250],[900,220],[470,560],[60,400],[1050,400],[720,170],[230,545],[860,540]],wn=v.thumb||rest?0:h?Math.min(2,b):Math.min(10,Math.round(span*9)+(b>0?1:0)),wd=S[K].words.slice(h?1:0,(h?1:0)+wn).map((w,i)=>[w,...spot[i]]);
  const low=over&&(body===0&&k!=='class'||k==='home'),ny=low?hy+150:hy,small=innerWidth<821&&!v.thumb,behind=k==='topic'||(k==='home'&&!over);
  const vb=v.thumb?(v.wide?'60 100 1080 500':'300 100 620 480'):small?'270 100 680 480':'0 100 1200 480';
- return `<svg viewBox="${vb}" aria-hidden="true" preserveAspectRatio="xMidYMid ${v.thumb?'slice':'meet'}">${bg}<g filter="url(#rough)">${back}${k==='home'||k==='recess'?'':front}</g>${dk>.12?`<rect x="-2400" y="-1800" width="6000" height="5000" fill="url(#vig)" opacity="${dk.toFixed(2)}"/><circle cx="${hx}" cy="${hy+80}" r="280" fill="url(#glow)" opacity="${dk.toFixed(2)}"/>`:''}${k==='recess'||k==='home'&&!over?`<g filter="url(#rough)">${k==='recess'?front:''}</g>`:''}<g filter="url(#rough)">${heroG}</g>${k==='home'?`<g filter="url(#rough)">${front}</g>`:''}${n||wn||k==='topic'&&!h&&b<1&&!rest?`<g filter="url(#rough)">${noise(hx,ny,n,near,dk,wd,src,k==='topic'&&!rest&&(b<1||h&&b<2)?(h?2:Math.min(7,2+Math.round((l-S[k].start)/3))):0)}</g>`:''}</svg>`}
+ return `<svg viewBox="${vb}" aria-hidden="true" preserveAspectRatio="xMidYMid ${v.thumb?'slice':'meet'}">${bg}<g filter="url(#rough)">${back}${k==='home'||k==='recess'?'':front}</g>${dk>.12?`<rect x="-2400" y="-1800" width="6000" height="5000" fill="url(#vig)" opacity="${dk.toFixed(2)}"/><circle cx="${hx}" cy="${hy+80}" r="280" fill="url(#glow)" opacity="${dk.toFixed(2)}"/>`:''}${k==='recess'||k==='home'&&!over?`<g filter="url(#rough)">${k==='recess'?front:''}</g>`:''}<g filter="url(#rough)">${heroG}</g>${k==='home'?`<g filter="url(#rough)">${front}</g>`:''}${n||wn||K==='topic'&&!h&&b<1&&!rest?`<g filter="url(#rough)">${noise(hx,ny,n,near,dk,wd,src,K==='topic'&&!rest&&(b<1||h&&b<2)?(h?2:Math.min(7,2+Math.round((l-S[K].start)/3))):0)}</g>`:''}</svg>`}
 const cup=l=>{const y=126-l*1.04;return `<svg viewBox="0 0 110 140" aria-hidden="true"><clipPath id="cc"><path d="M12 16l12 114h62l12-114z"/></clipPath><rect x="0" y="${y}" width="110" height="140" clip-path="url(#cc)" fill="${l>=99?'#e2604a':l>=70?'#ee8a4f':l>=45?'#f2b84f':'#6fb3b0'}"/><path d="M12 16l12 114h62l12-114" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${l>=99?'<path d="M5 24q-8 40 1 80M105 24q8 40-1 80" fill="none" stroke="#e2604a" stroke-width="6" stroke-linecap="round"/>':''}</svg>`};
 const cupText=l=>l>=99?'水滿出來了。現在再加任何一滴，都太多。':l>=70?'快滿了。小事也會變得很難。':l>=45?'越積越多，還沒有時間倒掉。':'還有空間。';
 
@@ -348,7 +349,91 @@ home:{role:'家長',title:'回家：最後一根稻草',loc:'家中客廳',start
  speech:'「你今天很累吧。先休息，晚一點再談。要我在旁邊，還是想自己安靜一下？」',
  plan:['放學後固定留一段緩衝時間','把晚上的順序畫成圖卡','計畫有變時，先說改了什麼、什麼沒變']}
 };
-const IDS=Object.keys(S),MODE={raw:'沒有支持',help:'有支持'};
+/* ───── 新增的五個情境 ───── */
+Object.assign(S,{
+lunch:{role:'導師',title:'午餐：每一口都好難',loc:'教室午餐時間',start:35,intro:'早上已經很累了。今天的午餐是咖哩飯，你一走進教室就聞到那個味道。',
+ board:['今日午餐','咖哩飯','紅蘿蔔炒蛋'],hcard:['先吃吃得下的','試一小口'],
+ words:['好香喔','快吃','鏗鏘','哈哈哈','湯來了','喀啦','吃完沒','嘩啦','排好','咕嚕'],snd:['murmur','chair','lamp'],
+ ev:[{n:'味道和口感',
+   raw:{d:20,who:'老師',say:'今天是咖哩飯，每一樣都要吃一點喔！',in:'紅蘿蔔軟軟的……咖哩的味道一直衝過來。',type:'tap',acts:['吃一口飯','吃一口紅蘿蔔','吃一口咖哩'],re:['飯沾到咖哩了。','軟軟的，好想吐。','味道卡在喉嚨，吞不下去。'],out:'一直用湯匙把菜撥開，臉皺成一團，喝了好幾次水。',ins:'不是挑食任性。那個味道和口感，對他來說是很強的刺激。'},
+   help:{d:5,who:'老師',say:'你可以先吃吃得下的。紅蘿蔔試一小口就好，不想吃可以放旁邊。',in:'可以先吃飯。只要試一小口。',type:'tap',acts:['吃一口飯','把紅蘿蔔放旁邊','試一小小口'],re:['先吃飯，好多了。','放在這裡就好。','試過了，老師說可以了。'],out:'先吃白飯，把紅蘿蔔推到盤子邊，試了一小口。',ins:'知道自己可以選，身體就不用那麼緊繃。'}},
+  {n:'吵吵鬧鬧的打菜時間',
+   raw:{d:24,who:'同學',say:'欸讓一下啦！湯來了湯來了！',in:'湯匙碰碗、大家在笑、椅子在拖……好多聲音。',type:'pick',n:2,acts:['往前走','站著不動','摀住耳朵'],re:['「你擋到了啦！」','「快一點，後面還很多人！」'],out:'端著碗站在隊伍中間，眼睛一直眨，手在發抖。',ins:'每一種聲音都一樣大，他分不出哪一個是要注意的。'},
+   help:{d:6,who:'老師',say:'你可以先回座位，我幫你打好再拿過去。',in:'不用擠在隊伍裡。我先回座位。',type:'step',acts:['① 回到座位','② 等老師把飯送來'],re:['坐好了。','飯來了，謝謝老師。'],out:'先坐在位子上，戴上耳罩，等老師把飯拿過來。',ins:'避開最吵的那幾分鐘，就省下很多力氣。'}},
+  {n:'被催著吃完',
+   raw:{d:26,who:'老師',say:'還有五分鐘就要收餐盒了！吃不完不能去午休喔。',in:'還有好多……我吞不下去。',type:'press',n:3,acts:['試著再吃一口'],re:['湯匙舉起來，又放下。','眼淚掉進飯裡。','（喉嚨好像關起來了）'],out:'低著頭不動，用手壓著肚子，開始掉眼淚。',ins:'越被催，身體越緊，越吞不下去。'},
+   help:{d:-8,who:'老師',say:'吃得下的部分吃完就好。剩下的，我們放在這裡。',in:'吃完這些就好。不用全部。',type:'pick',n:1,acts:['把剩下的放到旁邊'],re:['老師點點頭。你去洗了碗，有一點點放鬆。'],out:'把吃得下的吃完，剩下的放在旁邊，去洗碗。',ins:'有一個做得到的終點，就不會一直害怕。'}}],
+ body:[['把餐盒推開','推開餐盒，趴在桌上不動。','不是不聽話。身體已經不能再吃任何東西。'],['哭出來','突然大哭，怎麼安慰都停不下來。','憋了很久的難受，一下子全部倒出來。'],['想離開教室','站起來往門口走。','想找一個沒有味道、沒有聲音的地方。']],
+ resp:[['「再吃一口就好，加油！」',8,'是想鼓勵，但又多了一口要吞。','又是一口。我做不到。'],['先把他的餐盒蓋起來，讓他離味道遠一點',-22,'先減少讓他難受的刺激。','味道不見了。'],['「大家都吃得完，你也可以。」',10,'像是鼓勵，聽起來卻是比較。','我知道大家都可以。'],['小聲說：「今天先不吃了，沒關係。」然後陪在旁邊',-24,'先讓他安定，吃飯的事之後再和家長討論。','不用吃了。可以呼吸了。']],
+ speech:'「我看見你現在很難受。今天先不吃了，沒關係，我在這裡陪你。」',
+ plan:['先和家長了解孩子吃得下哪些食物','允許先吃白飯、先試一小口','打菜時間讓他先回座位或戴耳罩']},
+sub:{role:'代課老師',title:'代課：今天什麼都不一樣',loc:'四年級教室',start:22,intro:'早上走進教室，講台上站著一位你沒見過的老師。',
+ board:['1 國語','2 數學','3 社會'],hcard:['作業放籃子','看書或畫畫'],
+ words:['新老師','隨便坐','咦？','嘰——','快寫','哈哈','不一樣','碰！','自由','沙沙'],snd:['chair','murmur','lamp'],
+ ev:[{n:'老師不見了',
+   raw:{d:22,who:'代課老師',say:'今天你們老師請假，我來代課。大家先隨便坐，等一下再說。',in:'隨便坐？我的位子在第三排。今天為什麼不一樣？',type:'pick',n:2,acts:['坐回自己的位子','站在門口','問「老師去哪裡？」'],re:['「我不是說隨便坐嗎？」','「不要一直問，等一下就知道了。」'],out:'站在門口不肯進來，一直看原本老師的桌子。',ins:'不是故意作對。熟悉的人和規則一起不見了，他不知道要抓住什麼。'},
+   help:{d:6,who:'代課老師',say:'我是今天的代課老師。王老師星期四會回來。大家坐自己原本的位子。',in:'王老師星期四回來。我坐我的位子。',type:'tap',acts:['走進教室','坐回自己的位子','看黑板上的課表'],re:['進來了。','坐好了，是我的位子。','課表跟平常一樣。'],out:'在門口停了一下，然後走回自己的位子坐好。',ins:'知道會變多久、什麼沒有變，心就比較穩。'}},
+  {n:'規則跟平常不一樣',
+   raw:{d:26,who:'代課老師',say:'寫完的人直接交上來，然後可以自由活動！',in:'平常是放在籃子裡。自由活動是什麼？可以做什麼？',type:'tap',acts:['把作業放進籃子','拿去講台','回座位等'],re:['「我說交到我這裡！」','「自由活動就是自由啊。」','大家都在走來走去，你不知道要做什麼。'],out:'拿著作業本在講台和籃子之間來回走，最後站在原地。',ins:'「自由」沒有說清楚要做什麼，對他來說反而最難。'},
+   help:{d:5,who:'代課老師',say:'作業放進籃子，跟平常一樣。寫完的人可以看書或畫畫，二選一。',in:'放籃子，然後看書。我知道怎麼做。',type:'step',acts:['① 作業放進籃子','② 拿出書來看'],re:['放好了。','開始看書。'],out:'放好作業，拿出自己的書安靜地看。',ins:'選項少、說得具體，他就能自己做到。'}},
+  {n:'被說在糾正老師',
+   raw:{d:30,who:'代課老師',say:'你為什麼一直糾正我？我是老師還是你是老師？',in:'我只是說平常不是這樣……我說錯了嗎？',type:'press',n:3,acts:['試著說「我只是想告訴你」'],re:['「我只是……」','「平常……」','（大家都在看你，你說不下去了）'],out:'臉漲紅，大聲說「這樣不對！」然後把頭埋進手臂。',ins:'他不是在挑戰老師，是想把世界拉回他懂的樣子。'},
+   help:{d:-8,who:'代課老師',say:'謝謝你告訴我平常的做法。我們今天就照平常來。',in:'老師聽懂了。原來可以說。',type:'pick',n:1,acts:['點點頭'],re:['老師笑了一下。你鬆了一口氣。'],out:'點點頭，繼續寫作業。',ins:'說出來有被接住，就不用一直緊繃著。'}}],
+ body:[['趴在桌上','把頭埋進手臂，誰叫都不抬頭。','想把亂掉的一天先關起來。'],['一直重複說','一直說「這樣不對，這樣不對」。','重複說，是他想讓自己安定下來的方法。'],['想離開教室','突然站起來往外走，說要找王老師。','想找一個熟悉、讓他安心的人。']],
+ resp:[['「你再這樣，就請你出去。」',12,'把擔心變成了懲罰，讓他更慌。','我又做錯了。'],['先說：「沒關係，我們照平常的方式來。」',-22,'告訴他什麼會照舊，最能讓他安定。','照平常。好。'],['請全班看著他，問他「怎麼了？」',10,'大家都看著他，壓力更大。','大家都在看我。'],['讓他到安靜角，告訴他王老師星期四會回來',-24,'給一個安靜的地方，和一個清楚的時間。','星期四。我記住了。']],
+ speech:'「今天很多事跟平常不一樣，你一定很不習慣。我們先照平常的方式來，好嗎？」',
+ plan:['請假前留一張「今天的變化」給代課老師','在班上放一份平常的作息和規則','事先告訴孩子誰會來代課、代多久']},
+pe:{role:'體育老師',title:'體育課：沒有人選我',loc:'操場',start:32,intro:'今天體育課要比賽躲避球。操場很大，太陽很亮，哨子一直響。',
+ hcard:['你在第三組','過線算一分'],
+ words:['嗶——','快跑','傳球！','哈哈哈','誰啦','砰！','輸了啦','都你啦','加油','嗶嗶'],snd:['ball','murmur','ball'],
+ ev:[{n:'自己找組',
+   raw:{d:24,who:'體育老師',say:'大家自己找四個人一組！快一點！',in:'找誰？要怎麼開口？大家都跑走了。',type:'pick',n:2,acts:['走向一群人','站著等','問「我可以加入嗎？」'],re:['「我們已經滿了啦。」','「去別組啦。」'],out:'站在原地，看著大家一組一組圍起來，手一直拉衣角。',ins:'他想加入，只是不知道怎麼開口，也看不出哪一組還有位子。'},
+   help:{d:6,who:'體育老師',say:'這次我來分組。看白板，找到你的名字就去那一組。',in:'我在第三組。我知道要去哪裡。',type:'tap',acts:['看白板','找到自己的名字','走到第三組'],re:['白板上有名字。','我在第三組。','到了，大家在等我。'],out:'看了白板，直接走到第三組，站在旁邊。',ins:'不用自己找，就不會卡在「沒有人要我」的感覺裡。'}},
+  {n:'規則一直改',
+   raw:{d:26,who:'同學',say:'球過了線就算，不對，碰到手也算，啊你就跑就對了！',in:'過線算……碰手也算……到底是哪一個？',type:'press',n:3,acts:['試著問「規則是什麼？」'],re:['「我剛剛說過了啊！」','「哎唷，你很麻煩耶。」','（球已經飛過來了）'],out:'球過來時呆住沒動，被球打到肩膀。',ins:'規則一直在嘴巴裡改，他還在想上一條。'},
+   help:{d:6,who:'體育老師',say:'規則只有兩條：一、球過線算一分。二、被球打到就換場。',in:'兩條。我記得住。',type:'step',acts:['① 球過線算一分','② 被打到就換場'],re:['記住第一條了。','記住第二條了，可以開始。'],out:'比賽中有時慢一拍，但知道自己在做什麼。',ins:'規則清楚、不會變，他就能放心去玩。'}},
+  {n:'輸了被怪',
+   raw:{d:30,who:'同學',say:'都是你啦！害我們輸了！',in:'我已經很努力了……是我害的嗎？',type:'tap',acts:['撿起球','走回隊伍','看老師'],re:['「你不要再碰球了啦。」','大家都背對著你。','哨子聲好刺耳。'],out:'把球用力丟到地上，大喊「我不要玩了！」',ins:'輸了的難過和被怪的委屈一起湧上來，不知道怎麼放。'},
+   help:{d:-8,who:'體育老師',say:'比賽有輸有贏。剛剛你有跑去接球，我有看到。',in:'老師看到我有努力。',type:'pick',n:1,acts:['點點頭'],re:['你喝了一口水，在樹下休息一下。'],out:'有點難過，但去喝水後回來排隊。',ins:'有人看見他的努力，輸了也還撐得住。'}}],
+ body:[['蹲在地上','蹲下來抱住頭，不肯起來。','太陽、哨子、叫聲，全部都太多了。'],['大叫','突然大叫「我不要玩了！」','難過大到說不出別的話。'],['跑走','往操場角落跑，躲在樹後面。','想逃開大家的眼光，自己待一下。']],
+ resp:[['「不可以亂發脾氣，回來排隊！」',10,'只看到行為，沒看到他的難過。','我又被罵了。'],['請其他人先繼續比賽，讓他在樹蔭下坐一下',-22,'先讓他離開人群和大家的視線。','沒有人在看我了。'],['「輸了就輸了，有什麼好哭的。」',12,'否定他的感覺，讓他更委屈。','我的難過不可以嗎？'],['走過去蹲在旁邊說：「輸了很難過。我們先休息一下。」',-24,'先說出他的感覺，再陪他休息。','有人懂。']],
+ speech:'「輸掉很難過，被說的時候也很委屈。我們先休息一下，等一下再說。」',
+ plan:['分組由老師決定，或事先排好組別','規則寫下來或畫出來，只說兩三條','比賽後先說「我看到你努力的地方」']},
+self:{role:'同學',title:'遊戲角：我哪裡自我中心？',loc:'教室後面的遊戲角',start:26,intro:'下課時間，你和三個同學在遊戲角玩桌遊。你很喜歡這個遊戲，說明書看了好多遍。',
+ board:['遊戲時間'],
+ words:['你很煩','又來了','哈哈','欸！','自我中心','換我啦','吵死了','哼','不公平','你看'],snd:['murmur','murmur','chair'],
+ ev:[{n:'我只是照規則',
+   raw:{d:22,who:'同學',say:'我們家都是這樣玩的啦，你管很多耶！',in:'說明書寫的是一次走一格。照規則才公平啊。',type:'pick',n:2,acts:['指著說明書','再說一次規則','把棋子放回去'],re:['「你很煩耶，玩個遊戲也要管！」','「不跟你玩了啦。」'],out:'一直指著說明書，聲音越來越大，說「這樣不對」。',ins:'他不是想管別人。規則對他來說，是讓遊戲公平、讓他安心的東西。'},
+   help:{d:6,who:'老師',say:'玩之前先說好：今天照說明書，還是照大家的玩法？',in:'先說好了。今天照大家的玩法。我可以。',type:'tap',acts:['聽大家決定','點頭說好','開始玩'],re:['大家選了自己的玩法。','有點不習慣，但先說好了。','遊戲開始了。'],out:'有點不習慣，但先說好之後，就跟著大家的玩法玩。',ins:'規則不是不能變，只是要在開始前說清楚。'}},
+  {n:'藍色是我的',
+   raw:{d:26,who:'同學',say:'每次都你先拿藍色，你很自我中心耶！',in:'我一直都是藍色的啊。為什麼今天不行？',type:'press',n:3,acts:['試著說「藍色是我的」'],re:['「藍色又不是你的！」','「你只想到你自己。」','（你不知道「自我中心」是什麼意思）'],out:'緊緊抓著藍色棋子不放，眼眶紅了。',ins:'一直用同一個顏色讓他安心。他沒有想到別人也想要。'},
+   help:{d:8,who:'老師',say:'我們用抽籤選顏色，抽到什麼就用什麼。下一局再抽一次。',in:'抽籤。抽到綠色……好，下一局再抽。',type:'tap',acts:['抽一張','拿起綠色棋子'],re:['抽到綠色。','下一局還可以再抽。'],out:'有點失望地拿起綠色棋子，但開始玩了。',ins:'規則對每個人都一樣，他就比較能接受。'}},
+  {n:'我沒看到他在哭',
+   raw:{d:30,who:'同學',say:'他在哭耶，你還一直講遊戲，你都不會關心一下喔？',in:'他在哭？我沒有看到……我要說什麼？我說錯了嗎？',type:'tap',acts:['看看他','說「換你走了」','問「你怎麼了？」'],re:['他的臉皺皺的。是在難過嗎？','「你很冷血耶！」','大家都不理你了。'],out:'愣在原地，看看大家，又低頭看棋盤，然後用力推開椅子。',ins:'他不是不在乎。他看不出別人的表情，也不知道該說什麼。'},
+   help:{d:-8,who:'同學',say:'他輸了很難過。你可以問他「你還好嗎？」',in:'他輸了很難過。我可以問「你還好嗎？」',type:'pick',n:1,acts:['問「你還好嗎？」'],re:['他點點頭。你們一起把棋子收好。'],out:'照著問「你還好嗎？」，然後陪他一起收棋子。',ins:'有人直接告訴他發生什麼、可以說什麼，他就做得到。'}}],
+ body:[['推開棋盤','推開棋盤，大喊「我又沒有做錯！」','他真的不知道自己哪裡錯了。'],['一直問','一直問「我哪裡自我中心？你說啊！」','想弄懂，可是沒有人說清楚。'],['走開','走到教室角落，背對大家。','被說成壞人，好委屈，想先離開。']],
+ resp:[['「你就是很自私，要改一改。」',12,'貼標籤不能讓他知道要怎麼改。','我就是壞人嗎？'],['先讓大家暫停遊戲，帶他到旁邊坐一下',-22,'先讓情緒降下來，再談發生什麼。','可以先停一下。'],['「你自己想想看哪裡錯了。」',10,'他就是想不出來，才會卡住。','我想不出來啊。'],['蹲下來說：「你不是壞孩子。等一下我們一起看剛剛發生什麼。」',-24,'先肯定他，再陪他把事情一步一步看清楚。','我不是壞孩子。']],
+ speech:'「我知道你不是故意的。我們先休息一下，等一下我陪你一起看剛剛發生了什麼。」',
+ plan:['把別人的感受直接說出來，不只用暗示','遊戲前先說好規則和輪流的方式','事後用畫圖或對話，一起看事情的經過']},
+hit:{role:'導師',title:'動手：那一刻，我停不下來',loc:'四年級教室',start:30,intro:'從早上開始，坐你後面的同學就一直戳你的背。',
+ board:['1 國語','2 數學','3 自然'],
+ words:['欸欸欸','哈哈哈','戳','你看你','好好笑','碰！','開玩笑啦','嘻嘻','欸！','咚'],snd:['murmur','chair','lamp'],
+ ev:[{n:'一直被戳',
+   raw:{d:26,who:'同學',say:'欸欸欸，你看這個！（又戳了一下你的背）',in:'不要戳我。我說過了。',type:'press',n:3,acts:['說「不要戳我」'],re:['他笑了一下，又戳一次。','「開玩笑的啦！」又戳一次。','背上一直有感覺，好像還在被戳。'],out:'一直往前縮，肩膀很緊，鉛筆握得很用力。',ins:'別人覺得是在玩，他的身體卻覺得一直被攻擊。'},
+   help:{d:6,who:'老師',say:'我看到了。你坐到前面這個位子，就不會被碰到。',in:'換位子了。背後沒有人了。',type:'tap',acts:['拿起書包','坐到新位子'],re:['老師幫你把椅子搬過去。','背後安靜了。'],out:'換到前面的位子，肩膀慢慢放鬆。',ins:'大人先看見、先處理，他就不用自己撐。'}},
+  {n:'說了沒有人幫',
+   raw:{d:28,who:'老師',say:'他只是在開玩笑，你不要那麼計較。',in:'我說了。可是沒有人幫我。',type:'pick',n:2,acts:['再說一次','忍下來','回座位'],re:['「好了好了，不要吵。」','同學在後面偷笑。'],out:'咬著嘴唇回到座位，拳頭握得緊緊的。',ins:'說了沒有用，他學到的是：只能靠自己。'},
+   help:{d:-4,who:'老師',say:'謝謝你來告訴我。我會跟他說，碰你之前要先問。',in:'老師相信我。我不用自己處理。',type:'pick',n:1,acts:['點點頭'],re:['老師把那位同學叫過去說話。'],out:'點點頭回座位，偶爾回頭看一下。',ins:'被相信，就不用一直保持在備戰的狀態。'}},
+  {n:'那一刻',
+   raw:{d:32,who:'同學',say:'（從後面用力推了你一下）哈哈，你好好笑！',in:'不要——！',type:'press',n:3,acts:['試著停下來'],re:['手比腦袋先動了。','你打到他的手臂，他哭了。','（教室突然安靜，大家都在看你）'],out:'轉身打了同學一下，然後自己也嚇呆了，開始發抖。',ins:'那一刻，身體比想法快。打完他也很害怕，不知道自己怎麼了。'},
+   help:{d:-8,who:'老師',say:'（老師早一步走過來，站在兩個人中間）我們先停。你可以用力握這顆球。',in:'老師來了。我可以握球，不用打人。',type:'pick',n:1,acts:['用力握住球'],re:['握到手痠，慢慢鬆開。你沒有打人。'],out:'用力握著減壓球，大口呼吸，沒有動手。',ins:'在快滿出來之前，有人幫他找到另一個出口。'}}],
+ body:[['嚇呆了','打完之後愣住，全身發抖。','他也被自己嚇到了，不知道剛剛怎麼了。'],['大哭','蹲下來大哭，說「是他先的！」','委屈和害怕一起爆出來。'],['跑走','衝出教室，躲在樓梯間。','怕被罵，也怕自己再失控，想先逃開。']],
+ resp:[['當著全班大罵：「你怎麼可以打人！」',12,'先罵，他會更慌、更聽不進去。動手的事，等他冷靜後再談。','大家都在看我……我是壞小孩。'],['先確認被打的同學有沒有受傷，再把兩個人分開',-20,'先讓每個人都安全，事情等一下再處理。','分開了。可以喘氣了。'],['「去跟他道歉！現在！」',10,'他還沒冷靜下來，這時的道歉只是被逼出來的。','我說不出來。'],['帶他到安靜的地方說：「打人不可以，但我知道你很生氣。我們先冷靜。」',-24,'界線要清楚，也要先照顧情緒。','打人不行。可是老師沒有放棄我。']],
+ speech:'「打人是不可以的。我也知道你剛剛很生氣、很害怕。我們先冷靜，等一下一起把事情說清楚，也想想怎麼跟同學和好。」',
+ plan:['早一點看見持續的碰觸和捉弄，馬上處理','孩子來說的時候，相信他並且行動','教一個快滿時的出口：握球、離開、舉卡']}
+});
+
+const IDS=['class','recess','lunch','topic','pe','self','sub','hit','home'],MODE={raw:'沒有支持',help:'有支持'};
 /* 逐次動作增加的負荷，由資料推算 */
 const loadsOf=(k,m)=>{let l=S[k].start;return S[k].ev.map(e=>l=Math.max(8,Math.min(100,l+e[m].d)))};
 
@@ -394,6 +479,28 @@ recess:['困惑、生氣：規則一直變，好像只有我不知道。','丟�
 topic:['開心、興奮：我想把最喜歡的東西分享給你。我還沒發現別人不想聽。','失望、難過：我想好的計畫，一下子就被換掉了。','委屈、搞不懂：我不知道做錯什麼，大家突然都在生氣。'],
 home:['好累、沒力氣：今天的力氣已經用光了，現在只想安靜。','煩、壓力好大：每件事都在叫我，我不知道先做哪一件。','受不了、快崩潰：說好的事又被改掉，這是今天的最後一滴。']};
 const feelBox=(k,j)=>{const[f,w]=FEEL[k][j].split('：');return `<p class="feel"><b>${me==='kid'?'你的感覺':'孩子的感覺'}</b><strong>${f}</strong>${w}</p>`};
+
+/* 新增五個情境的對話、感受與做法 */
+Object.assign(TALK,{
+lunch:[['有沒有什麼食物的味道或口感，讓你很不舒服？','先問家長孩子吃得下哪些，允許先吃白飯、先試一小口。'],['吃飯的時候很吵，你會怎麼辦？','打菜時間讓他先回座位，或戴耳罩等飯送過來。'],['被催快點吃完的時候，你的身體有什麼感覺？','給一個做得到的終點，例如「吃完這些就好」。']],
+sub:[['老師不在、換了別人，你心裡會怎樣？','請假前留一張「今天的變化」給代課老師，也事先告訴孩子。'],['規則跟平常不一樣時，你希望大人怎麼說？','說具體的選項，例如「看書或畫畫，二選一」。'],['你提醒別人的時候，有被誤會過嗎？','把他的提醒當成資訊，謝謝他，不當成頂撞。']],
+pe:[['分組的時候，你會不會擔心沒有人找你？','分組由老師決定，或事先排好組別。'],['規則一直改的時候，你怎麼辦？','規則只說兩三條，寫在白板上，開始後不再改。'],['輸了被怪的時候，你心裡怎麼樣？','比賽後先說「我看到你努力的地方」，再談輸贏。']],
+self:[['玩遊戲時，大家的玩法跟說明書不一樣，你會怎樣？','遊戲前先說好照哪一種規則，寫下來或說出來。'],['你有沒有一直很想用同一個東西？為什麼？','用抽籤或輪流表決定順序，對每個人都一樣。'],['別人難過的時候，你看得出來嗎？可以說什麼？','直接說出別人的感受和可以說的話，不只用暗示。']],
+hit:[['被一直碰、一直戳的時候，你會怎麼辦？','留意看起來像玩的碰觸，早一點介入，必要時換位子。'],['你跟大人說了卻沒人幫，是什麼感覺？','孩子來說的時候，先相信他，馬上行動。'],['身體比腦袋快的時候，是什麼感覺？下次快滿時可以先做什麼？','早一點站到兩人中間，給他可以用力握的東西，事後再談界線和怎麼和好。']]});
+Object.assign(FEEL,{
+lunch:['噁心、好想逃：那個味道和口感，讓我的身體好不舒服。','頭昏、好亂：好多聲音一起來，我不知道要看哪裡。','害怕、好委屈：我真的吞不下去，可是大家都在催。'],
+sub:['不安、慌張：熟悉的老師和座位都不見了，我不知道今天會怎樣。','困惑、緊張：規則跟平常不一樣，「自由活動」是要做什麼？','丟臉、生氣：我只是想說平常的做法，卻被說成在糾正老師。'],
+pe:['孤單、不知所措：大家都找到組了，我不知道怎麼開口。','困惑、著急：規則一直改，我還在想上一條，球就飛過來了。','難過、委屈：我很努力了，大家卻說都是我害的。'],
+self:['著急、不懂：我只是照規則，為什麼大家說我很煩？','委屈、慌張：藍色一直是我的，我不懂為什麼不行。','慌張、搞不懂：我沒有看出他在難過，也不知道要說什麼。'],
+hit:['煩躁、身體好緊：我說了不要，他還是一直戳我。','失望、孤單：我去告訴大人，可是沒有人幫我。','害怕、停不下來：我不想打人，可是手比腦袋先動了。打完我也好怕。']});
+Object.assign(PARENT,{lunch:'吃飯先不逼，和學校一起列出孩子吃得下的食物。',sub:'老師請假的日子，回家先問「今天哪裡跟平常不一樣？」',pe:'陪孩子練習說「我可以加入嗎？」，也在家玩規則清楚的遊戲。',self:'玩遊戲時直接說出感受，例如「我輸了有點難過」，讓孩子看見別人的心情。',hit:'先聽他說完發生什麼，不急著罵；再一起想下次快滿時可以做什麼，和怎麼跟同學和好。'});
+Object.assign(ACT3,{lunch:[['孩子（我自己）','說「這個我吃不下，可以先吃飯嗎？」'],['同學','不笑他吃不完，也不催他。'],['老師','允許先吃吃得下的，打菜時讓他先回座位。']],
+sub:[['孩子（我自己）','把平常的做法說給老師聽，或寫在紙上。'],['同學','小聲告訴他今天哪裡不一樣。'],['老師','請假前留下平常的作息和規則給代課老師。']],
+pe:[['孩子（我自己）','說「我可以加入嗎？」，或去找老師幫忙分組。'],['同學','主動說「來我們這組」，輸了不怪人。'],['老師','由老師分組，規則只說兩三條，寫下來。']],
+self:[['孩子（我自己）','不懂的時候問「我哪裡讓你不舒服？」'],['同學','直接說「我也想用藍色，可以輪流嗎？」'],['老師','說出別人的感受和可以說的話，不貼「自私」的標籤。']],
+hit:[['孩子（我自己）','快滿的時候先握拳、離開，或去找大人。冷靜後再和同學和好。'],['同學','對方說不要，就停下來。'],['老師','早一點處理持續的捉弄，事後陪兩個人一起和好。']]});
+/* 打人的時刻：肯定感受，也說清楚界線 */
+const KIDOK={'hit-2':'那種停不下來的感覺是真的。可是打人會讓別人受傷。下次快滿的時候，可以先握拳、離開，或去找大人。'},ADOK={'hit-2':'孩子也懂這種感覺。可以告訴他：「那種停不下來的感覺是真的，但打人不行。我們一起想下次快滿時可以怎麼做。」'};
 const STEPS=['開場','沒有支持 1','沒有支持 2','沒有支持 3','停下來聊聊','有支持','比一比'];
 const app_=h=>{app.innerHTML=h};
 const kidOK=['原來你也懂這種感覺。這不是你的錯。','你也遇過，對不對？很多人都會這樣。','你願意說出來，很勇敢。這種感覺是真的。'];
@@ -413,7 +520,7 @@ function tryActs(e,t){return e.type==='grow'?[e.acts[0],...e.more.slice(0,t.n).f
 function tryBox(k,j,e,t){const need=e.re.length,acts=tryActs(e,t),done=t.n>=need,lock=i=>done||((e.type==='tap'||e.type==='grow')&&t.used.includes(i));
  return `<div class="try"><p class="ask">${tryAsk[e.type]||tryAsk.press}</p><div class="acts">${acts.map((a,i)=>`<button data-a="act" data-i="${i}" ${lock(i)?'disabled':''} aria-pressed="${t.used.includes(i)}">${a}</button>`).join('')}</div>${t.n?`<ol class="re" role="status">${e.re.slice(0,t.n).map(r=>`<li>${r}</li>`).join('')}</ol>`:''}<p class="left ${done?'ok':''}" aria-live="polite"><span class="pips" aria-hidden="true">${e.re.map((_,i)=>i<t.n?'●':'○').join('')}</span>${done?(me==='kid'?'做完了。往下看看你的感覺。':'做完了。往下看看孩子的感覺。'):t.n?`還沒結束，${(e.type==='tap'||e.type==='grow')?'再按下一個':'再按一次上面的按鈕'}，還有 ${need-t.n} 下。`:`一共要按 ${need} 下。`}</p></div>`}
 function askKid(key){const r=RES[key];const q='如果是你遇到這件事，你也會有這種感覺嗎？',who=me==='kid'?q:`問問孩子：「${q}」`,y=me==='kid'?'會，我也有這種感覺':'孩子說會',n=me==='kid'?'不會':'孩子說不會';
- return `<p class="ask">${who}</p><div class="pick"><button data-a="res" data-v="${key}" data-i="1" aria-pressed="${r===1}">${y}</button><button data-a="res" data-v="${key}" data-i="0" aria-pressed="${r===0}">${n}</button></div>${r===undefined?'':`<p class="fb" role="status">${r===1?(me==='kid'?kidOK[(+key.slice(-1))%3]:'孩子也懂這種感覺。可以告訴他：「這不是你的錯，我們一起想辦法。」'):(me==='kid'?'每個人的感覺不一樣。想想看，他為什麼會這麼難受？':'每個孩子感覺不一樣。可以問：「那你覺得他為什麼這麼難受？」')}</p>`}`}
+ return `<p class="ask">${who}</p><div class="pick"><button data-a="res" data-v="${key}" data-i="1" aria-pressed="${r===1}">${y}</button><button data-a="res" data-v="${key}" data-i="0" aria-pressed="${r===0}">${n}</button></div>${r===undefined?'':`<p class="fb" role="status">${r===1?(me==='kid'?(KIDOK[key]||kidOK[(+key.slice(-1))%3]):(ADOK[key]||'孩子也懂這種感覺。可以告訴他：「這不是你的錯，我們一起想辦法。」')):(me==='kid'?'每個人的感覺不一樣。想想看，他為什麼會這麼難受？':'每個孩子感覺不一樣。可以問：「那你覺得他為什麼這麼難受？」')}</p>`}`}
 function render(){const {k,p}=st,c=S[k],raw=p>=1&&p<=4,a=loadsOf(k,'raw'),b=loadsOf(k,'help');let body='';
  document.body.classList.toggle('dark',raw);document.body.classList.toggle('night',false);
  if(p===0){body=`<div class="fbody">${pic(k,{l:c.start,b:-1},'',c.start)}<div class="fcard"><h2>${c.intro}</h2><p>${me==='kid'?'現在，你就是這個孩子。每個時刻先換你做做看，再看看你的感覺。如果你也有這種感覺，就按「會」。':me==='parent'?'這是一個孩子的一天。陪孩子一起看，每個畫面下面有一句可以和孩子聊的話。':'這是一個孩子在學校的一天。每個畫面會寫出孩子心裡可能的感受，和一句在教室可以做的事。'}</p><p class="note2">先看沒有人幫忙的三個時刻，再看有人先想到的同一天。畫面會慢慢變暗，聲音${on?'開著':'關著'}，不舒服可以隨時按「停止」。</p>${nav(0,'開始')}</div></div>`}
@@ -427,7 +534,7 @@ function render(){const {k,p}=st,c=S[k],raw=p>=1&&p<=4,a=loadsOf(k,'raw'),b=load
   const acts=[['孩子（我自己）',ACT3[k][0][1],'kid'],['家長',PARENT[k],'parent'],['老師',ACT3[k][2][1],'teacher']],mine=acts.find(x=>x[2]===me)||acts[0],oth=acts.filter(x=>x!==mine);
   body=`<p class="sum">${n?(me==='kid'?`你按了「會」的時刻有 ${n} 個，已經標出來了。可以拿給家人或老師看。`:`孩子對 ${n} 個時刻有同感，已經標出來了。可以從這裡開始聊。`):'同樣的事，有人先幫忙，結果就不一樣。'}</p><div class="cmp">${c.ev.map((e,j)=>`<article><h3>${e.n}${yes[j]?'<span class="star">★ 孩子說：我也有這種感覺</span>':''}</h3><div><small>沒有支持</small><p>${e.raw.out}</p><div class="bar" role="img" aria-label="水位 ${a[j]}"><i style="width:${a[j]}%;background:#e2604a"></i></div></div><div><small>有支持</small><p>${e.help.out}</p><div class="bar" role="img" aria-label="水位 ${b[j]}"><i style="width:${b[j]}%;background:#4c9694"></i></div></div></article>`).join('')}</div>
   <div class="mine"><b>${me==='kid'?'你可以做的一件事':`${mine[0]}可以做的一件事`}</b><p>${mine[1]}</p></div><div class="others">${oth.map(x=>`<p><b>${x[0]}</b>${x[1]}</p>`).join('')}</div>
-  <div class="fnav"><button class="secondary" data-a="prev">上一步</button><button class="primary" data-a="go" data-v="${nx?'s-'+nx:'tools'}">${nx?'下一個情境：'+S[nx].title.split('：')[0]:'四個都走完了：看支持工具箱'}</button><button class="secondary" data-a="go" data-v="home">回首頁</button></div>`}
+  <div class="fnav"><button class="secondary" data-a="prev">上一步</button><button class="primary" data-a="go" data-v="${nx?'s-'+nx:'tools'}">${nx?'下一個情境：'+S[nx].title.split('：')[0]:'全部走完了：看支持工具箱'}</button><button class="secondary" data-a="go" data-v="home">回首頁</button></div>`}
  app_(`<section class="flow ${raw?'raw':'help'}">${head(c,p)}${body}</section>`);
  if(p>=1&&p<=3)sfx(c.snd[p-1]);else hush()}
 
@@ -437,7 +544,7 @@ const roleBtns=()=>`<div class="roles">${Object.entries(ROLE).map(([r,o])=>`<but
 function home(){const nx=nextUp(),any=Object.keys(DONE).length;document.body.classList.remove('dark');
  app_(`<section class="page"><div class="hero"><div><h1>我的世界<br>快要爆炸了。</h1><p class="lead">讓孩子撐不住的，常常不是一件大事，而是許多小事一點一點加在一起。</p>
  ${!me?`<h2 style="margin-top:14px">先選：誰在使用？</h2>${roleBtns()}`:`<p class="iam">你是：<b>${meName()}</b> <button class="linkish" data-a="pickme">換身分</button></p><ol class="how3">${HOW[me].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>
- <div class="row start"><button class="primary go1" data-a="go" data-v="${nx?'s-'+nx:'tools'}">${!nx?'四個都走完了：看支持工具箱':any?'繼續：'+S[nx].title.split('：')[0]:'開始：'+S[nx].title.split('：')[0]}</button></div>`}
+ <div class="row start"><button class="primary go1" data-a="go" data-v="${nx?'s-'+nx:'tools'}">${!nx?'全部走完了：看支持工具箱':any?'繼續：'+S[nx].title.split('：')[0]:'開始：'+S[nx].title.split('：')[0]}</button></div>`}
  <div class="more"><button class="secondary" data-a="go" data-v="tools">支持工具箱</button><button class="secondary" data-a="go" data-v="cards">討論卡</button><button class="secondary" data-a="go" data-v="sheet">列印輔助表</button>${any?'<button class="linkish" data-a="reset">從頭開始</button>':''}</div></div>
  <div class="days">${IDS.map(k=>`<article class="day">${art(k,{l:62,b:1,dk:.72,thumb:1,wide:1})}<div><h2>${S[k].title}</h2><p>${S[k].loc}</p><p class="st ${DONE[k]?'done':''}">${DONE[k]?'✓ 走過了':'還沒走過'}</p><p class="two"><button class="${DONE[k]?'secondary':'primary'}" data-a="go" data-v="s-${k}" ${me?'':'disabled'}>${DONE[k]?'再走一次':'開始'}</button></p></div></article>`).join('')}</div></div>
  <p class="note">虛構情境，不代表所有自閉症光譜者，也不是診斷。聲音預設關閉，無閃爍、不計分、不限時，隨時可以停止。請不要要求任何孩子公開自己的診斷或經驗。</p></section>`)}
