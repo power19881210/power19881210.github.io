@@ -461,7 +461,7 @@ function guide(i=0){gi=i;const g=GUIDE[i],last=i===GUIDE.length-1;let d=document
  const nx=nextUp()||'class-raw',[nk,nm]=nx.split('-');
  d.innerHTML=`<div class="gbox"><p class="gno"><span>第 ${i+1} 步，共 ${GUIDE.length} 步</span><span class="dots" aria-hidden="true">${GUIDE.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</span></p><h2 id="gt">${g[0]}</h2><p>${g[1]}</p>${g[2]()}<div class="gnav">${i?'<button class="secondary" data-g="prev">上一步</button>':''}${last?`<button class="primary" data-g="start">開始：${S[nk].title.split('：')[0]}（${MODE[nm]}）</button><button class="secondary" data-g="close">先看首頁</button>`:'<button class="primary" data-g="next">下一步</button><button class="skip" data-g="close">跳過說明</button>'}</div></div>`;
  d.scrollTop=0;d.querySelector('.primary').focus({preventScroll:true})}
-function closeGuide(quiet){const d=document.querySelector('.guide');if(!d)return;d.remove();['header','main','footer'].forEach(s=>{const e=document.querySelector(s);if(e)e.inert=false});try{SS&&SS.setItem('asd-guide','1')}catch(e){}if(!quiet){const t=gback&&document.body.contains(gback)&&!gback.closest('[inert]')?gback:document.querySelector('.go1')||document.querySelector('main button');if(t)t.focus({preventScroll:true})}}
+function closeGuide(quiet){const d=document.querySelector('.guide');if(!d)return;d.remove();['header','main','footer'].forEach(s=>{const e=document.querySelector(s);if(e)e.inert=false});try{SS&&SS.setItem('asd-guide','1')}catch(e){}if(!quiet){const t=gback&&gback!==document.body&&document.body.contains(gback)&&!gback.closest('[inert]')?gback:document.querySelector('.go1')||document.querySelector('main button');if(t)t.focus({preventScroll:true})}}
 
 /* ───── 聲音：預設關閉，即時合成，緩起緩落 ───── */
 let AC=null,out=null,bus=null,on=false;
