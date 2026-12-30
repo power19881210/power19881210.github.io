@@ -108,11 +108,38 @@ footer{padding:6px clamp(16px,3.5vw,56px) 26px;font-size:.86rem;color:var(--mute
 .th{position:absolute;top:8%;width:36%;padding:9px 14px;font:700 1.12rem/1.4 var(--kai);border-radius:20px;animation:in .5s}.th b{display:block;font:800 .82rem system-ui,'Noto Sans TC',sans-serif}.th.you{left:3%;background:#cfe5e3;color:#16253d}.th.him{right:3%;background:#f2b84f;color:#16253d}
 .how{font-size:1.08rem;font-weight:700}.panel:has(.how){min-height:9.6rem}
 @media(max-width:820px){.n{font-size:.92rem;padding:6px 10px;min-height:42px;max-width:8em}.n small{font-size:.74rem}.n.big{font-size:1.05rem;min-width:13em}.line{font-size:.95rem;gap:4px;padding:6px 8px}.push span{font-size:1.25rem}.sheetm{grid-template-columns:repeat(2,1fr);gap:6px;padding:8px}.tile{min-height:44px;font-size:1rem}.soul{width:32%;top:44%}.soul[data-s="0"]{left:1%!important}.soul[data-s="1"]{left:34%!important}.soul[data-s="2"]{left:67%!important}.soul span{font-size:.82rem;padding:5px 6px}.soul b{font-size:.82rem;padding:1px 6px}.soul svg{width:58px}.th{font-size:.9rem;width:44%;padding:6px 10px}.near{font-size:.92rem}.side .cup{pointer-events:none}}
+
+/* 引導：開場說明、步驟、操作提示 */
+.guide{position:fixed;inset:0;z-index:50;background:#0e1b33d9;display:grid;place-items:center;padding:16px;overflow:auto}
+.guide .gbox{background:#fffaf0;color:#16253d;width:min(44rem,100%);padding:clamp(18px,3vw,34px);display:grid;gap:14px;border-radius:6px}
+.guide .gno{font-size:.92rem;font-weight:800;color:#4d5b70;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.guide .dots{display:flex;gap:6px}.guide .dots i{width:12px;height:12px;border-radius:50%;border:2px solid #16253d;display:block}.guide .dots i.on{background:#16253d}
+.guide h2{font-size:clamp(1.35rem,2.4vw,1.8rem);line-height:1.3}.guide p,.guide li{font-size:1.08rem}
+.guide .gpic{background:#16253d;border-radius:4px;overflow:hidden;min-height:0}.guide .gpic svg{display:block;width:100%;height:auto;max-height:34vh}
+.guide .cups{display:flex;gap:18px;justify-content:center;align-items:end;padding:14px;color:#fbf1dc}.guide .cups div{display:grid;justify-items:center;gap:4px;font-weight:800;font-size:.95rem}.guide .cups svg{width:70px}
+.guide .flow{list-style:none;padding:0;display:grid;gap:8px}.guide .flow li{display:grid;grid-template-columns:2.2em 1fr;gap:10px;align-items:center;background:#edf1e9;padding:8px 12px}.guide .flow li b{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:#16253d;color:#fff}
+.guide .chips{display:flex;flex-wrap:wrap;gap:8px}.guide .chips span{border:1px dashed #6e827a;border-radius:5px;padding:6px 12px;font-weight:700;background:#fff}
+.guide .gnav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.guide .gnav .skip{margin-left:auto;border:0;background:none;text-decoration:underline;font-weight:700;min-height:44px;padding:4px 8px}
+.guide .primary{background:#16253d;color:#fff;border-color:#16253d}.guide .secondary{border-color:#16253d;background:#fffaf0;color:#16253d}.guide :focus-visible{outline-color:#c2410c}
+.guide .mock{display:grid;justify-items:center;gap:10px;padding:16px}.mock .m1{font:800 1.4rem var(--kai);color:#fbf1dc}.mock .m2{background:#f2b84f;color:#16253d;font-weight:800;padding:10px 24px;border-radius:24px}.mock .m3{border:1px solid #a9c4de;color:#fbf1dc;font-weight:700;padding:6px 12px;border-radius:5px;font-size:.92rem}
+.how::before{content:'怎麼做';display:inline-block;margin-right:8px;font-size:.85rem;background:#f2b84f;color:#16253d;padding:0 8px;border-radius:3px;vertical-align:1px}
+.how3{list-style:none;padding:0;display:grid;gap:8px;margin-top:14px;counter-reset:h}.how3 li{counter-increment:h;display:grid;grid-template-columns:2em 1fr;gap:10px;align-items:start;font-size:1rem}.how3 li::before{content:counter(h);display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:#f2b84f;color:#16253d;font-weight:900}.how3 b{display:block;color:#ffcf7d}
+.hero .start{margin-top:16px}.primary.go1{font-size:1.15rem;padding:12px 26px;background:#f2b84f!important;color:#16253d!important;border-color:#f2b84f!important}.primary.go1:hover{background:#ffd27a!important}
+.hero .sub{font-size:.95rem;color:#c3cfdf;margin-top:8px}.linkish{border:0;background:none;text-decoration:underline;color:inherit;font-weight:700;min-height:44px;padding:4px 6px}
+.day .st{font-weight:800;color:#ffcf7d}.day .st.done{color:#9fd6c7}
+.op{font-size:1rem;font-weight:700;background:#fff3cf;color:#16253d;padding:6px 12px;border-left:4px solid #f2b84f}.op b{margin-right:8px}.raw .op{background:#223a5c;color:#fbf1dc}
+.path{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px;font-size:.74rem;font-weight:800}.path li{padding:3px 6px;white-space:nowrap;background:#eef2ed;color:#4d5b70;text-align:center;line-height:1.3}.path li.on{background:#f2b84f;color:#16253d}.path li.ok{background:#cfe5e3;color:#16253d}
+.raw .path li{background:#1d3150;color:#b9c8dc}.raw .path li.on{background:#f2b84f;color:#16253d}.raw .path li.ok{background:#2b4a70;color:#fbf1dc}
+.page .path{max-width:40rem;font-size:.9rem}
+.stepno{font-size:.95rem!important;font-weight:800;color:#4d5b70}.legend{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.legend li{background:#edf1e9;padding:8px 10px;font-size:.95rem;line-height:1.45}.legend b{display:block}
+.gate{background:#f8e3df;border-left:4px solid #e2604a;padding:8px 12px;font-weight:700}.nextstep{background:#cfe5e3;padding:8px 12px}
+@media(max-width:820px){.guide{padding:10px;place-items:start center}.guide .gbox{padding:16px;gap:10px}.guide p,.guide li{font-size:1rem}.guide .gpic svg{max-height:26vh}.guide .gnav .skip{margin-left:0}
+.legend{grid-template-columns:1fr}.path{display:block;margin:6px 14px 0!important}.path li{display:none;text-align:left}.path li.on{display:inline-block}.path li.on::before{content:'步驟 '}.page .path{margin:0!important}.inscene #guideBtn{display:none}.op{font-size:.95rem}.how3 li{font-size:.95rem}}
 </style>
 </head>
 <body>
 <header><button class="brand" id="homeBtn">理解光譜・同理教室</button><div class="tools">
-<button class="small" id="toolBtn">支持工具箱</button><button class="small" id="sound" aria-pressed="false">聲音：關</button><button class="small" id="skip">跳過這關</button><button class="small" id="calm" aria-pressed="false">減少動態</button><button class="small" id="projector" aria-pressed="false">投影模式</button><button class="small" id="stop">停止體驗</button></div></header>
+<button class="small" id="guideBtn">怎麼玩</button><button class="small" id="toolBtn">支持工具箱</button><button class="small" id="sound" aria-pressed="false">聲音：關</button><button class="small" id="skip">跳過這關</button><button class="small" id="calm" aria-pressed="false">減少動態</button><button class="small" id="projector" aria-pressed="false">投影模式</button><button class="small" id="stop">停止體驗</button></div></header>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="rough" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter><radialGradient id="vig" gradientUnits="userSpaceOnUse" cx="620" cy="390" r="760"><stop offset=".15" stop-color="#0e1b33" stop-opacity="0"/><stop offset="1" stop-color="#0e1b33" stop-opacity=".8"/></radialGradient><radialGradient id="glow"><stop stop-color="#ffd27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs></svg>
 <main id="app"></main>
 <footer><strong>資料來源與設計說明</strong>
@@ -270,6 +297,18 @@ const IDS=Object.keys(S),MODE={raw:'沒有支持',help:'有支持'};
 const loadsOf=(k,m)=>{let l=S[k].start;return S[k].ev.map(e=>l=Math.max(8,Math.min(100,l+e[m].d)))};
 
 let view='home',st=null,stopped=false;
+/* 進度：只記在這個分頁（關掉瀏覽器就清空，適合教室共用電腦） */
+const SS=(()=>{try{const t='__t';sessionStorage.setItem(t,t);sessionStorage.removeItem(t);return sessionStorage}catch(e){return null}})();
+const DONE=(()=>{try{return JSON.parse(SS&&SS.getItem('asd-done')||'{}')}catch(e){return {}}})();
+const seen=(k,m)=>!!DONE[k+'-'+m],mark=(k,m)=>{DONE[k+'-'+m]=1;try{SS&&SS.setItem('asd-done',JSON.stringify(DONE))}catch(e){}};
+const nextUp=()=>{for(const k of IDS){if(!seen(k,'raw'))return k+'-raw';if(!seen(k,'help'))return k+'-help'}return null};
+/* 體驗的四個步驟 */
+const PATH=['當孩子','去幫忙','有支持','比一比'];
+const pathHtml=(n,skip)=>`<ol class="path" aria-label="體驗步驟，共 4 步">${PATH.map((p,i)=>`<li class="${i===n?'on':i<n&&!skip?'ok':''}"${i===n?' aria-current="step"':''}>${i<n&&!skip?'✓':i+1} ${p}</li>`).join('')}</ol>`;
+const pathNow=()=>st.m==='help'?2:['adult','role','after'].includes(st.phase)?1:0;
+/* 每一段的操作提示 */
+function opTip(e){const t=e.type;return t==='tap'?'依序點下面每一個按鈕，替孩子把事情做完。':t==='step'?'照順序，一次按一個步驟。':t==='grow'?'點一件事來做，看看會發生什麼。':t==='press'?'按下面的按鈕，試著把話說出來（要按好幾次）。':e.n>1?'選一個你覺得孩子會做的，可能要試不只一次。':'選一個。'}
+const op=t=>`<p class="op"><b>怎麼做</b>${t}</p>`;
 const app_=h=>{app.innerHTML=h};
 const cur=()=>S[st.k],beat=()=>cur().ev[st.b][st.m];
 
@@ -279,16 +318,16 @@ function garble(t){if(st.m!=='raw'||st.phase!=='beat'||st.load<56)return t;const
 function stage(panel,voice,rest){const c=cur(),b=st.phase==='role'||st.phase==='after'?2:st.b,l=st.load;
  const old=document.querySelector('.pic>svg:not(.old)'),pre=old&&st.drawn?old.outerHTML.replace('<svg ','<svg class="old" '):'';st.drawn=true;
  app_(`<section class="stage ${st.m}"><div class="pic">${art(st.k,{l,b,h:st.m==='help',rest,body:st.body})}${pre}</div><div class="panel" id="panel">${panel}</div><div class="voice"><p>${voice}</p></div>
- <aside class="side"><p class="t">${c.loc}・${MODE[st.m]}</p><h1>${c.title}</h1><ol class="beats">${c.ev.map((e,i)=>`<li class="${st.phase==='beat'&&i===st.b?'on':i<st.b||st.phase!=='beat'?'ok':''}">${i<=st.b||st.phase!=='beat'?e.n:'……'}</li>`).join('')}</ol><div class="cup">${cup(l)}<p><b>心裡的水位</b><br>${cupText(l)}</p></div><p class="tell" role="status">${st.tell||'你現在是這個孩子。做做看。'}</p></aside></section>`)}
+ <aside class="side">${pathHtml(pathNow(),st.m==='help'&&!seen(st.k,'raw'))}<p class="t">${c.loc}・${MODE[st.m]}</p><h1>${c.title}</h1><ol class="beats">${c.ev.map((e,i)=>`<li class="${st.phase==='beat'&&i===st.b?'on':i<st.b||st.phase!=='beat'?'ok':''}">${i<=st.b||st.phase!=='beat'?e.n:'……'}</li>`).join('')}</ol><div class="cup">${cup(l)}<p><b>心裡的水位</b><br>${cupText(l)}</p></div><p class="tell" role="status">${st.tell||'你現在是這個孩子。做做看。'}</p></aside></section>`)}
 function draw(){const c=cur();kill();if(st.phase==='voices'||st.phase==='adult')return voices(st.phase==='voices'?'kid':'adult');
  if(st.phase==='beat'){const e=beat(),t=e.type,done=st.done;
   let acts=t==='step'?[e.acts[st.i]]:t==='grow'?st.list:e.acts;
   stage(done?`<div class="see"><div><h3>外面看到的</h3><p>${e.out}</p></div><div><h3>裡面可能是</h3><p>${e.ins}</p></div></div><div class="row"><button class="primary" data-a="next">${st.b<2?'接下來':st.m==='raw'?'……':'後來呢'}</button></div>`:
-   `<p class="say"><b>${e.who}</b><span>${garble(e.say)}</span></p>${e.g?`<p id="how" class="how">${e.g.how}</p><div class="row"><button class="small" data-a="give">${st.m==='raw'?'做不到了，先停下來':'知道了，繼續'}</button></div>`:''}<div class="acts" ${e.g?'hidden':''}>${acts.map((a,i)=>`<button class="act ${e.card?'card':''}" data-a="act" data-i="${i}" ${(t==='tap'||t==='grow')&&st.hit.includes(i)?'disabled':''}>${a}</button>`).join('')}</div>`,done?'「'+e.in+'」':e.in);if(e.g&&!done&&st.begun)GAME[e.g.t](e.g)}
+   `<p class="say"><b>${e.who}</b><span>${garble(e.say)}</span></p>${e.g?'':op(opTip(e))}${e.g?`<p id="how" class="how">${e.g.how}</p><div class="row"><button class="small" data-a="give">${st.m==='raw'?'做不到了，先停下來':'知道了，繼續'}</button></div>`:''}<div class="acts" ${e.g?'hidden':''}>${acts.map((a,i)=>`<button class="act ${e.card?'card':''}" data-a="act" data-i="${i}" ${(t==='tap'||t==='grow')&&st.hit.includes(i)?'disabled':''}>${a}</button>`).join('')}</div>`,done?'「'+e.in+'」':e.in);if(e.g&&!done&&st.begun)GAME[e.g.t](e.g)}
  else if(st.phase==='role'){const ok=st.load<=62||st.used.filter(i=>c.resp[i][1]<0).length>1||st.used.length===c.resp.length;
-  stage(`<h2>換你當${c.role}，此刻怎麼做？<small style="font-weight:600">（可以試好幾個）</small></h2>${ok?`<div class="row"><button class="primary" data-a="after">${st.load<=62?'水位降下來了，等他恢復':'先不再多做，安靜陪他恢復'}</button></div>`:''}<div class="acts">${c.resp.map((r,i)=>`<button class="act" data-a="resp" data-i="${i}" ${st.used.includes(i)?'disabled style="text-decoration:none"':''}>${r[0]}</button>`).join('')}</div>`,st.inner||c.body[st.body][2]);if(st.inner)duo(st.mine,st.inner)}
+  stage(`<h2>換你當${c.role}，此刻怎麼做？<small style="font-weight:600">（可以試好幾個）</small></h2>${op(st.used.length?(ok?'可以再試別的，或按下方的按鈕繼續。':'這個沒有讓水位降下來。再試一個。'):'點一個做法，看看水位和他心裡的話怎麼變。')}${ok?`<div class="row"><button class="primary" data-a="after">${st.load<=62?'水位降下來了，等他恢復':'先不再多做，安靜陪他恢復'}</button></div>`:''}<div class="acts">${c.resp.map((r,i)=>`<button class="act" data-a="resp" data-i="${i}" ${st.used.includes(i)?'disabled style="text-decoration:none"':''}>${r[0]}</button>`).join('')}</div>`,st.inner||c.body[st.body][2]);if(st.inner)duo(st.mine,st.inner)}
  else if(st.phase==='after'){
-  stage(`<h2>${st.plan===undefined?'他慢慢恢復了，但還很累。要找他談剛剛的事嗎？':'先做哪一件，讓下次不用等到水滿？'}</h2><div class="acts">${st.plan===undefined?'<button class="act" data-a="talk" data-i="0">趁現在把事情講清楚</button><button class="act" data-a="talk" data-i="1">等他準備好，再一起談</button>':c.plan.map((p,i)=>`<button class="act" data-a="plan" data-i="${i}">${p}</button>`).join('')}</div>`,st.plan===undefined?'好累。像跑完很長的路。':'他有問我，什麼會有幫助。',true)}
+  stage(`<h2>${st.plan===undefined?'他慢慢恢復了，但還很累。要找他談剛剛的事嗎？':'先做哪一件，讓下次不用等到水滿？'}</h2>${op(st.plan===undefined?'選一個，看看他會有什麼反應。':'選一個你最想先做的，就會看到結尾。')}<div class="acts">${st.plan===undefined?'<button class="act" data-a="talk" data-i="0">趁現在把事情講清楚</button><button class="act" data-a="talk" data-i="1">等他準備好，再一起談</button>':c.plan.map((p,i)=>`<button class="act" data-a="plan" data-i="${i}">${p}</button>`).join('')}</div>`,st.plan===undefined?'好累。像跑完很長的路。':'他有問我，什麼會有幫助。',true)}
 }
 function cover(cls,h,label){const s=document.querySelector('.stage');[...s.children].forEach(e=>e.inert=true);const d=document.createElement('div');d.className='cover '+cls;d.setAttribute('role','region');d.setAttribute('aria-label',label);d.innerHTML=`<div class="box">${h}</div>`;s.append(d);d.querySelector('button').focus({preventScroll:true})}
 function preview(m){return (m==='raw'?'先預告：要求會越來越多，畫面會慢慢變暗，聲音會變成文字疊在畫面上，有些按鈕會移動或慢慢消失，有一關要按住按鈕。':'先預告：這個版本的改變和要求比較少，不會播放音效，畫面上仍有可以點的念頭。')+`聲音目前${on?'開啟':'關閉'}${calm()?'，動態已減少':''}。不舒服可以隨時按「停止體驗」（或 Esc）、「減少動態」或「跳過這關」。`}
@@ -298,8 +337,9 @@ const ACT3={class:[['孩子（我自己）','舉起休息卡，或說「我需�
  topic:[['孩子（我自己）','說一段之後問「換你說嗎？」'],['同學','直接說「換我說，好嗎？」，不只用暗示。'],['老師','分組前先講好每個人輪流說的時間。']],
  home:[['孩子（我自己）','回家先說「我需要安靜十分鐘」。'],['家人','先給緩衝，一次只問一件事。'],['老師','放學前用聯絡簿預告隔天的改變。']]};
 const acts3=k=>`<h3 style="font-size:1.05rem">接下來，三個人各做一件事</h3><div class="acts3">${ACT3[k].map(a=>`<p><b>${a[0]}</b>${a[1]}</p>`).join('')}</div>`;
-function start(k,m){hush();st={k,m,phase:'beat',b:0,i:0,n:0,hit:[],list:[...S[k].ev[0][m].acts],load:S[k].start,used:[]};draw();const c=S[k];
- cover('',`<h2>${c.title}</h2><p>${c.intro}</p><p style="color:var(--muted)">你是這個孩子。${m==='raw'?'這一次，身邊的人還不知道你怎麼了。':'同樣的一天，這一次有人先想到了。'}</p><p class="warn">${preview(m)}</p><div class="row"><button class="primary" data-a="begin">開始</button></div>`,'情境開始')}
+const LEGEND='<ul class="legend"><li><b>下方的按鈕</b>你可以做的事，每段都會寫「怎麼做」</li><li><b>水杯</b>心裡的水位，越滿越難撐（手機在畫面右上角）</li><li><b>深色字條</b>孩子心裡的話</li></ul>';
+function start(k,m){hush();st={k,m,phase:'beat',b:0,i:0,n:0,hit:[],list:[...S[k].ev[0][m].acts],load:S[k].start,used:[]};draw();const c=S[k],gate=m==='help'&&!seen(k,'raw');
+ cover('',`<p class="stepno">${m==='raw'?'第 1 步，共 4 步・先當孩子（沒有支持）':'第 3 步，共 4 步・再走一次（有支持）'}</p><h2>${c.title}</h2><p>${c.intro}</p><p style="color:var(--muted)">你是這個孩子。${m==='raw'?'這一次，身邊的人還不知道你怎麼了。':'同樣的一天，這一次有人先想到了。'}</p>${gate?'<p class="gate">你還沒走過「沒有支持」。建議先體驗沒有支持，回來再看，才比得出哪裡不一樣。</p>':''}${m==='raw'?LEGEND:''}<p class="warn">${preview(m)}</p><div class="row">${gate?`<button class="primary" data-a="go" data-v="${k}-raw">先走沒有支持</button><button class="secondary" data-a="begin">直接看有支持</button>`:'<button class="primary" data-a="begin">開始</button>'}</div>`,'情境開始')}
 function act(i){const e=beat(),t=e.type;st.n++;const need=t==='tap'||t==='step'?e.acts.length:e.n;st.tell=e.re[t==='pick'&&st.m==='help'?Math.min(i,e.re.length-1):Math.min(st.n-1,e.re.length-1)];
  if(t==='tap'||t==='grow')st.hit.push(i);if(t==='grow')st.list.push(...(e.more[st.n-1]||[]));if(t==='step')st.i++;
  const base=st.b?loadsOf(st.k,st.m)[st.b-1]:cur().start,end=loadsOf(st.k,st.m)[st.b];st.load=Math.round(Math.min(100,base+(end-base)*Math.min(1,st.n/need)+(st.extra||0)));
@@ -310,7 +350,7 @@ function next(){kill();if(st.b===1&&st.m==='raw'&&st.pickv===undefined&&st.phase
 function body(i){st.body=i;st.load=100;st.heard=[];st.pickv=undefined;st.phase='adult';const b=cur().body[i];st.tell='外面看到的：'+b[1];draw();focus()}
 function resp(i){const r=cur().resp[i];st.used.push(i);st.load=Math.max(30,Math.min(100,st.load+r[1]));st.inner=r[3];st.mine=r[1]<0?['原來少做一點，也是幫忙。','好像有用。我也跟著慢下來了。','不用急。我陪著就好。'][st.used.length%3]:['我明明是想幫忙……怎麼好像更糟？','他沒有反應。我開始急了。','這不是我想要的結果。'][st.used.length%3];st.tell=(r[1]<0?'水位降了一點。':'水位沒有降。')+r[2];draw();focus()}
 const bothBox=c=>`<div class="both"><div><h3>他看到的世界</h3><p>「${c.both[0]}」</p></div><div><h3>同學看到的世界</h3><p>「${c.both[1]}」</p></div></div><p class="bothnote">兩邊都只看得到自己那一半。說他「自我中心」之前，先把看不見的感受說出來。</p>`;
-function finish(){st.end=true;const c=cur(),raw=st.m==='raw';cover('',`<h2>${raw?'他恢復了。這次，有人看懂了。':'同樣的事情，結局不一樣。'}</h2>${raw&&c.both?bothBox(c):''}${raw?`<p><b>可以這樣說：</b>${c.speech}</p><p><b>下次可以先做：</b>${c.plan[st.plan]}。</p>`:`<p>改變和聲音都還在，孩子也還是會累。不同的是，水滿之前，有人先幫他倒掉一點。</p>`}${acts3(st.k)}<div class="row">${raw?`<button class="primary" data-a="go" data-v="${st.k}-help">同一件事，換成有支持</button><button class="secondary" data-a="go" data-v="${st.k}-play">兩個版本並排回放</button>`:`<button class="primary" data-a="go" data-v="${st.k}-play">兩個版本並排回放</button><button class="secondary" data-a="go" data-v="${st.k}-raw">看沒有支持的版本</button>`}</div>`,'情境結束')}
+function finish(){st.end=true;mark(st.k,st.m);const c=cur(),raw=st.m==='raw';cover('',`<h2>${raw?'他恢復了。這次，有人看懂了。':'同樣的事情，結局不一樣。'}</h2>${raw&&c.both?bothBox(c):''}${raw?`<p><b>可以這樣說：</b>${c.speech}</p><p><b>下次可以先做：</b>${c.plan[st.plan]}。</p>`:`<p>改變和聲音都還在，孩子也還是會累。不同的是，水滿之前，有人先幫他倒掉一點。</p>`}${acts3(st.k)}<p class="nextstep"><b>下一步：</b>${raw?'同一天、同樣的事，換成有支持再走一次，看看哪裡不一樣。':'把兩個版本並排，找找看哪一刻就可以先幫忙。'}</p><div class="row">${raw?`<button class="primary" data-a="go" data-v="${st.k}-help">同一件事，換成有支持</button><button class="secondary" data-a="go" data-v="${st.k}-play">兩個版本並排回放</button>`:`<button class="primary" data-a="go" data-v="${st.k}-play">兩個版本並排回放</button><button class="secondary" data-a="go" data-v="${st.k}-raw">看沒有支持的版本</button>`}</div>`,'情境結束')}
 function focus(){const g=st&&st.phase==='beat'&&!st.done&&beat().g,b=document.querySelector(g?'.mind button':'#panel button:not([disabled])');if(b)b.focus({preventScroll:true})}
 
 /* ───── 內心互動：每個事件不同的操作 ─────
@@ -385,12 +425,16 @@ function voices(who){const v=VOICE[st.k][who],h=st.heard=st.heard||[];st.phase=w
 function duo(a,b){mind(`<p class="th you"><b>你心裡</b>${a}</p><p class="th him"><b>他心裡</b>${b}</p>`)}
 
 /* ───── 其他頁面 ───── */
-function home(){app_(`<section class="page"><div class="hero"><div><h1>我的世界<br>快要爆炸了。</h1><p class="lead">讓孩子撐不住的，常常不是一件大事，而是許多小事一點一點加在一起。</p><p style="margin-top:10px">先從孩子的感受走一次，再換成導師、同學或家長，練習怎麼幫他。</p><div class="row"><button class="secondary" data-a="go" data-v="tools">支持工具箱</button><button class="secondary" data-a="go" data-v="cards">討論卡</button><button class="secondary" data-a="go" data-v="sheet">列印輔助表</button></div></div>
-<div class="days">${IDS.map((k,i)=>`<article class="day">${art(k,{l:62,b:1,dk:.72,thumb:1,wide:1})}<div><h2>${S[k].title}</h2><p>${S[k].loc}・換位角色：${S[k].role}</p><p class="two"><button class="primary" data-a="go" data-v="${k}-raw">沒有支持</button><button class="secondary" data-a="go" data-v="${k}-help">有支持</button></p></div></article>`).join('')}</div></div>
+function home(){const nx=nextUp(),any=Object.keys(DONE).length,[nk,nm]=(nx||'').split('-');
+ const cta=!nx?'都走完了：看支持工具箱':any?`繼續：${S[nk].title.split('：')[0]}（${MODE[nm]}）`:'開始體驗',sub=!nx?'四個情境都走過了。可以用討論卡帶全班聊一聊。':any?`接下來是「${S[nk].title}」的${MODE[nm]}版本。`:'第一站：上課，先走「沒有支持」。聲音預設關閉，隨時可以停止。';
+ app_(`<section class="page"><div class="hero"><div><h1>我的世界<br>快要爆炸了。</h1><p class="lead">讓孩子撐不住的，常常不是一件大事，而是許多小事一點一點加在一起。</p>
+<ol class="how3"><li><span><b>先當孩子，走一次「沒有支持」</b>看看水位怎麼一點一點升高。</span></li><li><span><b>水滿出來時，換你幫忙</b>當導師、同學或家長，試試哪些回應有用。</span></li><li><span><b>再走一次「有支持」</b>同一天、同樣的事，最後並排比較哪裡不一樣。</span></li></ol>
+<div class="row start"><button class="primary go1" data-a="go" data-v="${nx||'tools'}">${cta}</button><button class="secondary" data-a="guide">怎麼玩？</button></div><p class="sub">${sub}${any?' <button class="linkish" data-a="reset">從頭開始</button>':''}</p><div class="row"><button class="secondary" data-a="go" data-v="tools">支持工具箱</button><button class="secondary" data-a="go" data-v="cards">討論卡</button><button class="secondary" data-a="go" data-v="sheet">列印輔助表</button></div></div>
+<div class="days">${IDS.map((k,i)=>{const r=seen(k,'raw'),h=seen(k,'help');return `<article class="day">${art(k,{l:62,b:1,dk:.72,thumb:1,wide:1})}<div><h2>${S[k].title}</h2><p>${S[k].loc}・換位角色：${S[k].role}</p><p class="st ${r&&h?'done':''}">${r&&h?'✓ 兩個版本都走過了':r?'✓ 已走過沒有支持・下一步：有支持':'建議先走「沒有支持」'}</p><p class="two"><button class="${r?'secondary':'primary'}" data-a="go" data-v="${k}-raw">① 沒有支持</button><button class="${r&&!h?'primary':'secondary'}" data-a="go" data-v="${k}-help">② 有支持</button></p></div></article>`}).join('')}</div></div>
 <p class="note">虛構情境，不代表所有自閉症光譜者，也不是診斷。聲音預設關閉，無閃爍、不計分、不限時，隨時可以停止。請不要要求任何孩子公開自己的診斷或經驗。</p></section>`)}
 function replay(k,pick){const c=S[k],a=loadsOf(k,'raw'),b=loadsOf(k,'help'),i=IDS.indexOf(k),nx=IDS[i+1];
  const tip=pick===undefined?'點左邊的事件：你覺得哪一刻就可以先幫忙？':pick===0?`這裡最早，水位也最低，一句預告就可能有用。前兆是：${c.ev[0].raw.out}`:pick===1?`前兆已經比較明顯：${c.ev[1].raw.out} 看見這些變化，就先減少聲音和要求。`:`這時還是可以幫忙，但已經很滿了，要先降低刺激、少說話、給時間。前面兩個時刻會更容易。`;
- app_(`<section class="page"><h1>並排回放：${c.title}</h1><div class="play"><p class="hd">發生的事</p><p class="hd">沒有支持</p><p class="hd">有支持</p>${c.ev.map((e,j)=>`<button class="ev" data-a="spot" data-v="${k}" data-i="${j}" aria-pressed="${pick===j}">${e.n}</button><div class="raw">${art(k,{l:a[j],b:j,thumb:1})}<div>${e.raw.out}<div class="bar" role="img" aria-label="水位示意"><i style="width:${a[j]}%"></i></div></div></div><div class="help">${art(k,{l:b[j],b:j,h:1,thumb:1})}<div>${e.help.out}<div class="bar" role="img" aria-label="水位示意"><i style="width:${b[j]}%"></i></div></div></div>`).join('')}</div><p class="note" role="status" style="font-size:1.08rem">${tip}</p>${c.both?bothBox(c):''}<div class="row"><button class="primary" data-a="go" data-v="${nx?nx+'-raw':'tools'}">${nx?'下一個情境：'+S[nx].title:'支持工具箱'}</button><button class="secondary" data-a="go" data-v="${k}-raw">重走沒有支持</button><button class="secondary" data-a="go" data-v="${k}-help">重走有支持</button><button class="secondary" data-a="go" data-v="cards">討論卡</button></div></section>`)}
+ app_(`<section class="page">${pathHtml(3)}<h1>並排回放：${c.title}</h1><div class="play"><p class="hd">發生的事</p><p class="hd">沒有支持</p><p class="hd">有支持</p>${c.ev.map((e,j)=>`<button class="ev" data-a="spot" data-v="${k}" data-i="${j}" aria-pressed="${pick===j}">${e.n}</button><div class="raw">${art(k,{l:a[j],b:j,thumb:1})}<div>${e.raw.out}<div class="bar" role="img" aria-label="水位示意"><i style="width:${a[j]}%"></i></div></div></div><div class="help">${art(k,{l:b[j],b:j,h:1,thumb:1})}<div>${e.help.out}<div class="bar" role="img" aria-label="水位示意"><i style="width:${b[j]}%"></i></div></div></div>`).join('')}</div><p class="note" role="status" style="font-size:1.08rem">${tip}</p>${c.both?bothBox(c):''}<div class="row"><button class="primary" data-a="go" data-v="${nx?nx+'-raw':'tools'}">${nx?'下一個情境：'+S[nx].title:'支持工具箱'}</button><button class="secondary" data-a="go" data-v="${k}-raw">重走沒有支持</button><button class="secondary" data-a="go" data-v="${k}-help">重走有支持</button><button class="secondary" data-a="go" data-v="cards">討論卡</button></div></section>`)}
 const TOOL=[['前兆：水位正在上升','看見變化，先減少，不必等到爆發。',[['導師',['留意重複發問、來回走動、搖晃，或突然變得很安靜','提前預告改變，並寫在看得到的地方','一次一個步驟，降低音量與要求','悄悄遞出休息卡，不公開點名']],['同學',['發現他越站越遠或一直摀耳，先放慢','把規則和玩笑的意思說清楚','輪不到自己說話時，直接說「換我說，好嗎？」','問一聲「要不要休息？」','覺得擔心，就告訴老師']],['家長',['放學後先給緩衝，不急著問今天的事','關小電視、減少同時說話的人','計畫有變，先說改了什麼、什麼沒變','記下常見的前兆和之前發生的事']]]],
 ['當下：水已經滿了','這不是講道理、追問或處罰的時候。',[['導師',['先確認安全，再請其他人離開或轉移注意','話要少、聲音要小，不要求回答或看著你','給時間，等待往往比想像中久','依事先約定的方式陪伴或保持距離']],['同學',['往後退，不圍觀、不拍攝','不碰他，也不模仿或取笑','去找大人，不用自己處理','照常做自己的事，就是幫忙']],['家長',['關掉聲音、調暗燈光','一句話就好：「我在，先休息」','不追問、不翻舊帳、不比較','確認環境安全，保持看得到或聽得到的距離']]]],
 ['恢復後：水位慢慢降','先休息，再談；談的是方法，不是認錯。',[['導師',['允許先做簡單或熟悉的事，不急著補進度','等他準備好，用選項或畫圖討論','一起找出觸發的事，調整環境','自然地向全班說明「每個人都有需要休息的時候」']],['同學',['像平常一樣打招呼','不追問剛剛怎麼了','下次邀他時，先說規則','有話想說，用平靜簡短的話']],['家長',['食物、水、熟悉的活動，先照顧身體','改天再一起回想，謝謝他願意說','和導師交換有效的方法，並先問過孩子','大人也需要休息和支援']]]]];
@@ -401,6 +445,23 @@ function cards(){const c=CARDS[ci];app_(`<section class="page"><h1>討論卡</h1
 /* 輔助表 */
 function sheet(){const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;app_(`<section class="page"><div class="row noprint"><button class="primary" data-a="print">列印（A4）</button><button class="secondary" data-a="go" data-v="tools">回工具箱</button><span>請用代號，不要寫全名或診斷，並妥善保管。</span></div><div class="a4"><h1>負荷與支持觀察表</h1><p>代號：＿＿＿＿＿　填寫人：＿＿＿＿＿　日期：＿＿＿＿＿　與孩子討論過：□ 是　□ 還沒</p><h2>一、前兆：水位上升時，我可能會看到</h2>${li(['重複問同一個問題','來回走動、搖晃','摀耳、瞇眼、躲開','突然變得很安靜','搓手、咬東西','說話變快或變大聲','退到角落、想離開','其他：＿＿＿＿＿＿'])}<h2>二、常讓水位上升的事</h2>${li(['臨時改變行程','桌椅、廣播、人聲','一次多個指令','被催促或比較','突然碰觸、擁擠','聽不懂的玩笑或規則','疲倦、飢餓','其他：＿＿＿＿＿＿'])}<h2>三、當下有幫助的做法（先和孩子確認）</h2>${li(['降低聲音與光線','減少圍觀','少說話、不要求回答','到約定的安靜地點','有人待在附近','讓他獨處，保持看得到','使用休息卡或手勢','其他：＿＿＿＿＿＿'])}<h2>四、事件紀錄（寫看到的事，不寫評價）</h2><table><tr><th style="width:16%">時間地點</th><th>之前發生什麼</th><th>當時看到什麼</th><th>做了什麼、多久恢復</th></tr>${'<tr><td></td><td></td><td></td><td></td></tr>'.repeat(3)}</table><h2>五、恢復後，我們約定</h2><p class="fill"></p><p class="fill"></p><p style="margin-top:12px;font-size:.86em">本表供日常觀察與合作，不是評量或診斷工具，不計分。遇立即安全風險，請依校內危機流程處理。參考：National Autistic Society, Meltdowns – a guide for all audiences。</p></div></section>`)}
 function stopView(){app_(`<section class="page"><h1>體驗已停止。</h1><p class="lead">可以先休息，喝口水、看看遠方，不必完成活動。</p><div class="row"><button class="primary" data-a="go" data-v="home">回首頁</button><button class="secondary" data-a="resume">準備好了，繼續</button><button class="secondary" data-a="go" data-v="tools">支持工具箱</button></div></section>`)}
+
+/* ───── 開場引導：第一次打開時一步一步說明 ───── */
+const GUIDE=[
+ ['歡迎！這是一個同理體驗','你會用一個孩子的眼睛，走過上課、下課、小組討論和回家。不計分、不限時，也沒有對錯。',()=>`<div class="gpic">${art('class',{l:40,b:0,dk:.35,thumb:1,wide:1})}</div>`],
+ ['你就是畫面裡亮著的孩子','下方的按鈕是你可以做的事，每一段都會寫「怎麼做」。旁邊的水杯是心裡的水位：事情越積越多，水就越滿，畫面也會越來越暗。',()=>`<div class="gpic cups"><div>${cup(25)}還有空間</div><div>${cup(60)}越積越多</div><div>${cup(85)}快滿了</div><div>${cup(100)}滿出來了</div></div>`],
+ ['有時候，操作會變得很難','有幾段要按住按鈕、一直點泡泡，或趕快點正在消失的字。做不到也沒關係，那正是孩子此刻的感覺，可以按「做不到了，先停下來」。',()=>`<div class="gpic mock" aria-hidden="true"><span class="m1">「我需要停・・・」</span><span class="m2">按住，把話推出來</span><span class="m3">做不到了，先停下來</span></div>`],
+ ['建議照這個順序走','每個情境都一樣，第一次請先走「沒有支持」。',()=>`<ol class="flow"><li><b>1</b><span>先當孩子，走「沒有支持」：身邊的人還不知道他怎麼了</span></li><li><b>2</b><span>水滿出來時，換你當導師、同學或家長，試試怎麼幫</span></li><li><b>3</b><span>再走一次「有支持」：同一天，這次有人先想到了</span></li><li><b>4</b><span>並排回放，找出哪一刻就可以先幫忙</span></li></ol>`],
+ ['不舒服的時候','聲音預設關閉。任何時候都可以用畫面最上方的這些按鈕。請不要要求任何孩子公開自己的診斷或經驗。',()=>`<div class="chips" aria-hidden="true"><span>停止體驗（或按 Esc）</span><span>減少動態</span><span>跳過這關</span><span>聲音：關</span></div>`]];
+let gi=0,gback=null;
+const guideOpen=()=>!!document.querySelector('.guide');
+function guide(i=0){gi=i;const g=GUIDE[i],last=i===GUIDE.length-1;let d=document.querySelector('.guide');
+ if(!d){gback=document.activeElement;['header','main','footer'].forEach(s=>{const e=document.querySelector(s);if(e)e.inert=true});d=document.createElement('div');d.className='guide';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','gt');document.body.append(d);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const a=b.dataset.g;if(a==='next')guide(gi+1);else if(a==='prev')guide(gi-1);else if(a==='start'){closeGuide(1);go(nextUp()||'class-raw')}else closeGuide()})}
+ const nx=nextUp()||'class-raw',[nk,nm]=nx.split('-');
+ d.innerHTML=`<div class="gbox"><p class="gno"><span>第 ${i+1} 步，共 ${GUIDE.length} 步</span><span class="dots" aria-hidden="true">${GUIDE.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</span></p><h2 id="gt">${g[0]}</h2><p>${g[1]}</p>${g[2]()}<div class="gnav">${i?'<button class="secondary" data-g="prev">上一步</button>':''}${last?`<button class="primary" data-g="start">開始：${S[nk].title.split('：')[0]}（${MODE[nm]}）</button><button class="secondary" data-g="close">先看首頁</button>`:'<button class="primary" data-g="next">下一步</button><button class="skip" data-g="close">跳過說明</button>'}</div></div>`;
+ d.scrollTop=0;d.querySelector('.primary').focus({preventScroll:true})}
+function closeGuide(quiet){const d=document.querySelector('.guide');if(!d)return;d.remove();['header','main','footer'].forEach(s=>{const e=document.querySelector(s);if(e)e.inert=false});try{SS&&SS.setItem('asd-guide','1')}catch(e){}if(!quiet){const t=gback&&document.body.contains(gback)&&!gback.closest('[inert]')?gback:document.querySelector('.go1')||document.querySelector('main button');if(t)t.focus({preventScroll:true})}}
 
 /* ───── 聲音：預設關閉，即時合成，緩起緩落 ───── */
 let AC=null,out=null,bus=null,on=false;
@@ -417,22 +478,23 @@ function go(v,keep){kill();hush();stopped=false;const m=v.match(/^(class|recess|
 function stop(){if(stopped)return;kill();hush();stopped=true;document.body.classList.remove('night');stopView();window.scrollTo(0,0);app.querySelector('button').focus()}
 function resume(){stopped=false;if(st)st.drawn=false;const m=view.match(/^(\w+)-(raw|help)$/);if(m&&st&&!st.end&&st.begun){draw();if(st.phase==='beat'&&st.wait)next();else focus()}else go(view,true)}
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const i=+b.dataset.i,v=b.dataset.v;({
- go:()=>go(v),give:()=>won(st.m==='raw'?'做不到也沒關係。這就是他此刻的感覺。':'好，看下一步。'),pickv:()=>{st.pickv=i;st.extra=st.phase==='voices'?VOICE[st.k].kid[i][3]:st.extra;draw();focus()},on:()=>next(),role:()=>{st.phase='role';st.tell='外面看到的：'+cur().body[st.body][1];draw();focus()},begin:()=>{st.begun=true;draw();if(st.m==='raw')sfx(cur().snd[0]);focus()},act:()=>act(i),next:()=>{if(st.b===2)st.wait=true;next()},body:()=>{st.wait=false;body(i)},resp:()=>resp(i),
+ go:()=>go(v),guide:()=>guide(0),reset:()=>{Object.keys(DONE).forEach(x=>delete DONE[x]);try{SS&&SS.removeItem('asd-done')}catch(e){}home();document.querySelector('.go1').focus()},give:()=>won(st.m==='raw'?'做不到也沒關係。這就是他此刻的感覺。':'好，看下一步。'),pickv:()=>{st.pickv=i;st.extra=st.phase==='voices'?VOICE[st.k].kid[i][3]:st.extra;draw();focus()},on:()=>next(),role:()=>{st.phase='role';st.tell='外面看到的：'+cur().body[st.body][1];draw();focus()},begin:()=>{st.begun=true;draw();if(st.m==='raw')sfx(cur().snd[0]);focus()},act:()=>act(i),next:()=>{if(st.b===2)st.wait=true;next()},body:()=>{st.wait=false;body(i)},resp:()=>resp(i),
  after:()=>{st.phase='after';st.load=38;st.tell='恢復需要時間。先讓他喝水、休息，不急著補功課。';draw();focus()},
  talk:()=>{if(i===0){st.tell='他又低下頭了。剛恢復時還沒有力氣討論，可以等晚一點或隔天。';draw()}else{st.plan=null;st.tell='後來，你們用選項和畫圖慢慢聊。他說出了最難受的是哪一刻。';draw()}focus()},
  plan:()=>{st.plan=i;finish()},spot:()=>{replay(v,i);app.querySelectorAll('.ev')[i].focus({preventScroll:true})},phase:()=>{tools(i);app.querySelectorAll('.tabs button')[i].focus()},card:()=>{ci=(ci+i+CARDS.length)%CARDS.length;cards();app.querySelector(`[data-i="${i}"]`).focus()},print:()=>window.print(),resume})[b.dataset.a]()});
-$('homeBtn').onclick=()=>go('home');
+$('homeBtn').onclick=()=>go('home');$('guideBtn').onclick=()=>guide(0);
 function calm(){return document.documentElement.classList.contains('calm')}
 function setCalm(v){document.documentElement.classList.toggle('calm',v);$('calm').setAttribute('aria-pressed',String(v));$('calm').textContent=v?'動態：已減少':'減少動態';const w=document.querySelector('.cover .warn');if(w&&st)w.textContent=preview(st.m)}
 $('calm').onclick=()=>setCalm(!calm());
 try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)setCalm(true)}catch(e){}$('toolBtn').onclick=()=>go('tools');$('stop').onclick=stop;
-$('skip').onclick=()=>{const[k,m]=view.split('-');go(k+(m==='raw'?'-help':'-play'))};
+$('skip').onclick=()=>{const[k,m]=view.split('-');if(m==='raw')mark(k,'raw');go(k+(m==='raw'?'-help':'-play'))};
 $('projector').onclick=()=>{const p=document.documentElement.classList.toggle('projector');$('projector').setAttribute('aria-pressed',String(p));$('projector').textContent=p?'離開投影模式':'投影模式'};
 $('sound').onclick=()=>{if(!on){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();out=AC.createGain();out.gain.value=.45;out.connect(AC.destination)}AC.resume()}catch(e){$('sound').textContent='無法播放聲音';return}}else hush();on=!on;$('sound').textContent=on?'聲音：開':'聲音：關';$('sound').setAttribute('aria-pressed',String(on))};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')stop()});document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(guideOpen())closeGuide();else stop()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 addEventListener('popstate',()=>go(location.hash.slice(1)||'home',true));
 new ResizeObserver(([e])=>document.documentElement.style.setProperty('--head',e.target.offsetHeight+'px')).observe(document.querySelector('header'));
 go(location.hash.slice(1)||'home',true);
+try{if(view==='home'&&!(SS&&SS.getItem('asd-guide')))guide(0)}catch(e){}
 </script>
 </body>
 </html>
