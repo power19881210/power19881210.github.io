@@ -17,6 +17,7 @@
     if (!f) return [];
     return f instanceof PDFArray ? f.asArray().map((x, i) => String(f.lookup(i))) : [String(f)];
   }
+  const HUGE = matchMedia("(pointer:coarse)").matches ? 40e6 : 150e6;
   const isImage = (o) => o instanceof PDFRawStream && str(o.dict, "Subtype") === "/Image";
   // 解開 DCTDecode 以外的包裝；無法處理時傳回 null
   function unwrap(o) {
@@ -161,7 +162,7 @@
     const one = { w: new Worker("jpeg.worker.js", { type: "module" }), jobs: new Set(), dead: false };
     one.w.onmessage = ({ data }) => {
       if (data.why) console.warn("保留原圖", data.why);
-      finish(one, data.id, data.out || null);
+      finish(one, data.id, data.out ? (data.plain ? data : data.out) : null);
     };
     one.w.onerror = (e) => {
       e.preventDefault?.();
@@ -201,7 +202,7 @@
   // 印刷用圖片：不轉 RGB，和旁邊的文字、線條顏色才會一致
   async function shrinkCmyk(ctx, ref, o, level, w, h, tw, th) {
     const d = o.dict;
-    if (+str(d, "BitsPerComponent") !== 8 || w * h > 40e6) return 0;
+    if (+str(d, "BitsPerComponent") !== 8 || w * h > HUGE) return 0;
     const u = unwrap(o);
     if (!u) return 0;
     const out = await encodeRaw({ bytes: u.bytes, jpeg: u.jpeg, w, h, n: 4, tw, th, quality: QUALITY[level] * 100 });
@@ -210,10 +211,195 @@
     nd.delete(N("DecodeParms"));
     nd.set(N("Width"), PDFNumber.of(tw));
     nd.set(N("Height"), PDFNumber.of(th));
-    nd.set(N("Length"), PDFNumber.of(out.length));
-    nd.set(N("Filter"), N("DCTDecode"));
-    ctx.assign(ref, PDFRawStream.of(nd, out));
+    ctx.assign(ref, dct(ctx, nd, out));
     return 1;
+  }
+  // 小張 JPEG 的檔頭佔比很高，外面再包一層壓縮
+  function dct(ctx, d, bytes) {
+    const z = bytes.length < 40000 ? ctx.flateStream(bytes).contents : bytes,
+      wrap = z.length < bytes.length * 0.97;
+    d.set(N("Filter"), wrap ? ctx.obj(["FlateDecode", "DCTDecode"]) : N("DCTDecode"));
+    d.set(N("Length"), PDFNumber.of(wrap ? z.length : bytes.length));
+    return PDFRawStream.of(d, wrap ? z : bytes);
+  }
+  // 印刷圖片的透明遮罩，常常和圖片本身一樣大
+  async function shrinkMask(ctx, ref, o, level, k) {
+    const d = o.dict,
+      w = +str(d, "Width"),
+      h = +str(d, "Height");
+    if (!w || !h || w * h > HUGE || +str(d, "BitsPerComponent") !== 8 || parts(d) !== 1) return 0;
+    const u = unwrap(o);
+    if (!u) return 0;
+    const tw = Math.max(1, Math.round(w * k)),
+      th = Math.max(1, Math.round(h * k)),
+      got = await encodeRaw({ bytes: u.bytes, jpeg: u.jpeg, w, h, n: 1, tw, th, quality: Math.max(60, QUALITY[level] * 100), raw: true });
+    if (!got) return 0;
+    const nd = d.clone();
+    nd.delete(N("DecodeParms"));
+    nd.set(N("Width"), PDFNumber.of(tw));
+    nd.set(N("Height"), PDFNumber.of(th));
+    const flat = maskStream(ctx, got.plain, tw, th, level),
+      jpeg = dct(ctx, nd, got.out);
+    // 原本就是無失真的遮罩維持無失真，邊緣才乾淨；JPEG 遮罩挑小的
+    let best = flat;
+    if (u.jpeg && jpeg.contents.length < flat.contents.length) best = jpeg;
+    if (best.contents.length >= o.contents.length * 0.97) return 0;
+    if (best === flat) for (const key of ["Matte", "Decode"]) if (d.has(N(key))) flat.dict.set(N(key), d.get(N(key)));
+    ctx.assign(ref, best);
+    return 1;
+  }
+  // 排版軟體留下的隱藏資料：不影響畫面與列印
+  function strip(ctx, catalog) {
+    const clean = (o, deep) => {
+      if (o instanceof PDFStream) o = o.dict;
+      if (o instanceof PDFDict) {
+        if (o !== catalog)
+          for (const k of ["Metadata", "PieceInfo", "Thumb"])
+            // 只刪指向資料流的項目，避免誤刪剛好同名的字型或圖片
+            if (o.has(N(k)) && (k === "PieceInfo" || (o.get(N(k)) instanceof PDFRef && isStream(o.lookup(N(k)), k)))) o.delete(N(k));
+        if (deep < 12) for (const [, v] of o.entries()) if (v instanceof PDFDict || v instanceof PDFArray) clean(v, deep + 1);
+      } else if (o instanceof PDFArray && deep < 12) for (const v of o.asArray()) if (v instanceof PDFDict || v instanceof PDFArray) clean(v, deep + 1);
+    };
+    const isStream = (o, k) => o instanceof PDFStream && (k === "Thumb" || !["/Image", "/Form"].includes(str(o.dict, "Subtype")));
+    for (const [, o] of ctx.enumerateIndirectObjects()) clean(o, 0);
+  }
+
+  // ----- 合併同一個字型的不同子集（多份檔案合併後，每份各存一次）-----
+  // 條件很嚴：字形數、寬度等資料表完全相同，而且共同的字形逐位元組一致，否則不動
+  function readFont(b) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength),
+      tag = v.getUint32(0);
+    if (tag !== 0x00010000 && tag !== 0x74727565) return null;
+    const tables = new Map();
+    for (let i = 0, n = v.getUint16(4); i < n; i++) {
+      const at = 12 + i * 16,
+        off = v.getUint32(at + 8),
+        len = v.getUint32(at + 12);
+      if (off + len > b.length) return null;
+      tables.set(String.fromCharCode(...b.subarray(at, at + 4)), b.subarray(off, off + len));
+    }
+    if (["head", "maxp", "loca", "glyf", "hmtx", "hhea"].some((k) => !tables.has(k))) return null;
+    const view = (k) => ((k = tables.get(k)), new DataView(k.buffer, k.byteOffset, k.byteLength)),
+      long = view("head").getInt16(50) === 1,
+      num = view("maxp").getUint16(4),
+      loca = view("loca"),
+      glyf = tables.get("glyf"),
+      glyphs = new Map();
+    if (loca.byteLength < (num + 1) * (long ? 4 : 2)) return null;
+    const pos = (i) => (long ? loca.getUint32(i * 4) : loca.getUint16(i * 2) * 2);
+    for (let i = 0; i < num; i++) {
+      const a = pos(i),
+        z = pos(i + 1);
+      if (z < a || z > glyf.length) return null;
+      if (z > a) glyphs.set(i, glyf.subarray(a, z));
+    }
+    const head = tables.get("head").slice();
+    head.fill(0, 8, 12);
+    head.fill(0, 20, 36);
+    head.fill(0, 50, 52);
+    let key = num + "";
+    for (const k of [...tables.keys()].sort()) if (!["glyf", "loca", "name", "OS/2", "DSIG"].includes(k)) key += "|" + k + hash(k === "head" ? head : tables.get(k));
+    return { tag, tables, glyphs, num, key };
+  }
+  function writeFont({ tag, tables, num }, glyphs) {
+    const pad = (n) => (n + 3) & ~3,
+      loca = new DataView(new ArrayBuffer((num + 1) * 4));
+    let size = 0;
+    for (const g of glyphs.values()) size += pad(g.length);
+    const glyf = new Uint8Array(size);
+    let at = 0;
+    for (let i = 0; i < num; i++) {
+      loca.setUint32(i * 4, at);
+      const g = glyphs.get(i);
+      if (g) glyf.set(g, at), (at += pad(g.length));
+    }
+    loca.setUint32(num * 4, at);
+    const head = tables.get("head").slice(),
+      hv = new DataView(head.buffer);
+    hv.setUint32(8, 0);
+    hv.setInt16(50, 1);
+    const all = new Map(tables);
+    all.delete("DSIG");
+    all.set("glyf", glyf).set("loca", new Uint8Array(loca.buffer)).set("head", head);
+    const names = [...all.keys()].sort(),
+      n = names.length,
+      top = Math.floor(Math.log2(n)),
+      out = new Uint8Array(12 + n * 16 + names.reduce((s, k) => s + pad(all.get(k).length), 0)),
+      v = new DataView(out.buffer),
+      sum = (a, z) => {
+        let s = 0;
+        for (let i = a; i < z; i += 4) s = (s + v.getUint32(i)) >>> 0;
+        return s;
+      };
+    v.setUint32(0, tag);
+    v.setUint16(4, n);
+    v.setUint16(6, 16 << top);
+    v.setUint16(8, top);
+    v.setUint16(10, n * 16 - (16 << top));
+    let off = 12 + n * 16,
+      headAt = 0;
+    names.forEach((k, i) => {
+      const b = all.get(k),
+        d = 12 + i * 16;
+      out.set(b, off);
+      for (let c = 0; c < 4; c++) out[d + c] = k.charCodeAt(c);
+      v.setUint32(d + 4, sum(off, off + pad(b.length)));
+      v.setUint32(d + 8, off);
+      v.setUint32(d + 12, b.length);
+      if (k === "head") headAt = off;
+      off += pad(b.length);
+    });
+    v.setUint32(headAt + 8, (0xb1b0afba - sum(0, out.length)) >>> 0);
+    return out;
+  }
+  async function joinFonts(ctx) {
+    const sets = new Map(),
+      seen = new Map();
+    for (const [, d] of ctx.enumerateIndirectObjects()) {
+      if (!(d instanceof PDFDict) || !d.has(N("FontFile2"))) continue;
+      const ref = d.get(N("FontFile2")),
+        o = d.lookup(N("FontFile2"));
+      if (!(ref instanceof PDFRef) || !(o instanceof PDFRawStream)) continue;
+      if (seen.has(ref.tag)) {
+        seen.get(ref.tag)?.users.push(d);
+        continue;
+      }
+      seen.set(ref.tag, null);
+      let font = null;
+      try {
+        font = readFont(decodePDFRawStream(o).decode());
+      } catch {}
+      if (!font) continue;
+      const key = str(d, "FontName").replace(/^\/[A-Z]{6}\+/, "/") + font.key,
+        one = { ref, o, font, users: [d] };
+      seen.set(ref.tag, one);
+      if (!sets.has(key)) sets.set(key, []);
+      sets.get(key).push(one);
+      if (seen.size % 20 === 0) await rest();
+    }
+    for (const list of sets.values()) {
+      if (list.length < 2) continue;
+      const glyphs = new Map(),
+        used = [];
+      for (const one of list) {
+        let ok = true;
+        for (const [i, g] of one.font.glyphs) if (glyphs.has(i) && !same(glyphs.get(i), g)) ok = false;
+        if (!ok) continue;
+        for (const [i, g] of one.font.glyphs) glyphs.set(i, g);
+        used.push(one);
+      }
+      if (used.length < 2) continue;
+      const bytes = writeFont(used[0].font, glyphs),
+        s = ctx.flateStream(bytes, { Length1: bytes.length });
+      if (s.contents.length >= used.reduce((n, x) => n + x.o.contents.length, 0)) continue;
+      const ref = ctx.register(s);
+      for (const one of used)
+        for (const d of one.users) {
+          d.set(N("FontFile2"), ref);
+          d.delete(N("CIDSet"));
+        }
+      await rest();
+    }
   }
   // 平面插圖、螢幕截圖：256 色以內用色盤，完全不失真
   function flatStream(ctx, c, n, cs) {
@@ -440,26 +626,30 @@
   }
 
   // ----- 一張圖片 -----
+  function scale(ref, w, h, level, shown) {
+    let k = Math.min(1, SIDE[level] / Math.max(w, h));
+    const at = shown.get(ref.tag);
+    if (at && at[0] > 0 && at[1] > 0) k = Math.min(k, Math.max((at[0] / 72) * PPI[level] / w, (at[1] / 72) * PPI[level] / h));
+    return k > 0.88 ? 1 : k;
+  }
   async function shrink(doc, ref, o, level, shown, masks) {
     const ctx = doc.context,
       d = o.dict,
       w = +str(d, "Width"),
       h = +str(d, "Height"),
+      cmyk = isCmyk(d),
       mref = d.get(N("SMask")),
       mask = mref ? d.lookup(N("SMask")) : null;
     if (["ImageMask", "F", "SMaskInData"].some((k) => d.has(N(k))) || get(d, "Mask") instanceof PDFArray) return 0;
-    if (mref && (!(mref instanceof PDFRef) || !isImage(mask) || mask.dict.has(N("Matte")))) return 0;
+    if (mref && (!(mref instanceof PDFRef) || !isImage(mask) || (!cmyk && mask.dict.has(N("Matte"))))) return 0;
     // 舊版壓縮會把遮罩誤存成彩色 JPEG，順便修好
     const broken = mask && parts(mask.dict) === 3,
       weight = o.contents.length + (mask ? mask.contents.length : 0);
     if (weight < 2048 && !broken) return 0;
-    let k = Math.min(1, SIDE[level] / Math.max(w, h));
-    const at = shown.get(ref.tag);
-    if (at && at[0] > 0 && at[1] > 0) k = Math.min(k, Math.max((at[0] / 72) * PPI[level] / w, (at[1] / 72) * PPI[level] / h));
-    if (k > 0.88) k = 1;
+    const k = scale(ref, w, h, level, shown);
     const tw = Math.max(1, Math.round(w * k)),
       th = Math.max(1, Math.round(h * k));
-    if (isCmyk(d)) return shrinkCmyk(ctx, ref, o, level, w, h, tw, th);
+    if (cmyk) return shrinkCmyk(ctx, ref, o, level, w, h, tw, th);
     const lossless = !filters(d).includes("/DCTDecode"),
       src = await pixels(o);
     if (!src) return 0;
@@ -526,7 +716,7 @@
       // 畫布輸出一律是 RGB；原本的色彩描述能用就保留
       if (gray) nd.set(N("BitsPerComponent"), PDFNumber.of(8));
       else if (src.n !== 3) nd.set(N("ColorSpace"), N("DeviceRGB"));
-      ctx.assign(ref, PDFRawStream.of(nd, bytes));
+      ctx.assign(ref, dct(ctx, nd, bytes));
     }
     if (mask && made !== mask && (broken || made.contents.length < mask.contents.length)) ctx.assign(mref, made);
     return better || broken ? 1 : 0;
@@ -538,6 +728,12 @@
       stop = () => {
         if (quit()) throw Error("quit");
       };
+    strip(ctx, doc.catalog);
+    try {
+      await joinFonts(ctx);
+    } catch (e) {
+      console.warn("字型維持原樣", e);
+    }
     merge(ctx);
     sweep(ctx);
     await rest();
@@ -557,7 +753,19 @@
       }
     // 頁面效果用的遮罩（ExtGState）不是圖片物件，不受影響
     const list = all.filter(([r]) => !helper.has(r.tag)),
-      masks = new Map();
+      masks = new Map(),
+      cut = new Map(); // CMYK 圖的遮罩 → 縮放比例；同一張遮罩給多張圖用時取最大的
+    for (const [ref, o] of list) {
+      const m = o.dict.get(N("SMask"));
+      if (!(m instanceof PDFRef) || !isCmyk(o.dict) || !isImage(ctx.lookup(m))) continue;
+      // 遮罩可能比圖片大得多，用它自己的尺寸換算
+      const md = ctx.lookup(m).dict,
+        k = md.has(N("Matte"))
+          ? scale(ref, +str(o.dict, "Width"), +str(o.dict, "Height"), level, shown)
+          : scale(ref, +str(md, "Width"), +str(md, "Height"), level, shown);
+      cut.set(m.tag, [m, Math.max(k, cut.get(m.tag)?.[1] || 0)]);
+    }
+    const total = list.length + cut.size;
     let done = 0,
       seen = 0;
     const going = new Set(),
@@ -567,17 +775,29 @@
         } catch (e) {
           console.warn("略過一張圖片", e);
         }
-        step(++seen, list.length);
+        step(++seen, total);
       };
     try {
+      const share = async (job) => {
+        going.add(job);
+        job.then(() => going.delete(job));
+        if (going.size >= CREW) await Promise.race(going);
+      };
+      for (const [m, k] of cut.values()) {
+        const o = ctx.lookup(m),
+          job = shrinkMask(ctx, m, o, level, k)
+            .catch((e) => console.warn("略過一張遮罩", e))
+            .then(() => step(++seen, total));
+        if (+str(o.dict, "Width") * +str(o.dict, "Height") < 25e6) await share(job);
+        else await job;
+        stop();
+      }
       for (const [i, [ref, o]] of list.entries()) {
         // CMYK 圖在背景處理，可以幾張同時進行；其他照順序
         const job = one(ref, o);
-        if (isCmyk(o.dict)) {
-          going.add(job);
-          job.then(() => going.delete(job));
-          if (going.size >= CREW) await Promise.race(going);
-        } else await job;
+        // 超大圖很吃記憶體，一次只做一張
+        if (isCmyk(o.dict) && +str(o.dict, "Width") * +str(o.dict, "Height") < 25e6) await share(job);
+        else await job;
         if (i % 3 === 0) await rest();
         stop();
       }
@@ -588,7 +808,7 @@
     } finally {
       dismiss();
     }
-    step(list.length, list.length);
+    step(total, total);
     await rest();
     stop();
     merge(ctx);

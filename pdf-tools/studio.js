@@ -1110,8 +1110,9 @@
       for (;;) {
         // 從目前這頁往外找還沒備好的
         let p = null;
+        const mid = reader.hidden ? pos : rd.at;
         for (let n = 0; n < pages.length && !p; n++)
-          for (const q of [pages[pos + n], pages[pos - n]]) {
+          for (const q of [pages[mid + n], pages[mid - n]]) {
             const d = q && engDocs.get(engOf.get(q.doc || doc));
             if (d && !d.bad.has("all") && !d.bad.has(q.i) && !stock.has(stockKey(q))) {
               p = q;
@@ -15176,6 +15177,98 @@
     say("不會再詢問。之後可從「檔案 → 設為預設 PDF 程式」更改。");
   };
 
+  // ----- 檢視切換：單頁、兩頁並排、連續捲動 -----
+  // 單頁可以編輯；兩頁與連續沿用閱讀模式的畫面，全螢幕投影時也能切換
+  let via9 = false;
+  const VIEWS9 = [
+      ["one", "單頁", "M7 3h10v18H7Z", "1"],
+      ["two", "兩頁並排", "M3 5h8v14H3ZM13 5h8v14h-8Z", "2"],
+      ["all", "連續捲動", "M6 2v7h12V2M6 22v-9h12v9", "3"],
+    ],
+    marks9 = [];
+  function viewSeg() {
+    const s = document.createElement("span");
+    s.className = "view9";
+    s.setAttribute("role", "group");
+    s.setAttribute("aria-label", "檢視方式");
+    for (const [m, name, d, key] of VIEWS9) {
+      const b = document.createElement("button");
+      b.innerHTML = icon(d) + "<span>" + name.slice(0, 2) + "</span>";
+      b.title = name + "（" + key + "）";
+      b.setAttribute("aria-label", name);
+      b.dataset.view = m;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        setView(m);
+      };
+      s.append(b);
+      marks9.push(b);
+    }
+    return s;
+  }
+  function markView() {
+    const now = reader.hidden ? "one" : rd.mode;
+    for (const b of marks9) b.setAttribute("aria-pressed", b.dataset.view === now);
+  }
+  function setView(m) {
+    if (!doc || locked) return;
+    const show = desk.classList.contains("projection");
+    if (reader.hidden) {
+      if (m === "one") return;
+      rd.mode = m;
+      via9 = true;
+      // 已在全螢幕投影：直接蓋上去，不用重新進入全螢幕
+      if (show) {
+        reader.classList.add("full9");
+        E("rdFull").textContent = "離開全螢幕";
+      }
+      rdOpen();
+      if (show) tip9(VIEWS9.find((v) => v[0] === m)[1] + "　按 1 回到單頁", 2200);
+    } else if (m === "one" && (show || (via9 && !reader.classList.contains("full9")))) rdClose();
+    else {
+      rd.mode = m;
+      rd.zoom = 1;
+      rdShow();
+      rdView.focus();
+    }
+    markView();
+  }
+  E("whole").after(viewSeg());
+  for (const b of bars9) b.root.querySelector(":scope>.corner9").append(viewSeg());
+  E("rdOne").addEventListener(
+    "click",
+    (e) => {
+      if (reader.classList.contains("full9") && !desk.classList.contains("projection")) return;
+      if (!via9 && !desk.classList.contains("projection")) return;
+      e.stopImmediatePropagation();
+      setView("one");
+    },
+    true,
+  );
+  // 從投影切過來的，按「離開全螢幕」就整個離開
+  E("rdFull").addEventListener(
+    "click",
+    (e) => {
+      if (!desk.classList.contains("projection")) return;
+      e.stopImmediatePropagation();
+      project(false);
+      rdFill(false);
+    },
+    true,
+  );
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !"123".includes(e.key) || e.isComposing) return;
+      if (desk.hidden || locked || !doc || document.querySelector("dialog[open]")) return;
+      if (e.target.closest?.("input,textarea,select,[contenteditable]")) return;
+      e.preventDefault();
+      setView(VIEWS9[e.key - 1][0]);
+    },
+    true,
+  );
+  for (const b of marks9) b.setAttribute("aria-pressed", b.dataset.view === "one");
+
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
   // sizes：兩頁的寬高（毫米），空位為 null
   function joinPlan(o, sizes) {
@@ -16802,6 +16895,20 @@
       h: Math.abs(t - y),
     };
   }
+  // 先放背景備好的頁面，畫好再換成清楚的
+  async function rdDraft(box, p, s, token) {
+    const b = stock.get(stockKey(p));
+    if (!b || p.marks.length) return false;
+    const pic = await createImageBitmap(b).catch(() => null);
+    if (!pic) return false;
+    if (token === rd.token && !box.firstChild) {
+      const c = mk(pic.width, pic.height);
+      c.getContext("2d").drawImage(pic, 0, 0);
+      box.replaceChildren(c);
+    }
+    pic.close();
+    return true;
+  }
   async function rdDraw(box, p, s, k, token) {
     const d = sharp(s.w, s.h, k * Math.max(1, devicePixelRatio)),
       c = mk(s.w * d, s.h * d);
@@ -16827,6 +16934,7 @@
     return a + 1 < pages.length ? [a, a + 1] : [a];
   }
   function rdBar() {
+    markView();
     const list = rdSpread(),
       last = list[list.length - 1];
     E("rdNo").textContent =
@@ -16857,9 +16965,9 @@
     try {
       const list = all ? pages.map((_, i) => i) : rdSpread(),
         sizes = [];
-      for (const i of list) {
-        sizes.push(await rdSize(pages[i]));
-        if (sizes.length % 40 === 0) await rest();
+      // 一次問 40 頁的大小，頁數多時比較快
+      for (let i = 0; i < list.length; i += 40) {
+        sizes.push(...(await Promise.all(list.slice(i, i + 40).map((n) => rdSize(pages[n])))));
         if (token !== rd.token) return;
       }
       const full = reader.classList.contains("full9"),
@@ -16887,30 +16995,58 @@
       inner.className = all ? "rdFlow" : "rdSpread";
       inner.append(...boxes);
       if (!all) {
+        const drafts = await Promise.all(boxes.map((b, n) => rdDraft(b, pages[list[n]], sizes[n], token)));
+        if (token !== rd.token) return;
+        if (drafts.every(Boolean)) {
+          rdView.replaceChildren(inner);
+          rdView.scrollTop = 0;
+        }
         await Promise.all(
           boxes.map((b, n) =>
             rdDraw(b, pages[list[n]], sizes[n], k, token),
           ),
         );
         if (token !== rd.token) return;
-        rdView.replaceChildren(inner);
-        rdView.scrollTop = 0;
+        if (!inner.isConnected) {
+          rdView.replaceChildren(inner);
+          rdView.scrollTop = 0;
+        }
+        fillStock();
         return;
       }
       rdView.replaceChildren(inner);
       boxes[rd.at]?.scrollIntoView({ block: "start" });
+      const waits = new Map(),
+        near = (b) => {
+          const r = b.getBoundingClientRect(),
+            v = rdView.getBoundingClientRect();
+          return r.bottom > v.top - 900 && r.top < v.bottom + 900;
+        };
       rd.seen = new IntersectionObserver(
         (es) => {
           for (const e of es) {
             const n = +e.target.dataset.page;
-            if (!e.isIntersecting) e.target.replaceChildren();
-            else if (!e.target.firstChild)
-              rdDraw(e.target, pages[n], sizes[n], k, token).catch(() => {});
+            clearTimeout(waits.get(n));
+            if (!e.isIntersecting) {
+              for (const c of e.target.children) c.width = 0;
+              e.target.replaceChildren();
+            } else if (!e.target.firstChild) {
+              const b = e.target;
+              rdDraft(b, pages[n], sizes[n], token);
+              // 快速捲過的頁面不畫，停下來才畫清楚的
+              waits.set(
+                n,
+                setTimeout(() => {
+                  if (token === rd.token && near(b)) rdDraw(b, pages[n], sizes[n], k, token).catch(() => {});
+                }, 120),
+              );
+            }
           }
         },
         { root: rdView, rootMargin: "900px 0px" },
       );
       boxes.forEach((b) => rd.seen.observe(b));
+      setTimeout(() => token === rd.token && fillStock(), 800);
     } catch (e) {
       if (token === rd.token) rdView.textContent = "無法顯示這一頁。";
     }
@@ -16959,6 +17095,8 @@
     rdFill(false);
     go(rdSpread().includes(pos) && rd.mode !== "all" ? pos : rd.at);
     E("readMode").focus();
+    via9 = false;
+    markView();
   }
   on("readMode", rdOpen);
   on("rdClose", rdClose);
@@ -17079,6 +17217,7 @@
       if (reader.hidden) return;
       e.stopImmediatePropagation();
       if (e.target.tagName === "SELECT") return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && ["1", "2", "3"].includes(e.key)) return setView(VIEWS9[e.key - 1][0]);
       const all = rd.mode === "all",
         mod = e.ctrlKey || e.metaKey,
         k = e.key;

@@ -228,18 +228,26 @@ function encode(a, w, h, n, quality) {
   put(0xff, 0xd9);
   return out.slice(0, len);
 }
-onmessage = ({ data: { id, bytes, jpeg, w, h, n, tw, th, quality } }) => {
+onmessage = ({ data: { id, bytes, jpeg, w, h, n, tw, th, quality, raw } }) => {
   try {
     let a = bytes;
     if (jpeg) {
       const j = new JpegImage();
       j.parse(bytes);
       if (j.width !== w || j.height !== h || j.numComponents !== n) throw Error("size");
+      // 超大圖不整張展開，先取目標的三倍大小再平均，省記憶體
+      if (w * h > 12e6) {
+        w = Math.min(w, tw * 3);
+        h = Math.min(h, th * 3);
+      }
       a = j.getData({ width: w, height: h, isSourcePDF: true });
     }
     if (a.length < w * h * n) throw Error("short");
-    const out = encode(shrink(a, w, h, n, tw, th), tw, th, n, quality);
-    postMessage({ id, out }, [out.buffer]);
+    const small = shrink(a, w, h, n, tw, th),
+      out = encode(small, tw, th, n, quality);
+    // 遮罩另外要原始數值，用來比較無失真格式會不會更小
+    const plain = raw ? Uint8Array.from(small) : null;
+    postMessage({ id, out, plain }, plain ? [out.buffer, plain.buffer] : [out.buffer]);
   } catch (e) {
     postMessage({ id, why: String(e) });
   }
