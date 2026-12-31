@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.6</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.7</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#f1f1f4;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -1135,6 +1135,18 @@ main button,main a{border-radius:8px}
 #caret9{position:absolute;left:0;top:0;width:0;height:0;z-index:2;transform-origin:0 0;pointer-events:none}#caret9[hidden]{display:none}
 #caret9 i{position:absolute;display:block}#caret9 .edge{margin:-3px;padding:3px;box-sizing:content-box;border:1.5px solid #1e68df}#caret9 .pick{background:#3f8fd15c}
 #caret9 .cur9{border-left:2px solid #1e68df;margin-left:-1px;animation:caret9 1.06s steps(1) infinite}@keyframes caret9{50%{opacity:0}}
+/* 列印視窗：印表機在最上面，左邊設定，右邊預覽 */
+#desk .printBox #pTop{grid-column:1/-1;padding:8px 14px;border-radius:10px;background:#f2f2f6}
+#desk #pHost{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#desk #promptBody #pHost label:not(.pick3){display:flex;align-items:center;gap:8px;margin:0;font-size:15px;white-space:nowrap}
+#desk #promptBody #pHost .who3{flex:1 1 260px;min-width:0}#desk #promptBody #pWho{flex:1;min-width:0;width:auto;height:36px;margin:0}
+#desk #promptBody #pCopies{width:70px;height:36px;margin:0}#desk #pHost button{margin:0;min-height:36px;padding:4px 12px}
+#desk #pTop .picks3 small{margin:0;color:var(--muted)}
+#desk #pMore summary{padding:4px 0;color:#174da6;cursor:pointer;font-size:14px}
+#desk #pTileMore{margin:0;padding:4px 10px;min-height:32px;font-size:14px}
+#desk #promptBody #pPaper{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:15px;white-space:nowrap}#desk #promptBody #pPaper select{flex:1;min-width:0;height:36px;margin:0}
+#desk #pTile .cols3{grid-template-columns:1fr 1fr}
+@media(min-width:801px) and (max-height:830px){#desk #printWrap{height:290px}#desk #printPic{max-height:290px}}
 /* 側邊面板 */
 #rail .th:not(:has(canvas))::before{content:"";display:block;margin:0 auto;width:calc((var(--th,123px) - 18px)*var(--pw,.877));aspect-ratio:var(--pr,.707);background:#fff;border:1px solid #d9dae1;border-radius:2px;box-sizing:border-box}
 #desk #defBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 14px;padding:10px 14px;border:1px solid #c3c5ce;border-radius:12px;background:#e9f1fe;font-size:14px;text-align:left}#desk #defBox[hidden]{display:none}#desk #defBox span{flex:1 1 260px}#desk #introEdit #defBox button{margin:0;padding:6px 14px;font-size:14px}
@@ -1700,6 +1712,9 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #caret9 .edge{border:1.5px solid #336dca}
 :root.dark #caret9 .pick{background:#3f8fd15c}
 :root.dark #caret9 .cur9{border-left:2px solid #336dca}
+:root.dark #desk .printBox #pTop{background:#26262a}
+:root.dark #desk #pTop .picks3 small{color:var(--muted)}
+:root.dark #desk #pMore summary{color:#90aedf}
 :root.dark #rail .th:not(:has(canvas))::before{background:#1e1e21;border:1px solid #4b4c55}
 :root.dark #desk #defBox{border:1px solid #51525c;background:#17253b}
 :root.dark #desk #clipList p{color:var(--muted)}

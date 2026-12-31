@@ -4581,7 +4581,7 @@
       "安裝 Leafold PDF",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.6" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.7" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -11701,7 +11701,7 @@
   // sizes：每頁 [寬, 高] 毫米。回傳每張紙的大小與各頁位置，預覽和輸出共用
   function printPlan(o, sizes) {
     const paper = (land) => {
-        const [a, b] = PAPERS[o.paper];
+        const [a, b] = o.sheet || PAPERS[o.paper];
         return land ? [b, a] : [a, b];
       },
       sheets = [];
@@ -11808,6 +11808,29 @@
     if (o.kind === "book") view.setDuplex("DuplexFlipShortEdge");
     return out.save();
   }
+  async function printTint(data, o) {
+    const lib = await import("./pdf.min.mjs"),
+      d = await lib.getDocument({ data, isEvalSupported: false, useSystemFonts: true, cMapUrl: new URL("cmaps/", document.baseURI).href, cMapPacked: true }).promise,
+      out = await PDF.create();
+    try {
+      for (let i = 1; i <= d.numPages; i++) {
+        await step(i - 1, d.numPages, "處理第 " + i + " / " + d.numPages + " 張");
+        const p = await d.getPage(i),
+          v = p.getViewport({ scale: 1 }),
+          k = Math.min(3, Math.sqrt(16e6 / (v.width * v.height))),
+          c = mk(v.width * k, v.height * k);
+        await until(p.render({ canvasContext: c.getContext("2d"), viewport: p.getViewport({ scale: k }) }).promise);
+        inkFx(c, o);
+        out.addPage([v.width, v.height]).drawImage(await out.embedJpg(c.toDataURL("image/jpeg", 0.94)), { x: 0, y: 0, width: v.width, height: v.height });
+        c.width = 0;
+        p.cleanup();
+      }
+    } finally {
+      d.destroy();
+    }
+    out.catalog.getOrCreateViewerPreferences().setPrintScaling("None");
+    return out.save();
+  }
   // 交給瀏覽器的列印視窗；不支援時改成下載
   function printSend(data) {
     E("printer3")?.remove();
@@ -11837,24 +11860,103 @@
     f.src = url;
     document.body.append(f);
   }
+  // ----- 安裝版：每張紙畫成圖交給 Windows 印表機，不經過瀏覽器的列印視窗 -----
+  function hostPrint(data, o) {
+    return new Promise((done, fail) => {
+      let go2 = null;
+      const old = heardPrint;
+      heardPrint = (kind, x) => {
+        if (kind === "next") go2?.();
+        else if (kind === "done") {
+          heardPrint = old;
+          x ? fail(Error(x)) : done();
+        } else old?.(kind, x);
+      };
+      const tell = (s) => new Promise((ok) => ((go2 = ok), hostK.postMessage(s)));
+      (async () => {
+        const lib = await import("./pdf.min.mjs"),
+          d = await lib.getDocument({ data, isEvalSupported: false, useSystemFonts: true, cMapUrl: new URL("cmaps/", document.baseURI).href, cMapPacked: true }).promise;
+        try {
+          await tell("print:start:" + [o.printer, (source.name || "Leafold PDF").replace(/[\r\n]/g, " "), o.copies, o.collate ? 1 : 0, o.grey ? 0 : 1, o.duplex].join("\n"));
+          for (let i = 1; i <= d.numPages; i++) {
+            await step(i - 1, d.numPages, "送到印表機 " + i + " / " + d.numPages);
+            const p = await d.getPage(i),
+              v = p.getViewport({ scale: 1 }),
+              // 300 dpi，很大的紙再降一點
+              k = Math.min(300 / 72, 9000 / Math.max(v.width, v.height), Math.sqrt(36e6 / (v.width * v.height))),
+              c = mk(v.width * k, v.height * k),
+              g = c.getContext("2d");
+            g.fillStyle = "#fff";
+            g.fillRect(0, 0, c.width, c.height);
+            await until(p.render({ canvasContext: g, viewport: p.getViewport({ scale: k }), intent: "print" }).promise);
+            inkFx(c, o);
+            const pic = c.toDataURL("image/jpeg", 0.95);
+            c.width = 0;
+            p.cleanup();
+            await until(tell("print:page:" + ((v.width * 25.4) / 72).toFixed(2) + "," + ((v.height * 25.4) / 72).toFixed(2) + "," + pic.slice(pic.indexOf(",") + 1)));
+          }
+          await step(1, 1, "正在列印…");
+          hostK.postMessage("print:go");
+        } finally {
+          d.destroy();
+        }
+      })().catch((e) => {
+        heardPrint = old;
+        hostK.postMessage("print:stop");
+        fail(e);
+      });
+    });
+  }
+  function inkFx(c, o) {
+    const g = c.getContext("2d");
+    if (o.grey) {
+      const a = g.getImageData(0, 0, c.width, c.height),
+        d = a.data;
+      for (let j = 0; j < d.length; j += 4) d[j] = d[j + 1] = d[j + 2] = 0.3 * d[j] + 0.59 * d[j + 1] + 0.11 * d[j + 2];
+      g.putImageData(a, 0, 0);
+    }
+    if (o.light) {
+      g.fillStyle = "#ffffff59";
+      g.fillRect(0, 0, c.width, c.height);
+    }
+  }
+  const POSTERS = { grid: "指定張數", width: "指定寬度", "297,420": "A3", "420,594": "A2", "594,841": "A1", "841,1189": "A0", "393,545": "四開", "545,787": "對開", "787,1092": "全開" };
   on("print3", () => {
     if (!cur()?.view) return;
     const seg = (id, list) => "<div class=seg3 id=" + id + ">" + list.map(([v, n], i) => "<button type=button data-v=" + v + " aria-pressed=" + !i + ">" + n + "</button>").join("") + "</div>",
-      radio = (name, v, text, on) => "<label class=pick3><input type=radio name=" + name + " value=" + v + (on ? " checked" : "") + "> " + text + "</label>";
+      radio = (name, v, text, on) => "<label class=pick3><input type=radio name=" + name + " value=" + v + (on ? " checked" : "") + "> " + text + "</label>",
+      tick = (id, text, on, tip = "") => "<label class=pick3" + (tip ? " title='" + tip + "'" : "") + "><input id=" + id + " type=checkbox" + (on ? " checked" : "") + "> " + text + "</label>";
     let kind = "size",
       at = 0,
       turn = 0,
       timer,
-      want = null;
+      want = null,
+      info = null, // 目前這台印表機的紙張與功能
+      memo = {};
+    try {
+      memo = JSON.parse(localStorage.getItem("pdf-print")) || {};
+    } catch {}
+    memo.by ||= {};
     popup(
-      "列印中心",
-      "<div class='two3 printBox'><div id=printSet><fieldset><legend>要印哪幾頁</legend><div class=picks3>" +
+      "列印",
+      "<div id=printSet class='two3 printBox'><div id=pTop>" +
+        (hostK
+          ? "<div id=pHost><label class=who3>印表機<select id=pWho disabled><option value=''>正在尋找印表機…</option></select></label><button type=button id=pProp disabled title='打開印表機原廠的設定視窗，可調整裝訂、紙匣等'>印表機內容…</button><label class=num9>份數<input id=pCopies type=number min=1 max=999 value=1></label>" +
+            tick("pCollate", "逐份列印", true, "印多份時，一份印完再印下一份") +
+            "</div>"
+          : "") +
+        "<div class=picks3>" +
+        tick("grey", "黑白") +
+        tick("saveInk", "省墨水") +
+        tick("pNotes", "印出註記", true) +
+        (hostK ? "" : "<small>印表機、份數和雙面，按「列印」後在瀏覽器的視窗選。</small>") +
+        "</div></div><div id=pLeft><fieldset><legend>要列印的頁面</legend><div class=picks3>" +
         radio("pRange", "all", "全部", !picked.size) +
         radio("pRange", "one", "目前這頁") +
         radio("pRange", "some", "頁面", picked.size) +
-        "<input id=pText aria-label=頁碼 placeholder='例如 1, 3, 5-8' autocomplete=off></div><div class=cols3><label>奇偶頁<select id=pOdd><option value=all>全部都印</option><option value=odd>只印奇數頁</option><option value=even>只印偶數頁</option></select></label><label class=line3><input id=pBack type=checkbox> <span>從最後一頁印起</span></label></div></fieldset>" +
-        "<fieldset><legend>頁面大小與排法</legend>" +
-        seg("pKind", [["size", "大小"], ["many", "多頁"], ["book", "小冊子"], ["tile", "海報"]]) +
+        "<input id=pText aria-label=頁碼 placeholder='例如 1, 3, 5-8' autocomplete=off></div><details id=pMore><summary>更多選項</summary><div class=cols3><label>奇偶頁<select id=pOdd><option value=all>全部都印</option><option value=odd>只印奇數頁</option><option value=even>只印偶數頁</option></select></label><label class=line3><input id=pBack type=checkbox> <span>從最後一頁印起</span></label></div></details></fieldset>" +
+        "<fieldset><legend>大小與排法</legend>" +
+        seg("pKind", [["size", "大小"], ["tile", "海報"], ["many", "多頁"], ["book", "小冊子"]]) +
         "<div id=pSize class=picks3>" +
         radio("pScale", "fit", "符合紙張", true) +
         radio("pScale", "real", "實際大小") +
@@ -11862,14 +11964,34 @@
         radio("pScale", "rate", "自訂比例") +
         "<span id=pRateBox hidden><input id=pRate type=number min=10 max=400 value=100 aria-label=比例> %</span></div>" +
         "<div id=pMany hidden class=cols3><label>每張放幾頁<select id=layout3><option>2</option><option>4</option><option>6</option><option>9</option><option>16</option></select></label><label class=line3><input id=border3 type=checkbox checked> <span>裁切框線</span></label></div>" +
-        "<div id=pBook hidden><label class=line3><input id=pRight type=checkbox> <span>右邊裝訂（直書、由右往左讀）</span></label><small>雙面列印時選「短邊翻轉」，對摺後頁序就會正確。</small></div>" +
-        "<div class='cols3 trio'><label>紙張<select id=size3>" +
-        Object.keys(PAPERS).map((k) => "<option>" + k + "</option>").join("") +
-        "<option value=same>和 PDF 一樣大</option></select></label><label>方向<select id=pDir><option value=auto>自動</option><option value=p>直向</option><option value=l>橫向</option></select></label><label id=pMarginBox>四周留白（毫米）<input id=pMargin type=number min=0 max=40 value=5></label></div></fieldset>" +
-        "<fieldset><legend>內容</legend><div class=picks3><label class=pick3><input id=grey type=checkbox> 灰階（黑白）</label><label class=pick3><input id=saveInk type=checkbox> 節省墨水</label><label class=pick3><input id=pNotes type=checkbox checked> 印出註記</label></div></fieldset></div>" +
-        "<div id=printView><small id=pDoc></small><div id=printWrap><canvas id=printPic></canvas></div><div id=printNav><button type=button id=pPrev aria-label=上一張>‹</button><input id=pSlide type=range min=0 value=0 aria-label=選擇第幾張><button type=button id=pNext aria-label=下一張>›</button></div><b id=pNo role=status></b><p id=pWarn hidden></p></div></div>",
-      async () => printSend(await output()),
-      "列印…",
+        "<div id=pBook hidden><label class=line3><input id=pRight type=checkbox> <span>右邊裝訂（直書、由右往左讀）</span></label><small>雙面列印時選「短邊翻」，對摺後頁序就會正確。</small></div>" +
+        "<div id=pTile hidden><div class=cols3><label>成品大小<select id=pBy>" +
+        Object.entries(POSTERS).map(([v, n]) => '<option value="' + v + '">' + n + "</option>").join("") +
+        "</select></label><label id=pColsBox>橫排幾張<input id=pCols type=number min=1 max=20 value=2></label><label id=pRowsBox>直排幾張<input id=pRows type=number min=1 max=20 value=2></label><label id=pWideBox hidden>成品寬度（公分）<input id=pWide type=number min=10 max=600 value=100></label><label>重疊（毫米）<input id=pLap type=number min=0 max=40 value=10></label></div><div class=picks3>" +
+        tick("pMark", "裁切與塗膠線", true) +
+        tick("pNoT", "編號", true) +
+        "<button type=button id=pTileMore>更多海報設定…</button></div></div>" +
+        "<div class='cols3 trio'><label>方向<select id=pDir><option value=auto>自動</option><option value=p>直向</option><option value=l>橫向</option></select></label><label id=pMarginBox>四周留白（毫米）<input id=pMargin type=number min=0 max=40 value=5></label>" +
+        (hostK ? "<label id=pDuoBox>雙面<select id=pDuo><option value=one>單面</option><option value=long>雙面，長邊翻</option><option value=short>雙面，短邊翻</option></select></label>" : "") +
+        "</div></fieldset></div>" +
+        "<div id=printView><small id=pDoc></small><div id=printWrap><canvas id=printPic></canvas></div><div id=printNav><button type=button id=pPrev aria-label=上一張>‹</button><input id=pSlide type=range min=0 value=0 aria-label=選擇第幾張><button type=button id=pNext aria-label=下一張>›</button></div><b id=pNo role=status></b><label id=pPaper>紙張<select id=size3></select></label><p id=pWarn hidden></p></div></div>",
+      async () => {
+        const o = read();
+        if (!hostK) return printSend(await output());
+        if (!E("pWho").value) throw Error("沒有可用的印表機。可以先按「存成 PDF」。");
+        // 顏色交給最後一步處理，文字才會清楚
+        await hostPrint(await output({ grey: false, light: false }), {
+          printer: E("pWho").value,
+          copies: Math.round(num("pCopies", 1, 999, 1)),
+          collate: E("pCollate").checked,
+          duplex: E("pDuo").value,
+          grey: o.grey,
+          light: o.light,
+        });
+        keepSet();
+        tellK("已送到印表機「" + E("pWho").value + "」。");
+      },
+      hostK ? "列印" : "列印…",
     );
     const set = E("printSet"),
       pics = new Map(),
@@ -11879,9 +12001,35 @@
         const v = parseFloat(E(id).value);
         return Number.isFinite(v) ? limit(v, a, b) : d;
       },
+      // 紙張選單：先放常用的，印表機自己的其他紙張接在後面
+      fillPaper = (keep) => {
+        const pick = E("size3"),
+          near = ([a, b]) => info?.papers?.map((p) => [p, Math.max(Math.abs(Math.min(p[1], p[2]) - a), Math.abs(Math.max(p[1], p[2]) - b))]).sort((x, y) => x[1] - y[1])[0],
+          used = new Set(),
+          list = [];
+        for (const [k, s] of Object.entries(PAPERS)) {
+          const q = near(s);
+          if (info?.papers?.length && !(q && q[1] <= (/K$/.test(k) ? 6 : 3))) continue;
+          if (q && q[1] <= 6) used.add(q[0]);
+          const [w, h] = q && q[1] <= 6 ? [Math.min(q[0][1], q[0][2]), Math.max(q[0][1], q[0][2])] : s;
+          list.push(Object.assign(new Option(k, k), { mm: k in { A4: 1, A3: 1, A5: 1, A6: 1, B4: 1, B5: 1, B6: 1 } ? s : [w, h] }));
+        }
+        pick.replaceChildren(...list);
+        const rest = (info?.papers || []).filter((p) => !used.has(p) && Math.min(p[1], p[2]) > 50);
+        if (rest.length) {
+          const g = document.createElement("optgroup");
+          g.label = "這台印表機的其他紙張";
+          g.append(...rest.slice(0, 80).map((p) => Object.assign(new Option(p[0], "@" + p[0]), { mm: [Math.min(p[1], p[2]), Math.max(p[1], p[2])] })));
+          pick.append(g);
+        }
+        pick.append(Object.assign(new Option("和 PDF 一樣大", "same"), { mm: null }));
+        for (const v of [keep, "A4"]) if (v && [...pick.options].some((x) => x.value === v)) return (pick.value = v);
+        pick.selectedIndex = 0;
+      },
       read = () => ({
         kind,
         paper: E("size3").value,
+        sheet: E("size3").selectedOptions[0]?.mm || null,
         dir: E("pDir").value,
         scale: val("pScale"),
         rate: num("pRate", 10, 400, 100),
@@ -11893,6 +12041,29 @@
         light: E("saveInk").checked,
         notes: E("pNotes").checked,
       }),
+      poster = () => {
+        const by = E("pBy").value,
+          [w, h] = by.includes(",") ? by.split(",").map(Number) : [num("pWide", 10, 600, 100) * 10, 0],
+          o = read();
+        return {
+          paper: o.paper,
+          sheet: o.sheet,
+          dir: o.dir,
+          by: by.includes(",") ? "size" : by,
+          w,
+          h,
+          cols: Math.round(num("pCols", 1, 20, 2)),
+          rows: Math.round(num("pRows", 1, 20, 2)),
+          margin: Math.max(3, o.margin),
+          overlap: num("pLap", 0, 40, 10),
+          fx: "none",
+          fill: false,
+          mark: E("pMark").checked,
+          no: E("pNoT").checked,
+          guide: false,
+          back: true,
+        };
+      },
       chosen = () => {
         const r = val("pRange");
         let a = pages.map((_, i) => i);
@@ -11907,11 +12078,28 @@
         if (!a.length) throw Error("沒有符合條件的頁面。");
         return E("pBack").checked ? a.reverse() : a;
       },
-      output = () => printMake(read(), chosen()),
+      output = async (more) => {
+        const o = { ...read(), ...more };
+        if (kind !== "tile") return printMake(o, chosen());
+        const data = await tileMake(poster(), chosen());
+        // 海報要黑白或省墨水時，再處理一次
+        return o.grey || o.light ? printTint(data, o) : data;
+      },
       sizeOf = async (i) => {
         if (!sizes.has(i)) sizes.set(i, await joinSize(pages[i]));
         return sizes.get(i);
+      },
+      keepSet = () => {
+        const name = E("pWho")?.value;
+        if (name) {
+          memo.last = name;
+          memo.by[name] = { paper: E("size3").value, duo: E("pDuo").value, grey: E("grey").checked };
+        } else memo.web = { paper: E("size3").value, grey: E("grey").checked };
+        try {
+          localStorage.setItem("pdf-print", JSON.stringify(memo));
+        } catch {}
       };
+    fillPaper(memo.web?.paper);
     E("pText").value = pageText(picked.size ? picked : new Set(pages.keys()));
     // 「存成 PDF」放在「列印」旁邊
     const save = document.createElement("button");
@@ -11923,7 +12111,75 @@
         download(await output(), base() + "_列印.pdf");
       });
     E("accept3").before(save);
-    panel.addEventListener("close", () => save.remove(), { once: true });
+    panel.addEventListener(
+      "close",
+      () => {
+        save.remove();
+        heardPrint = null;
+      },
+      { once: true },
+    );
+    if (hostK) {
+      const who = E("pWho"),
+        ask = () => {
+          info = null;
+          E("pProp").disabled = true;
+          hostK.postMessage("print:info:" + who.value);
+        };
+      heardPrint = (what, x) => {
+        if (!set.isConnected) return;
+        if (what === "list") {
+          who.replaceChildren(...x.printers.map((n) => new Option(n, n)));
+          who.disabled = !x.printers.length;
+          if (!x.printers.length) {
+            who.append(new Option("這台電腦沒有安裝印表機", ""));
+            return later();
+          }
+          who.value = x.printers.includes(memo.last) ? memo.last : x.first || x.printers[0];
+          ask();
+        } else if (what === "info" && x.printer === who.value) {
+          E("pProp").disabled = !!x.bad;
+          info = x.bad ? null : x;
+          const m = memo.by[x.printer] || {},
+            own = x.now && Object.entries(PAPERS).find(([, s]) => Math.abs(s[0] - Math.min(x.now.w, x.now.h)) <= 3 && Math.abs(s[1] - Math.max(x.now.w, x.now.h)) <= 3)?.[0];
+          fillPaper(m.paper || own);
+          // 第一次用這台印表機：有和文件一樣大的紙就用那種
+          if (!m.paper)
+            sizeOf(pos).then(([a, b]) => {
+              const hit = [...E("size3").options].find((q) => q.mm && Math.abs(q.mm[0] - Math.min(a, b)) <= 3 && Math.abs(q.mm[1] - Math.max(a, b)) <= 3);
+              if (hit && set.isConnected && who.value === x.printer) ((E("size3").value = hit.value), later());
+            });
+          const two = E("pDuo");
+          for (const q of two.options) q.disabled = q.value !== "one" && !x.duplex;
+          two.value = x.duplex ? m.duo || x.now?.duplex || "one" : "one";
+          two.title = x.duplex ? "" : "這台印表機沒有回報自動雙面功能";
+          if ("grey" in m) E("grey").checked = m.grey;
+          else E("grey").checked = x.color === false;
+          if (x.bad) E("pNo").textContent = "這台印表機目前無法使用。";
+          later();
+        } else if (what === "prop") {
+          // 在原廠視窗改過的紙張、份數、雙面，帶回這裡
+          const n = x.now;
+          E("pCopies").value = n.copies;
+          E("pCollate").checked = n.collate;
+          E("grey").checked = !n.color;
+          if (info?.duplex) E("pDuo").value = n.duplex;
+          const hit = [...E("size3").options].find((q) => q.mm && Math.abs(q.mm[0] - Math.min(n.w, n.h)) <= 3 && Math.abs(q.mm[1] - Math.max(n.w, n.h)) <= 3);
+          if (hit) E("size3").value = hit.value;
+          later();
+        }
+      };
+      who.onchange = ask;
+      on("pProp", () => hostK.postMessage("print:prop:" + who.value));
+      hostK.postMessage("print:list");
+    }
+    // 雙面或多份時，算出真正會用幾張紙
+    const paperUse = (n) => {
+      if (!hostK) return "";
+      const two = E("pDuo").value !== "one",
+        c = Math.round(num("pCopies", 1, 999, 1));
+      return two || c > 1 ? "，用 " + (two ? Math.ceil(n / 2) : n) * c + " 張紙" : "";
+    };
     async function preview() {
       const t = ++turn,
         o = read(),
@@ -11932,10 +12188,15 @@
       E("pSize").hidden = kind !== "size";
       E("pMany").hidden = kind !== "many";
       E("pBook").hidden = kind !== "book";
+      E("pTile").hidden = kind !== "tile";
+      const by = E("pBy").value;
+      E("pColsBox").hidden = E("pRowsBox").hidden = by !== "grid";
+      E("pWideBox").hidden = by !== "width";
       const same = E("size3").querySelector("[value=same]");
       same.disabled = kind !== "size";
       if (same.selected && same.disabled) {
-        E("size3").value = o.paper = "A4";
+        E("size3").value = [...E("size3").options].some((q) => q.value === "A4") ? "A4" : E("size3").options[0].value;
+        Object.assign(o, read());
       }
       E("pDir").disabled = kind === "book" || o.paper === "same";
       E("pMarginBox").hidden = o.paper === "same" || (kind === "size" && ["real", "rate"].includes(o.scale));
@@ -11949,6 +12210,22 @@
         return;
       }
       E("accept3").disabled = save.disabled = false;
+      if (kind === "tile") {
+        const i = want !== null && list.includes(want) ? want : list[0],
+          pic = await tilePicture(o.notes ? pages[i] : { ...pages[i], marks: [] }, 1000);
+        if (!live()) return;
+        const q = poster(),
+          a = pic.width / pic.height;
+        if (q.by === "size" && a > 1) [q.w, q.h] = [q.h, q.w];
+        const L = tilePlan(q, a),
+          total = L.tiles.length * list.length;
+        E("printPic").style.filter = o.grey ? "grayscale(1)" : "";
+        tilePreview(E("printPic"), L, pic, q, "all");
+        E("pDoc").textContent = "成品約 " + (Math.min(L.w, L.W) / 10).toFixed(1) + " × " + (Math.min(L.h, L.H) / 10).toFixed(1) + " 公分";
+        E("pNo").textContent = "每頁拼 " + L.tiles.length + " 張" + (L.land ? "橫" : "直") + "的紙" + (list.length > 1 ? "，共 " + total + " 張" : "");
+        E("printNav").hidden = true;
+        return;
+      }
       const all = [];
       for (const i of list) all.push(await sizeOf(i));
       if (!live()) return;
@@ -12024,9 +12301,9 @@
         doc3 = q && all[q.n];
       E("pDoc").textContent =
         (doc3 ? "文件 " + r(doc3[0]) + " × " + r(doc3[1]) + " 毫米　→　" : "") +
-        "紙張 " + (o.paper === "same" ? "" : o.paper + " ") + r(s.W) + " × " + r(s.H) + " 毫米";
+        "紙張 " + (o.paper === "same" ? "" : o.paper.replace("@", "") + " ") + r(s.W) + " × " + r(s.H) + " 毫米";
       E("pNo").textContent =
-        "第 " + (at + 1) + " / " + sheets.length + (kind === "book" ? " 面" : " 張") + (q ? "，縮放 " + r(q.k * 100) + "%" : "，空白");
+        "第 " + (at + 1) + " / " + sheets.length + (kind === "book" ? " 面" : " 張") + (q ? "，縮放 " + r(q.k * 100) + "%" : "，空白") + paperUse(sheets.length);
       E("pSlide").max = sheets.length - 1;
       E("pSlide").value = at;
       E("printNav").hidden = sheets.length < 2;
@@ -12053,11 +12330,8 @@
     };
     for (const b of E("pKind").children)
       b.onclick = () => {
-        if (b.dataset.v === "tile") {
-          panel.close();
-          return E("tile3").click();
-        }
         kind = b.dataset.v;
+        if (kind === "book" && info?.duplex) E("pDuo").value = "short";
         for (const x of E("pKind").children) x.setAttribute("aria-pressed", x === b);
         later();
       };
@@ -12076,6 +12350,10 @@
     E("pPrev").onclick = () => (at--, later());
     E("pNext").onclick = () => (at++, later());
     E("pSlide").oninput = () => ((at = +E("pSlide").value), later());
+    on("pTileMore", () => {
+      panel.close();
+      E("tile3").click();
+    });
     want = pos;
     later();
   });
@@ -12928,7 +13206,8 @@
     keepK = E("keep3"),
     noteK = document.createElement("div"),
     waitK = new Map();
-  let hushK, turnK = 0;
+  let hushK, turnK = 0,
+    heardPrint = null; // 列印視窗開著時，接收印表機的回應
   noteK.id = "noteK";
   noteK.setAttribute("role", "status");
   desk.append(noteK);
@@ -12943,6 +13222,7 @@
   // 桌面版傳回的結果
   function heardK(m) {
     if (m?.cancel) next4 = null;
+    if (m?.print) heardPrint?.(m.print, m.data);
     if (typeof m?.default === "boolean") heardDefault(m.default);
     const done = waitK.get(m?.save);
     if (!done) return;
@@ -16401,7 +16681,7 @@
   // aspect：頁面寬高比。長度單位皆為毫米
   function tilePlan(o, aspect) {
     const plan = (land) => {
-      let [pw, ph] = PAPERS[o.paper];
+      let [pw, ph] = o.sheet || PAPERS[o.paper];
       if (land) [pw, ph] = [ph, pw];
       const m = o.margin,
         cw = pw - m * 2,
@@ -16905,7 +17185,9 @@
       });
     }
     await step(1, 1, "寫入 PDF…");
-    download(await out.save(), base() + "_分割列印.pdf");
+    const made = await out.save();
+    if (o.back) return made;
+    download(made, base() + "_分割列印.pdf");
     try {
       const keep = {};
       for (const e of E("tileSet").querySelectorAll("input,select"))
