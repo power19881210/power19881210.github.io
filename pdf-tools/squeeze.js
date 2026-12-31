@@ -152,6 +152,91 @@
     return t;
   }
 
+  // ----- CMYK 與灰階：交給背景編碼，色彩種類不變 -----
+  const crew = [],
+    CREW = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
+    waits = new Map();
+  let coderN = 0;
+  function hire() {
+    const one = { w: new Worker("jpeg.worker.js", { type: "module" }), jobs: new Set(), dead: false };
+    one.w.onmessage = ({ data }) => {
+      if (data.why) console.warn("保留原圖", data.why);
+      finish(one, data.id, data.out || null);
+    };
+    one.w.onerror = (e) => {
+      e.preventDefault?.();
+      one.dead = true;
+      for (const id of [...one.jobs]) finish(one, id, null);
+    };
+    crew.push(one);
+    return one;
+  }
+  function finish(one, id, out) {
+    one.jobs.delete(id);
+    waits.get(id)?.(out);
+    waits.delete(id);
+  }
+  function encodeRaw(job, move = []) {
+    const free = crew.find((o) => !o.jobs.size),
+      one = free || (crew.length < CREW ? hire() : [...crew].sort((a, b) => a.jobs.size - b.jobs.size)[0]);
+    if (one.dead) return Promise.resolve(null);
+    return new Promise((ok) => {
+      const id = ++coderN;
+      waits.set(id, ok);
+      one.jobs.add(id);
+      one.w.postMessage({ id, ...job }, move);
+    });
+  }
+  function dismiss() {
+    for (const o of crew.splice(0)) {
+      o.w.terminate();
+      for (const id of [...o.jobs]) finish(o, id, null);
+    }
+  }
+  const isCmyk = (d) => {
+    const cs = get(d, "ColorSpace");
+    if (cs instanceof PDFArray) return String(cs.lookup(0)) === "/ICCBased" && +String(cs.lookup(1)?.dict?.get(N("N"))) === 4;
+    return ["/DeviceCMYK", "/CMYK"].includes(String(cs));
+  };
+  // 印刷用圖片：不轉 RGB，和旁邊的文字、線條顏色才會一致
+  async function shrinkCmyk(ctx, ref, o, level, w, h, tw, th) {
+    const d = o.dict;
+    if (+str(d, "BitsPerComponent") !== 8 || w * h > 40e6) return 0;
+    const u = unwrap(o);
+    if (!u) return 0;
+    const out = await encodeRaw({ bytes: u.bytes, jpeg: u.jpeg, w, h, n: 4, tw, th, quality: QUALITY[level] * 100 });
+    if (!out || out.length >= o.contents.length * 0.97) return 0;
+    const nd = d.clone();
+    nd.delete(N("DecodeParms"));
+    nd.set(N("Width"), PDFNumber.of(tw));
+    nd.set(N("Height"), PDFNumber.of(th));
+    nd.set(N("Length"), PDFNumber.of(out.length));
+    nd.set(N("Filter"), N("DCTDecode"));
+    ctx.assign(ref, PDFRawStream.of(nd, out));
+    return 1;
+  }
+  // 平面插圖、螢幕截圖：256 色以內用色盤，完全不失真
+  function flatStream(ctx, c, n, cs) {
+    const { width: w, height: h } = c,
+      p = new Uint32Array(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data.buffer),
+      seen = new Map(),
+      base = { Type: "XObject", Subtype: "Image", Width: w, Height: h };
+    for (const v of p) {
+      if (seen.has(v)) continue;
+      if (seen.size === 256) return null;
+      seen.set(v, seen.size);
+    }
+    const bits = seen.size <= 2 ? 1 : seen.size <= 4 ? 2 : seen.size <= 16 ? 4 : 8,
+      line = Math.ceil((w * bits) / 8),
+      raw = new Uint8Array(line * h),
+      pal = new Uint8Array(seen.size * n);
+    for (const [v, i] of seen) for (let k = 0; k < n; k++) pal[i * n + k] = (v >> (k * 8)) & 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw[y * line + ((x * bits) >> 3)] |= seen.get(p[y * w + x]) << (8 - bits - ((x * bits) & 7));
+    const s = ctx.flateStream(raw, { ...base, BitsPerComponent: bits });
+    s.dict.set(N("ColorSpace"), ctx.obj([N("Indexed"), cs, PDFNumber.of(seen.size - 1), PDFLib.PDFHexString.of([...pal].map((v) => v.toString(16).padStart(2, "0")).join(""))]));
+    return s;
+  }
+
   // ----- 透明遮罩：用無失真格式，一定是灰階 -----
   function maskStream(ctx, a, w, h, level) {
     let soft = 0;
@@ -373,7 +458,9 @@
     if (at && at[0] > 0 && at[1] > 0) k = Math.min(k, Math.max((at[0] / 72) * PPI[level] / w, (at[1] / 72) * PPI[level] / h));
     if (k > 0.88) k = 1;
     const tw = Math.max(1, Math.round(w * k)),
-      th = Math.max(1, Math.round(h * k)),
+      th = Math.max(1, Math.round(h * k));
+    if (isCmyk(d)) return shrinkCmyk(ctx, ref, o, level, w, h, tw, th);
+    const lossless = !filters(d).includes("/DCTDecode"),
       src = await pixels(o);
     if (!src) return 0;
     let made = null,
@@ -407,11 +494,28 @@
       if (!was || was.w < mw) masks.set(mref.tag, { w: mw, s: made });
       m.c.width = 0;
     } else out = resize(src.c, tw, th);
-    const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", QUALITY[level]));
+    // 原本就是無失真的平面圖：先試色盤；JPEG 要小一半以上才採用，避免文字邊緣出現雜點
+    const flat = lossless && o.contents.length < w * h * 0.2,
+      pal = flat && !mask ? flatStream(ctx, out, src.n === 1 ? 1 : 3, d.get(N("ColorSpace"))) : null;
+    let bytes = null;
+    if (src.n === 1) {
+      const p = out.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, tw, th).data,
+        a = new Uint8Array(tw * th);
+      for (let i = 0; i < a.length; i++) a[i] = p[i * 4];
+      bytes = await encodeRaw({ bytes: a, jpeg: false, w: tw, h: th, n: 1, tw, th, quality: QUALITY[level] * 100 }, [a.buffer]);
+    }
+    const gray = !!bytes;
+    if (!bytes) {
+      const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", QUALITY[level]));
+      if (!blob || blob.type !== "image/jpeg") return 0;
+      bytes = new Uint8Array(await blob.arrayBuffer());
+    }
     src.c.width = out.width = 0;
-    if (!blob || blob.type !== "image/jpeg") return 0;
-    const bytes = new Uint8Array(await blob.arrayBuffer()),
-      better = bytes.length < o.contents.length * 0.97;
+    if (pal && pal.contents.length < o.contents.length * 0.97 && pal.contents.length < bytes.length * 2) {
+      ctx.assign(ref, pal);
+      return 1;
+    }
+    const better = bytes.length < o.contents.length * (flat && !mask ? 0.5 : 0.97);
     if (better) {
       const nd = d.clone();
       nd.delete(N("DecodeParms"));
@@ -419,8 +523,9 @@
       nd.set(N("Height"), PDFNumber.of(th));
       nd.set(N("Length"), PDFNumber.of(bytes.length));
       nd.set(N("Filter"), N("DCTDecode"));
-      // 畫布輸出一律是 RGB；原本的 RGB 色彩描述保留
-      if (src.n !== 3) nd.set(N("ColorSpace"), N("DeviceRGB"));
+      // 畫布輸出一律是 RGB；原本的色彩描述能用就保留
+      if (gray) nd.set(N("BitsPerComponent"), PDFNumber.of(8));
+      else if (src.n !== 3) nd.set(N("ColorSpace"), N("DeviceRGB"));
       ctx.assign(ref, PDFRawStream.of(nd, bytes));
     }
     if (mask && made !== mask && (broken || made.contents.length < mask.contents.length)) ctx.assign(mref, made);
@@ -453,18 +558,39 @@
     // 頁面效果用的遮罩（ExtGState）不是圖片物件，不受影響
     const list = all.filter(([r]) => !helper.has(r.tag)),
       masks = new Map();
-    let done = 0;
-    for (const [i, [ref, o]] of list.entries()) {
-      step(i, list.length);
-      try {
-        done += await shrink(doc, ref, o, level, shown, masks);
-      } catch (e) {
-        console.warn("略過一張圖片", e);
+    let done = 0,
+      seen = 0;
+    const going = new Set(),
+      one = async (ref, o) => {
+        try {
+          done += await shrink(doc, ref, o, level, shown, masks);
+        } catch (e) {
+          console.warn("略過一張圖片", e);
+        }
+        step(++seen, list.length);
+      };
+    try {
+      for (const [i, [ref, o]] of list.entries()) {
+        // CMYK 圖在背景處理，可以幾張同時進行；其他照順序
+        const job = one(ref, o);
+        if (isCmyk(o.dict)) {
+          going.add(job);
+          job.then(() => going.delete(job));
+          if (going.size >= CREW) await Promise.race(going);
+        } else await job;
+        if (i % 3 === 0) await rest();
+        stop();
       }
-      if (i % 3 === 0) await rest();
-      stop();
+      while (going.size) {
+        await Promise.race(going);
+        stop();
+      }
+    } finally {
+      dismiss();
     }
     step(list.length, list.length);
+    await rest();
+    stop();
     merge(ctx);
     sweep(ctx);
     const data = await doc.save({ addDefaultPage: false });

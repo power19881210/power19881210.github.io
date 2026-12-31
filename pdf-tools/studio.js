@@ -207,7 +207,7 @@
       await show();
       // 這兩件事要讀整份檔案，等畫面出來再做
       setTimeout(() => {
-        copyLater(f);
+        copySoon(f);
         if (!packed) setTimeout(() => keepRecent(f), 1500);
       }, 400);
     } catch (e) {
@@ -242,6 +242,10 @@
       .catch((e) => console.warn(e))
       .finally(() => copying.delete(job9));
     copying.add(job9);
+  }
+  // 很大的檔案不先複製，存檔或編輯需要時才做，免得佔滿記憶體
+  function copySoon(f) {
+    if (f.size < 15e7) copyLater(f);
   }
   function copied(f, x) {
     copies.set(f, x);
@@ -6207,8 +6211,43 @@
     textLayer.classList.remove("on", "hold");
     formLayer.hidden = mode !== "form";
     if (!doc || !cur()?.view) return;
-    if (mode === "pick" || live) buildText(seq).catch(() => {});
+    wantText = 0;
+    clearTimeout(textT);
+    if (mode === "pick") buildText(seq).catch(() => {});
+    else if (live) wantText = seq;
     if (mode === "form") buildForm(seq).catch(() => {});
+  }
+  // 反白用的文字層要量每個字的寬度，課本一頁可能要一秒。
+  // 翻頁時不做；滑鼠真的移到頁面上、停止翻頁後才分小段慢慢建立
+  let wantText = 0,
+    textT = 0;
+  E("stage").addEventListener(
+    "pointermove",
+    (e) => {
+      if (!wantText || e.pointerType !== "mouse" || (!e.movementX && !e.movementY)) return;
+      const seq = wantText;
+      wantText = 0;
+      textT = setTimeout(() => seq === layerSeq && buildText(seq).catch(() => {}), 200);
+    },
+    { passive: true },
+  );
+  function drip(content, seq) {
+    let at = 0,
+      size = 4,
+      began = 0;
+    return new ReadableStream(
+      {
+        async pull(c) {
+          // 依上一段花的時間調整下一段，每段約 6 毫秒
+          if (began) size = Math.max(1, Math.min(200, Math.round((size * 6) / Math.max(1, performance.now() - began))));
+          if (at) await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
+          if (seq !== layerSeq || at >= content.items.length) return c.close();
+          began = performance.now();
+          c.enqueue({ items: content.items.slice(at, (at += size)), styles: content.styles, lang: content.lang });
+        },
+      },
+      { highWaterMark: 0 },
+    );
   }
   async function buildText(seq) {
     const p = cur(),
@@ -6227,7 +6266,7 @@
     inner.style.top = -p.dy * s + "px";
     textLayer.append(inner);
     await new lib.TextLayer({
-      textContentSource: content,
+      textContentSource: drip(content, seq),
       container: inner,
       viewport: pg.getViewport({
         scale: s,

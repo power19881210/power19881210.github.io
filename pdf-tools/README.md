@@ -33,6 +33,12 @@ Windows 安裝檔為 PDFHelperSetup.msi，內容與網頁版相同，改版時�
 - 相依套件有 pdf-lib 1.17.1、PDF.js 4.10.38、JSZip 3.10.1、docx-preview 0.3.6、html2canvas 1.4.1、PptxGenJS 3.12.0 及 SheetJS 0.18.5（僅輸出）。請保留 licenses 與原有授權聲明。
 
 
+## 3.3
+
+- **翻頁不再卡住**：反白用的文字層改為滑鼠移到頁面上才建立，並分小段處理。文字多的課本頁原本每次會卡 0.3–1 秒。
+- 超過 150 MB 的檔案不預先複製到記憶體，存檔或編輯需要時才做。
+- **壓縮印刷用檔案**：CMYK 圖片以 `jpeg.worker.js` 重壓，維持 CMYK 不轉 RGB；灰階圖存成灰階 JPEG；256 色以內的平面圖改用色盤，不失真。JPEG 解碼用 pdf.js 的 `pdf.image_decoders.min.mjs`（Apache-2.0）。
+
 ## 3.2
 
 - **大檔更順**：3 MB 以上的檔案改由背景引擎 PDFium（`pdfium/`，`worker.js` 控制）畫頁面，不佔用操作畫面；其他頁先備成 JPEG 留在記憶體（上限 400 MB），翻到就能看，再換成最清楚的。
