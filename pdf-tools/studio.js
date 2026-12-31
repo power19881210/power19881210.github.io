@@ -312,6 +312,7 @@
     const task = lib.getDocument({
       ...from,
       isEvalSupported: false,
+      fontExtraProperties: true, // 保留字型資料，編輯原有文字時要用
       useSystemFonts: true,
       cMapUrl: new URL("cmaps/", document.baseURI).href,
       cMapPacked: true,
@@ -433,6 +434,8 @@
         zip.file(dir + i, await pngOf(im));
       }
     clips.forEach((c, i) => zip.file("clip/" + i, c.data));
+    for (const name of new Set(pages.flatMap((p) => p.marks.flatMap((m) => (m.cells ? m.st.map((s) => s.f) : [])))))
+      if (faceTab.has(name)) zip.file("font/" + name, faceTab.get(name).data);
     zip.file("project.json", JSON.stringify(data));
     return until(
       zip.generateAsync(
@@ -486,6 +489,7 @@
         c.getContext("2d").drawImage(im, 0, 0);
         quiz.push(c);
       }
+      for (const x of zip.file(/^font\//)) await ownFace(await until(x.async("uint8array"))).catch(() => {});
       const nums = (a, k) =>
         Array.isArray(a) && a.length === k && a.every(Number.isFinite);
       const list = data.pages.map((p) => {
@@ -596,8 +600,8 @@
     num.value = pos + 1;
     num.max = pages.length;
     E("total").textContent = "/ " + pages.length;
-    E("prevEdit").disabled = !pos;
-    E("nextEdit").disabled = pos === pages.length - 1;
+    E("prevEdit").disabled = hop(-1) < 0;
+    E("nextEdit").disabled = hop(1) >= pages.length;
     E("cut").disabled = pages.length === 1;
     E("shortcut31").hidden = false;
     E("prev31").disabled = E("undoEdit").disabled = !history.length;
@@ -666,7 +670,8 @@
       if (m.type === "text") {
         g.font = font(m);
         g.textBaseline = "top";
-        if (!m.ghost)
+        if (rich(m)) richDraw(g, m);
+        else if (!m.ghost)
           textLines(m).forEach((line, i) =>
             g.fillText(line, m.x, m.y + i * m.size * (m.lead || 1.3)),
           );
@@ -711,7 +716,7 @@
             ? p.marks.filter((m) => !m.field)
             : typing
               ? p.marks.map((m, i) =>
-                  i === typing.i ? { ...m, ghost: true } : m,
+                  i === typing.i && !rich(m) ? { ...m, ghost: true } : m,
                 )
               : trimC?.kind === "image"
                 ? p.marks.map((m, i) => (i === trimC.i ? trimC.mark : m))
@@ -737,10 +742,16 @@
   const sharp = (w, h, d) =>
     Math.min(d, Math.sqrt(sharpMax() / (w * h)), 8000 / Math.max(w, h));
   let shownRatio = devicePixelRatio;
+  // 檢視方式：one 單頁、two 兩頁並排、all 連續捲動。排版在 partJ
+  let see = "one",
+    leavePage = () => {},
+    layPages = async () => null,
+    hop = (d) => pos + d;
   async function show(quiet) {
     if (!doc || desk.hidden) return;
     quiet = quiet === true;
     if (!quiet) endType();
+    leavePage();
     let seq = ++serial,
       p = cur();
     haltDraw(p);
@@ -782,10 +793,13 @@
         p.w = Math.abs(x - u);
         p.h = Math.abs(y - v);
       }
+      const spot = await layPages(p, seq);
+      if (seq !== serial) return;
       const room = desk.classList.contains("projection") ? 0 : 36;
       let s = (stage.clientWidth - room) / p.w;
       if (zoom === "page") s = Math.min(s, (stage.clientHeight - room) / p.h);
       else if (typeof zoom === "number") s = zoom;
+      if (spot) s = spot.s;
       s = Math.max(0.04, s);
       ink.dataset.scale = s;
       E("pct").firstChild.textContent = Math.round(s * 100) + "%";
@@ -813,12 +827,20 @@
           g.drawImage(c, 0, 0, w, h);
           paint();
         },
-        c = await drawPage(p, pg, view, density, seq, quiet, put);
-      if (seq !== serial || !c) return;
-      put(c);
-      c.width = c.height = 0; // 大畫布立即釋放
+        ready = spot?.base;
+      // 其他頁已經畫好了，直接拿來用，馬上就能編輯
+      if (ready) {
+        put(ready);
+        E("paper").style.visibility = "visible";
+      }
+      if (!ready || Math.abs(ready.width - p.w * density) > 2) {
+        const c = await drawPage(p, pg, view, density, seq, quiet || !!ready, put);
+        if (seq !== serial || !c) return;
+        put(c);
+        c.width = c.height = 0; // 大畫布立即釋放
+      } else pageTask = null;
       delete E("paper").dataset.rough;
-      if (!quiet && E("paper").style.visibility === "hidden") stage.scrollTo(0, 0);
+      if (see === "one" && !quiet && E("paper").style.visibility === "hidden") stage.scrollTo(0, 0);
       E("paper").style.visibility = "visible";
       ink.style.pointerEvents = ["pick", "form"].includes(mode) ? "none" : "auto";
       say(
@@ -1139,7 +1161,7 @@
     }
   }
   function reveal() {
-    if (E("paper").style.visibility === "hidden") stage.scrollTo(0, 0);
+    if (see === "one" && E("paper").style.visibility === "hidden") stage.scrollTo(0, 0);
     E("paper").dataset.rough = 1;
     E("paper").style.visibility = "visible";
   }
@@ -1165,7 +1187,7 @@
         seq = serial;
       try {
         // 觸控裝置記憶體較少，不預先畫
-        if (q && !locked && !finger() && !nextPage && trimC?.kind !== "page" && !content) {
+        if (q && see === "one" && !locked && !finger() && !nextPage && trimC?.kind !== "page" && !content) {
           const g = await (q.doc || doc).getPage(q.i);
           if (seq !== serial) return;
           const view = g.getViewport({ scale: 1, rotation: (g.rotate + q.r) % 360 }),
@@ -1479,8 +1501,8 @@
       show();
     } else controls();
   }
-  E("prevEdit").onclick = () => go(pos - 1);
-  E("nextEdit").onclick = () => go(pos + 1);
+  E("prevEdit").onclick = () => go(hop(-1));
+  E("nextEdit").onclick = () => go(hop(1));
   num.onchange = () => go(+num.value - 1);
   E("fitEdit").onclick = () => {
     zoom = "width";
@@ -1538,8 +1560,8 @@
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
       e.preventDefault();
       E(e.shiftKey ? "redoEdit" : "undoEdit").click();
-    } else if (["ArrowLeft", "PageUp"].includes(e.key)) go(pos - 1);
-    else if (["ArrowRight", "PageDown"].includes(e.key)) go(pos + 1);
+    } else if (["ArrowLeft", "PageUp"].includes(e.key)) go(hop(-1));
+    else if (["ArrowRight", "PageDown"].includes(e.key)) go(hop(1));
     else if (
       e.key === " " &&
       desk.classList.contains("projection") &&
@@ -3332,6 +3354,7 @@
     messages[t] = "拖曳繪製。按住 Shift 可固定比例。";
   }
   function font(m) {
+    if (m.family?.startsWith("own:")) m = { ...m, family: m.family.slice(4) };
     const own = m.family?.[0] === "@" ? '"' + m.family.slice(1).replace(/["\\]/g, "") + '", ' : "";
     return (
       (m.bold ? "bold " : "") +
@@ -3693,7 +3716,7 @@
           finishMove();
         }
       paint();
-    } else if (b.kind === "text") typeOn(i, before, "lift");
+    } else if (b.kind === "text") typeOn(i, before, "lift", b, { clientX: e.clientX, clientY: e.clientY });
     else record(before);
   }
   function specialMove(e) {
@@ -3766,7 +3789,7 @@
       // 沒有拖動就是點一下：文字直接修改，圖片保持選取
       moving = null;
       if (cur().marks[sel]?.text !== undefined)
-        typeOn(sel, before, block ? "lift" : "old");
+        typeOn(sel, before, block ? "lift" : "old", block);
       else if (block) record(before);
       paint();
       return true;
@@ -4558,7 +4581,7 @@
       "安裝 Leafold PDF",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.5" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.6" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -5376,6 +5399,7 @@
     return out;
   }
   function textBounds(m) {
+    if (rich(m)) return richBounds(m);
     const lines = textLines(m),
       pad = m.box?.pad || 0;
     sketch.font = font(m);
@@ -6083,14 +6107,14 @@
         // 面板輸入時同步預覽，離開欄位才記入復原
         const p = cur(),
           marks = p.marks.slice();
-        marks[sel] = { ...marks[sel], text: E("newText").value };
+        marks[sel] = rich(marks[sel]) ? richEdit(marks[sel], E("newText").value) : { ...marks[sel], text: E("newText").value };
         const hold3 = pages[pos];
         pages[pos] = { ...p, marks };
         paint();
         pages[pos] = hold3;
       };
       E("newText").onchange = () => {
-        if (E("newText").value.trim()) updateMark({ text: E("newText").value });
+        if (E("newText").value.trim()) updateMark((m) => (rich(m) ? richEdit(m, E("newText").value) : { text: E("newText").value }));
         else paint();
       };
       fontMenu(E("family"), () => cur().marks[sel]?.family, (v) => updateMark({ family: v }));
@@ -7179,12 +7203,15 @@
         case OPS.showText: {
           let w = 0,
             text = "";
+          const q = [];
           for (const g of a[0]) {
             if (typeof g === "number") {
               w -= (g * s.fs) / 1000;
               if (g < -220 && /[!-~]$/.test(text)) text += " ";
             } else if (g) {
-              w += (g.width * s.fs) / 1000 + s.cs + (g.isSpace ? s.ws : 0);
+              const wide = (g.width * s.fs) / 1000;
+              q.push({ t: g.unicode ?? "", c: g.fontChar || g.unicode || "", a: w, z: w + wide, w: g.width / 1000 });
+              w += wide + s.cs + (g.isSpace ? s.ws : 0);
               text += g.unicode ?? "";
             }
           }
@@ -7204,6 +7231,8 @@
             color: s.color,
             seen: s.mode !== 3 && s.mode !== 7,
             back: s.fs ? (-w / s.fs) * 1000 : 0,
+            fs: s.fs,
+            q: q.map((o) => ({ ...o, a: w ? o.a / w : 0, z: w ? o.z / w : 0 })),
           });
           at = [at[0] + w * s.hs, at[1]];
           break;
@@ -7227,6 +7256,7 @@
           name = f.name || "";
         faces[id] = {
           vertical: !!f.vertical,
+          bz: /\bF-BZ\b/.test(name),
           bold: !!(f.bold || f.black) || /bold|heavy|black/i.test(name),
           family: sameFont(name)
             ? "@" + sameFont(name)
@@ -7242,6 +7272,11 @@
                   : "sans-serif",
         };
       } catch {}
+    for (const r of runs)
+      if (faces[r.font]?.bz) {
+        for (const q of r.q) q.t = bzChar(q.t);
+        r.text = [...r.text].map(bzChar).join("");
+      }
     return { runs, pics, rules, nRun, nPic, faces, pg };
   }
   // 依目前的頁面方向，把零散的字組成行與段落
@@ -7345,22 +7380,28 @@
         z = q.lines.at(-1),
         size = a.size;
       let text = "";
+      const joins = [];
       q.lines.forEach((l, i) => {
         const next = q.lines[i + 1];
         text += l.text.replace(/\s+$/, "");
         if (!next) return;
         // 前一行幾乎排滿才視為自動換行，否則保留換行
-        const full = q.u - l.u < size * 1.6 && next.x <= q.x + size * 0.5;
-        text += !full
-          ? "\n"
-          : /[!-~]$/.test(l.text.trim()) && /^[!-~]/.test(next.text)
-            ? " "
-            : "";
+        const full =
+          q.u - l.u < size * 1.6 &&
+          next.x <= q.x + size * 0.5 &&
+          // 下一行是編號開頭，就是新的一項
+          !/^\s*([\u2460-\u249b•●○■□◆◇※]|[（(]?\d{1,2}[)）.、．](?!\d))/.test(next.text);
+        joins.push(!full ? "\n" : /[!-~]$/.test(l.text.trim()) && /^[!-~]/.test(next.text) ? " " : "");
+        text += joins.at(-1);
       });
       out.push({
         kind: "text",
         box: [q.x, a.y - size, q.u - q.x, z.y - a.y + size * 1.28],
         runs: q.lines.flatMap((l) => l.runs),
+        lines: q.lines,
+        joins,
+        // 每個段落（按 Enter 分開的）各有哪些原稿片段
+        hard: q.lines.reduce((o, l, i) => (i && joins[i - 1] !== "\n" ? o.at(-1).push(...l.runs) : o.push([...l.runs]), o), []),
         base: a.y,
         size,
         // 部分 PDF 會用部首或相容字碼，換回一般中文字
@@ -7743,7 +7784,14 @@
           [x, y, w, h] = b.box;
         m = { type: "image", im, x, y, width: w, height: h, r: p.r };
       }
-      if (m.type === "text") m.y = b.base - drop(m);
+      if (m.type === "text") {
+        const own = await richOf(b, await scene(p), p);
+        if (own) {
+          const { base, was, ...more } = own;
+          Object.assign(m, more, was, { was, y: base - was.size });
+          delete m.wrap;
+        } else m.y = b.base - drop(m);
+      }
       const next = await strip(
         p,
         b.kind === "text" ? b.runs : [],
@@ -7807,7 +7855,7 @@
       t = matrix(m, p).transformPoint({ x: b[0], y: b[1] });
     return shift(m, q.x - t.x, q.y - t.y, p);
   }
-  function typeOn(i, before = snapshot(), how = "old") {
+  function typeOn(i, before = snapshot(), how = "old", block = null, at = null) {
     const p = cur(),
       m = p.marks[i];
     if (m?.text === undefined || m.field) return;
@@ -7815,7 +7863,7 @@
     const marks = p.marks.slice();
     marks[i] = bake(m);
     pages[pos] = { ...p, marks };
-    typing = { i, before, how, first: JSON.stringify(marks[i]) };
+    typing = { i, before, how, first: JSON.stringify(marks[i]), block };
     sel = -1;
     extra.clear();
     typer.value = m.text;
@@ -7834,6 +7882,13 @@
     paint();
     typer.focus({ preventScroll: true });
     if (how === "new") typer.setSelectionRange(0, 0);
+    // 游標直接放在點到的字旁邊
+    const near = at && richNow();
+    if (near) {
+      const n = indexFrom(near, at);
+      typer.setSelectionRange(n, n);
+    }
+    drawCaret();
     say("直接輸入，畫面就是完成後的樣子。按 Esc 或點其他地方完成。");
   }
   function placeTyper() {
@@ -7858,14 +7913,24 @@
     st.lineHeight = lead * s + "px";
     st.color = m.color;
     st.whiteSpace = m.wrap ? "pre-wrap" : "pre";
-    const lines = textLines(m),
+    if (rich(m)) {
+      // 輸入框只負責接收打字，字和游標另外畫
+      const [, , w, h] = richBounds(m);
+      st.transform = new DOMMatrix().scale(s).translate(-p.dx, -p.dy).multiply(matrix(m, p)).translateSelf(m.x, m.y).scaleSelf(1 / s).toString();
+      st.width = w * s + 2 + "px";
+      st.height = h * s + "px";
+    }
+    drawCaret();
+    const lines = rich(m) ? [""] : textLines(m),
       wide =
         m.wrap ||
         Math.max(...lines.map((q) => sketch.measureText(q).width)) +
           m.size * 1.2;
-    st.width = wide * s + 0.6 + "px";
-    st.height = "0px";
-    st.height = Math.max(typer.scrollHeight, lead * s) + "px";
+    if (!rich(m)) {
+      st.width = wide * s + 0.6 + "px";
+      st.height = "0px";
+      st.height = Math.max(typer.scrollHeight, lead * s) + "px";
+    }
     // 工具條放在文字上方，太靠近邊緣就改到下方
     const area = E("workspace").getBoundingClientRect(),
       view = stage.getBoundingClientRect(),
@@ -7898,7 +7963,17 @@
     placeTyper();
     paint();
   }
-  typer.oninput = () => typed({ text: typer.value });
+  typer.oninput = () => {
+    const m = cur().marks[typing.i];
+    if (!rich(m)) return typed({ text: typer.value });
+    const was = JSON.parse(typing.first);
+    // 改回原來的字，斷行也恢復原樣
+    typed(
+      was.text === typer.value && rich(was)
+        ? { text: was.text, cellText: was.text, cells: was.cells, st: was.st, edited: was.edited }
+        : richEdit(m, typer.value, typer.selectionEnd),
+    );
+  };
   typer.onkeydown = (e) => {
     e.stopPropagation();
     if (e.isComposing) return;
@@ -7918,7 +7993,7 @@
   // 完成輸入；stay 為真時保持選取剛才的文字
   function endType(stay = false) {
     if (!typing) return;
-    const { i, before, how, first } = typing,
+    const { i, before, how, first, block } = typing,
       p = cur(),
       m = p.marks[i],
       old = before.pages[pos],
@@ -7926,6 +8001,7 @@
       same = JSON.stringify(m) === first;
     typing = null;
     typer.hidden = typeBar.hidden = true;
+    drawCaret();
     if (mode === "select") clearSelection();
     if ((how === "new" && empty) || (how !== "new" && same)) {
       // 沒有變更就還原，原有文字維持 PDF 原本的字型
@@ -7947,6 +8023,7 @@
       inspect(i);
     }
     say(empty ? "已刪除文字，可按上一步復原。" : "已套用，記得儲存。");
+    if (how === "lift" && block?.hard && rich(m)) keepLines(old, block, m, JSON.parse(first));
   }
   document.addEventListener(
     "pointerdown",
@@ -12420,7 +12497,7 @@
     return true;
   }
   function turn9(d) {
-    const to = pos + d;
+    const to = hop(d);
     if (to < 0) return tip9("已經是第一頁");
     if (to >= pages.length) return tip9("已經是最後一頁");
     go(to);
@@ -12471,7 +12548,7 @@
     last9 = 0,
     used9 = false;
   async function roll9(d) {
-    const to = pos + d,
+    const to = hop(d),
       full = desk.classList.contains("projection");
     if (to < 0 || to >= pages.length) {
       if (full) turn9(d);
@@ -12486,7 +12563,7 @@
   stage.addEventListener(
     "wheel",
     (e) => {
-      if (!doc || locked || typing || trimC || e.buttons || e.ctrlKey || e.metaKey || e.shiftKey || skip9(e.target)) return;
+      if (see === "all" || !doc || locked || typing || trimC || e.buttons || e.ctrlKey || e.metaKey || e.shiftKey || skip9(e.target)) return;
       const y = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1),
         room = stage.scrollHeight - stage.clientHeight;
       if (!y || Math.abs(y) < Math.abs(e.deltaX)) return;
@@ -13699,7 +13776,8 @@
             own = list.filter((h) => h.mark !== undefined);
           for (const h of own.sort((a, b) => b.at - a.at)) {
             const m = marks[h.mark];
-            marks[h.mark] = { ...m, text: m.text.slice(0, h.at) + to + m.text.slice(h.at + key.length) };
+            const t = m.text.slice(0, h.at) + to + m.text.slice(h.at + key.length);
+            marks[h.mark] = rich(m) ? richEdit(m, t, h.at + to.length) : { ...m, text: t };
           }
           done += own.length;
           p = { ...p, marks };
@@ -14412,11 +14490,14 @@
   } catch {}
   function fillFont(select, value) {
     value = value || "sans-serif";
+    if (value.startsWith("own:") && !rich(cur()?.marks[typing ? typing.i : sel] || {})) value = value.slice(4);
     const own = [...new Set([...(value[0] === "@" ? [value.slice(1)] : []), ...loadedF, ...recentF])],
       group = document.createElement("optgroup");
     group.label = "用過的字型";
     group.append(...own.map((f) => new Option(nameF(f), "@" + f)));
-    select.replaceChildren(...BASEF.map(([v, n]) => new Option(n, v)), ...(own.length ? [group] : []), new Option("選擇本機字型…", "+"));
+    const mark = doc && cur()?.marks[typing ? typing.i : sel],
+      first = rich(mark || {}) ? mark.was.family : "";
+    select.replaceChildren(...(first ? [new Option("原本的字型", first)] : []), ...BASEF.map(([v, n]) => new Option(n, v)), ...(own.length ? [group] : []), new Option("選擇本機字型…", "+"));
     select.value = value;
   }
   // 真的有這個字型，量出來的寬度會和兩種後備字型都不同（或都相同）
@@ -14775,7 +14856,11 @@
   railHead.innerHTML =
     "<div class=rowG><b>頁面縮圖</b><button id=moreG class=icoG></button><button id=closeG class=icoG title=收起面板 aria-label=收起面板>" +
     icon("M6 6l12 12M18 6 6 18") +
-    "</button></div><div class=rowG><button id=editPagesBtn>編輯頁面</button><label id=sizeBox title=縮圖大小><i class=smallG></i><input id=sizeG type=range min=70 max=320 step=5 aria-label=縮圖大小><i class=bigG></i></label></div><div class=rowG id=toolsG hidden></div>";
+    "</button></div><div class=rowG><button id=editPagesBtn>編輯頁面</button><span id=sizeBox role=group aria-label=縮圖大小><button id=lessG class=icoG title=縮圖縮小 aria-label=縮圖縮小>" +
+    icon("M5 12h14") +
+    "</button><button id=plusG class=icoG title=縮圖放大 aria-label=縮圖放大>" +
+    icon("M5 12h14M12 5v14") +
+    "</button></span></div><div class=rowG id=toolsG hidden></div>";
   E("editPagesBtn").onclick = () => editPages(!editD);
   for (const [n, name, d] of [
     [4, "刪除", I_DEL],
@@ -14810,19 +14895,21 @@
     const w = 3 * (thumbT + 26) + 40;
     widthG("rail", narrow() ? maxG() : Math.min(w, spaceG.clientWidth * 0.5));
   };
-  E("sizeG").oninput = () => {
-    thumbT = +E("sizeG").value;
-    // 縮圖比欄位寬時，欄位跟著變寬
-    const need = thumbT + 44;
-    if (rail.offsetWidth < need) sizeG.rail = need;
-    widthG("rail", sizeG.rail, false);
+  const SIZES_G = [70, 85, 105, 130, 160, 200, 250, 320];
+  function stepG(d) {
+    const now = sizeT(),
+      one = !rail.classList.contains("cols"),
+      next = d > 0 ? SIZES_G.find((n) => n > now + 3) : SIZES_G.findLast((n) => n < now - 3);
+    if (!next) return;
+    thumbT = next;
+    // 只有一欄時，欄位跟著縮圖變寬或變窄；多欄時欄位不動
+    const need = next + 44;
+    if (one || rail.offsetWidth < need) sizeG.rail = need <= baseG("rail") ? 0 : Math.min(need, maxG());
+    widthG("rail", sizeG.rail);
     placeHead();
-  };
-  E("sizeG").onchange = () => {
-    saveG();
-    refit();
-    syncG();
-  };
+  }
+  E("lessG").onclick = () => stepG(-1);
+  E("plusG").onclick = () => stepG(1);
 
   // 書籤面板：選單、刪除、新增、改指到目前頁
   const oldTools = tocBox.querySelector(".pIcons"),
@@ -14884,7 +14971,8 @@
     f.innerHTML = icon(k ? "M15 5l-7 7 7 7Z" : "M9 5l7 7-7 7Z");
     f.title = k ? "收起面板" : "打開面板";
     f.setAttribute("aria-label", f.title);
-    E("sizeG").value = thumbT;
+    E("lessG").disabled = sizeT() <= SIZES_G[0] + 3;
+    E("plusG").disabled = sizeT() >= Math.min(SIZES_G.at(-1), maxG() - 44) - 3;
     const w = isWideG(),
       b = E("moreG");
     b.innerHTML = icon(w ? "M11 6l-6 6 6 6M19 6l-6 6 6 6" : "M13 6l6 6-6 6M5 6l6 6-6 6");
@@ -15218,8 +15306,8 @@
   };
 
   // ----- 檢視切換：單頁、兩頁並排、連續捲動 -----
-  // 單頁可以編輯；兩頁與連續沿用閱讀模式的畫面，全螢幕投影時也能切換
-  let via9 = false;
+  // 三種都在編輯畫面裡：其他頁排在旁邊，點哪一頁就編輯哪一頁
+  let cover9 = false;
   const VIEWS9 = [
       ["one", "單頁", "M7 3h10v18H7Z", "1"],
       ["two", "兩頁並排", "M3 5h8v14H3ZM13 5h8v14h-8Z", "2"],
@@ -15247,55 +15335,355 @@
     return s;
   }
   function markView() {
-    const now = reader.hidden ? "one" : rd.mode;
+    const now = reader.hidden ? see : rd.mode;
     for (const b of marks9) b.setAttribute("aria-pressed", b.dataset.view === now);
+    coverBtn.hidden = see !== "two";
+    coverBtn.setAttribute("aria-pressed", cover9);
   }
   function setView(m) {
     if (!doc || locked) return;
-    const show = desk.classList.contains("projection");
-    if (reader.hidden) {
-      if (m === "one") return;
-      rd.mode = m;
-      via9 = true;
-      // 已在全螢幕投影：直接蓋上去，不用重新進入全螢幕
-      if (show) {
-        reader.classList.add("full9");
-        E("rdFull").textContent = "離開全螢幕";
-      }
-      rdOpen();
-      if (show) tip9(VIEWS9.find((v) => v[0] === m)[1] + "　按 1 回到單頁", 2200);
-    } else if (m === "one" && (show || (via9 && !reader.classList.contains("full9")))) rdClose();
-    else {
+    if (!reader.hidden) {
       rd.mode = m;
       rd.zoom = 1;
       rdShow();
-      rdView.focus();
+      return rdView.focus();
     }
+    if (m === see) return;
+    endType();
+    if (trimC) commitC();
+    leavePage();
+    see = m;
+    // 兩頁先整頁放進畫面，一眼看到左右兩頁
+    if (m === "two" || (m === "one" && desk.classList.contains("projection"))) zoom = "page";
+    aim9 = true;
     markView();
+    if (desk.classList.contains("projection")) tip9(VIEWS9.find((v) => v[0] === m)[1], 1500);
+    show();
   }
-  E("whole").after(viewSeg());
+  const flow9 = document.createElement("div"),
+    coverBtn = document.createElement("button"),
+    size9 = new WeakMap(); // 文件 → 每頁大小
+  flow9.id = "flow9";
+  coverBtn.id = "cover9";
+  coverBtn.textContent = "封面單獨";
+  coverBtn.title = "第一頁單獨一頁，後面兩頁一組，和翻開的課本一樣";
+  coverBtn.hidden = true;
+  try {
+    cover9 = localStorage.getItem("pdf-cover") === "1";
+  } catch {}
+  coverBtn.onclick = () => {
+    cover9 = !cover9;
+    try {
+      localStorage.setItem("pdf-cover", cover9 ? "1" : "");
+    } catch {}
+    aim9 = true;
+    markView();
+    show();
+  };
+  let aim9 = false, // 換頁後要捲到那一頁
+    soft9 = false, // 點頁面或捲動造成的換頁，不要再捲
+    eye9 = null,
+    laid9 = -1;
+  // 兩頁一組的第一頁
+  const head9 = (i) => {
+      const o = cover9 ? 1 : 0;
+      return i < o ? 0 : i - ((i - o) % 2);
+    },
+    pair9 = (i) => {
+      const a = head9(i);
+      return (cover9 && !a) || a + 1 >= pages.length ? [a] : [a, a + 1];
+    };
+  hop = (d) => {
+    if (see !== "two") return pos + d;
+    const p = pair9(pos);
+    return d > 0 ? p.at(-1) + 1 : p[0] ? head9(p[0] - 1) : -1;
+  };
+  async function sizeOf9(p) {
+    const d = p.doc || doc,
+      k = [p.i, p.r, p.crop].join("|");
+    let m = size9.get(d);
+    if (!m) size9.set(d, (m = new Map()));
+    if (!m.has(k)) m.set(k, await rdSize(p));
+    return m.get(k);
+  }
+  const boxAt9 = (i) => [...flow9.children].find((b) => +b.dataset.at === i);
+  function marks9On(b) {
+    const { p9: p, s9: s } = b,
+      c = b.base9;
+    b.ink9?.remove();
+    b.ink9 = null;
+    if (!c || !p.marks.length) return;
+    const o = mk(c.width, c.height);
+    draw(o, p.marks, s.w, s.h, p.r, { dx: s.dx, dy: s.dy, fullW: s.v.width, fullH: s.v.height });
+    c.after(o);
+    b.ink9 = o;
+  }
+  function wipe9(b) {
+    b.turn9 = (b.turn9 || 0) + 1;
+    b.job9?.cancel();
+    b.job9 = null;
+    for (const c of [b.base9, b.ink9]) if (c) ((c.width = 0), c.remove());
+    b.base9 = b.ink9 = null;
+  }
+  function setBase9(b, c) {
+    if (b.base9) ((b.base9.width = 0), b.base9.remove());
+    b.base9 = c;
+    b.prepend(c);
+    marks9On(b);
+  }
+  // 目前這頁由編輯畫布顯示，其他頁各畫一張
+  async function draw9(b) {
+    const t = (b.turn9 = (b.turn9 || 0) + 1),
+      { p9: p, s9: s } = b;
+    b.job9?.cancel();
+    if (!b.base9) {
+      const j = stock.get(stockKey(p)),
+        pic = j && (await createImageBitmap(j).catch(() => null));
+      if (pic && b.turn9 === t && !b.base9) {
+        const c = mk(pic.width, pic.height);
+        c.getContext("2d").drawImage(pic, 0, 0);
+        setBase9(b, c);
+      }
+      pic?.close();
+      if (b.turn9 !== t) return;
+      // 快速捲過的頁面不畫
+      if (see === "all") await new Promise((ok) => setTimeout(ok, 110));
+      if (b.turn9 !== t) return;
+    }
+    const d = sharp(s.w, s.h, b.k9 * Math.max(1, devicePixelRatio)),
+      c = mk(Math.ceil(s.w * d), Math.ceil(s.h * d)),
+      job = renderTo(c, p, s, d, 1);
+    b.job9 = job;
+    try {
+      await job.promise;
+    } catch {
+      return;
+    }
+    if (b.turn9 !== t) return ((c.width = 0), undefined);
+    b.job9 = null;
+    b.fine9 = b.k9;
+    setBase9(b, c);
+  }
+  const need9 = (b) => b.near9 && +b.dataset.at !== pos && (!b.base9 || b.fine9 !== b.k9);
+  // 換到別頁前，把這頁現在的樣子留在原位
+  leavePage = () => {
+    const b = paperEl.parentNode;
+    if (!b?.p9) return;
+    const p = pages.find((q) => q.uid === b.p9.uid && (q.doc || doc) === (b.p9.doc || doc));
+    if (!p || p === cur() || paperEl.style.visibility === "hidden") return;
+    if (!sheet.width || paperEl.dataset.rough || p.crop !== b.p9.crop || p.r !== b.p9.r || p.w === undefined) return;
+    const c = mk(sheet.width, sheet.height);
+    c.getContext("2d").drawImage(sheet, 0, 0);
+    b.p9 = p;
+    b.turn9 = (b.turn9 || 0) + 1;
+    b.fine9 = b.k9;
+    setBase9(b, c);
+  };
+  const paperEl = E("paper");
+  layPages = async (p, seq) => {
+    if (see === "one") {
+      if (paperEl.parentNode !== stage) {
+        eye9?.disconnect();
+        for (const b of flow9.children) wipe9(b);
+        stage.append(paperEl);
+        flow9.remove();
+        flow9.replaceChildren();
+        stage.classList.remove("many");
+        laid9 = -1;
+      }
+      return null;
+    }
+    const list = see === "two" ? pair9(pos) : pages.map((_, i) => i),
+      sizes = [];
+    for (let i = 0; i < list.length; i += 40) {
+      sizes.push(...(await Promise.all(list.slice(i, i + 40).map((n) => sizeOf9(pages[n])))));
+      if (seq !== serial) return null;
+    }
+    const here = list.indexOf(pos),
+      dim = sizes.map((s, n) => (n === here ? { w: p.w, h: p.h } : s)),
+      room = desk.classList.contains("projection") ? 0 : 36,
+      gap = desk.classList.contains("projection") && see === "two" ? 2 : 14,
+      W = stage.clientWidth - room,
+      H = stage.clientHeight - room,
+      wide = Math.max(...dim.map((d) => d.w)),
+      tall = Math.max(...dim.map((d) => d.h)),
+      sum = see === "two" ? (dim.length > 1 ? dim[0].w + dim[1].w : wide * 2) : wide,
+      fitW = (W - (see === "two" ? gap : 0)) / sum,
+      s = Math.max(0.04, typeof zoom === "number" ? zoom : zoom === "page" ? Math.min(fitW, H / tall) : fitW);
+    // 記住目前看到的位置，縮放或增減頁面後回到同一處
+    const was = paperEl.parentNode?.p9 ? paperEl.parentNode : null,
+      keep = was && was.offsetHeight ? (stage.scrollTop - was.offsetTop) / was.offsetHeight : 0,
+      old = [...flow9.children],
+      boxes = list.map((n, k) => {
+        const q = pages[n];
+        let b = old.find((x) => x.p9 === q) || old.find((x) => x.p9.uid === q.uid && x.p9.i === q.i && (x.p9.doc || doc) === (q.doc || doc) && !x.used9);
+        if (!b) {
+          b = document.createElement("div");
+          b.className = "pg9";
+        }
+        const changed = b.p9 && b.p9 !== q,
+          turned = b.s9 && b.s9 !== sizes[k];
+        b.used9 = true;
+        b.p9 = q;
+        b.s9 = sizes[k];
+        b.k9 = s;
+        b.dataset.at = n;
+        b.setAttribute("role", "group");
+        b.setAttribute("aria-label", "第 " + (n + 1) + " 頁");
+        b.style.width = dim[k].w * s + "px";
+        b.style.height = dim[k].h * s + "px";
+        if (turned) wipe9(b);
+        else if (changed) marks9On(b);
+        return b;
+      });
+    for (const b of old) if (!boxes.includes(b)) (wipe9(b), eye9?.unobserve(b));
+    const box = boxes[here],
+      moved = paperEl.parentNode !== box;
+    if (moved) {
+      box.append(paperEl);
+      paperEl.style.visibility = "hidden";
+    }
+    if (boxes.length !== old.length || boxes.some((b, n) => b !== old[n])) flow9.replaceChildren(...boxes);
+    for (const b of boxes) b.used9 = false;
+    flow9.className = see;
+    flow9.style.gap = gap + "px";
+    if (flow9.parentNode !== stage) {
+      stage.append(flow9);
+      stage.classList.add("many");
+      eye9 = null;
+    }
+    // 只畫看得到和快要看到的頁面，離開很遠就放掉
+    eye9 ||= new IntersectionObserver(
+      (es) => {
+        for (const { target: b, isIntersecting: on } of es) {
+          b.near9 = on;
+          if (!on) wipe9(b);
+          else if (need9(b)) draw9(b).catch(() => {});
+        }
+      },
+      { root: stage, rootMargin: "700px 0px" },
+    );
+    for (const b of boxes) {
+      b.classList.toggle("now", b === box);
+      eye9.observe(b);
+      if (need9(b)) draw9(b).catch(() => {});
+    }
+    if (see === "all") {
+      const far = pos !== laid9 && !soft9;
+      if (aim9 || far) stage.scrollTop = Math.max(0, box.offsetTop - 12);
+      else if (!moved) stage.scrollTop = box.offsetTop + keep * box.offsetHeight;
+    } else if (aim9 || (!soft9 && !list.includes(laid9))) stage.scrollTo(0, 0);
+    aim9 = soft9 = false;
+    laid9 = pos;
+    return { s, base: moved && box.base9?.width && box.fine9 === s ? box.base9 : null };
+  };
+  // 點另一頁：先換過去，再把這一下交給編輯畫布，畫筆可以直接下筆
+  async function step9(i) {
+    endType();
+    leavePage();
+    pos = i;
+    soft9 = true;
+    await show();
+    return pos === i;
+  }
+  const other9 = (e) => {
+      if (see === "one" || !doc || locked) return -1;
+      const b = e.target.closest?.(".pg9");
+      return b && +b.dataset.at !== pos ? +b.dataset.at : -1;
+    },
+    same9 = (type, e, more = {}) =>
+      new (type === "click" ? MouseEvent : PointerEvent)(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        button: e.button,
+        buttons: e.buttons,
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        isPrimary: e.isPrimary,
+        pressure: e.pressure,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        ...more,
+      });
+  // 轉交時手指可能已經離開，抓不到指標也照樣畫
+  const hold9 = ink.setPointerCapture.bind(ink);
+  ink.setPointerCapture = (id) => {
+    try {
+      hold9(id);
+    } catch {}
+  };
+  let eat9 = 0;
+  stage.addEventListener(
+    "pointerdown",
+    async (e) => {
+      const i = other9(e);
+      if (i < 0 || e.ghost9 || !e.isPrimary) return;
+      // 手形用點的才換頁，按住是要捲動
+      if (mode === "read" && e.button === 0) return;
+      e.stopPropagation();
+      if (e.button === 0) e.preventDefault();
+      eat9 = e.timeStamp;
+      let up = null;
+      const end = (u) => u.pointerId === e.pointerId && (up = u);
+      window.addEventListener("pointerup", end, true);
+      window.addEventListener("pointercancel", end, true);
+      const ok = await step9(i);
+      window.removeEventListener("pointerup", end, true);
+      window.removeEventListener("pointercancel", end, true);
+      if (!ok || e.button || ["pick", "form"].includes(mode) || up?.type === "pointercancel") return;
+      ink.dispatchEvent(Object.assign(same9("pointerdown", e), { ghost9: true }));
+      if (up) ink.dispatchEvent(same9("pointerup", up));
+    },
+    true,
+  );
+  stage.addEventListener(
+    "click",
+    async (e) => {
+      if (e.ghost9) return;
+      if (e.timeStamp - eat9 < 400 && other9(e) >= 0) return e.stopImmediatePropagation();
+      const i = other9(e);
+      if (i < 0 || mode !== "read") return;
+      e.stopImmediatePropagation();
+      if ((await step9(i)) && desk.classList.contains("projection")) ink.dispatchEvent(Object.assign(same9("click", e), { ghost9: true }));
+    },
+    true,
+  );
+  // 連續捲動：停下來後，目前頁跟著換成眼前這一頁
+  let rest9 = 0;
+  stage.addEventListener(
+    "scroll",
+    () => {
+      if (see !== "all" || !doc) return;
+      const r = stage.getBoundingClientRect(),
+        kids = flow9.children;
+      let lo = 0,
+        hi = kids.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (kids[m].getBoundingClientRect().bottom < r.top + r.height * 0.4) lo = m + 1;
+        else hi = m;
+      }
+      const seen = (b) => {
+          if (!b) return 0;
+          const q = b.getBoundingClientRect();
+          return Math.max(0, Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top)) / Math.min(q.height, r.height);
+        },
+        left = seen(boxAt9(pos));
+      if (document.activeElement !== num) num.value = (left < 0.4 ? lo : pos) + 1;
+      clearTimeout(rest9);
+      rest9 = setTimeout(() => {
+        if (see !== "all" || lo === pos || left >= 0.4 || locked || typing || trimC || pending || moving || plot) return;
+        if ((sel >= 0 || content || pickedNow()) && left > 0) return;
+        step9(lo);
+      }, 160);
+    },
+    { passive: true },
+  );
+  E("whole").after(viewSeg(), coverBtn);
   for (const b of bars9) b.root.querySelector(":scope>.corner9").append(viewSeg());
-  E("rdOne").addEventListener(
-    "click",
-    (e) => {
-      if (reader.classList.contains("full9") && !desk.classList.contains("projection")) return;
-      if (!via9 && !desk.classList.contains("projection")) return;
-      e.stopImmediatePropagation();
-      setView("one");
-    },
-    true,
-  );
-  // 從投影切過來的，按「離開全螢幕」就整個離開
-  E("rdFull").addEventListener(
-    "click",
-    (e) => {
-      if (!desk.classList.contains("projection")) return;
-      e.stopImmediatePropagation();
-      project(false);
-      rdFill(false);
-    },
-    true,
-  );
   window.addEventListener(
     "keydown",
     (e) => {
@@ -15308,6 +15696,469 @@
     true,
   );
   for (const b of marks9) b.setAttribute("aria-pressed", b.dataset.view === "one");
+
+  // ===== 編輯原有文字：沿用 PDF 內嵌的字型、顏色與每個字的位置 =====
+  // 物件多了 cells：m.text 每個字元對應 [字型裡的字碼, 樣式編號, 前進寬度, 換行資料]
+  // 樣式 st：{ f 字型, c 顏色, s 字級, b 粗體, g 備用字型 }
+  const faceTab = new Map(), // 字型名稱 → { data, glyphs: 字 → [字碼, 寬度比例] }
+    rowsOf = new WeakMap();
+  // 方正「F-BZ」符號字型沒有正確的文字對應，實際是 1. (1) ① 這些編號
+  let bzMap = null;
+  function bzChar(t) {
+    if (!bzMap) {
+      bzMap = new Map();
+      const d = new TextDecoder("gbk");
+      for (const [from, to] of [
+        [0xb1, 0x2488],
+        [0xc5, 0x2474],
+        [0xd9, 0x2460],
+      ])
+        for (let i = 0; i < 20; i++) if (from + i < 0xff) bzMap.set(d.decode(new Uint8Array([0xd3, from + i])), String.fromCharCode(to + i));
+    }
+    return bzMap.get(t) || t;
+  }
+  async function ownFace(data) {
+    let a = 2166136261;
+    for (let i = 0; i < data.length; i++) a = Math.imul(a ^ data[i], 16777619);
+    const name = "own" + (a >>> 0).toString(36) + "_" + data.length.toString(36);
+    if (!faceTab.has(name)) {
+      const f = new FontFace(name, data);
+      await f.load();
+      document.fonts.add(f);
+      faceTab.set(name, { data, glyphs: new Map() });
+    }
+    return name;
+  }
+  const cleanCh = (c) => (/[\u2e80-\u2fdf\uf900-\ufaff]/.test(c) ? c.normalize("NFKC") : c);
+  // 把一個文字區塊整理成 { text, cells, st, ... }；字型讀不到就回傳 null，改用一般方式
+  async function richOf(b, s, p) {
+    try {
+      const V = p.view.transform,
+        names = new Map();
+      for (const id of new Set(b.runs.map((r) => r.font))) {
+        const data = s.pg.commonObjs.get(id)?.data;
+        names.set(id, data?.length ? await ownFace(data) : "");
+      }
+      // 這一頁同字型出現過的字都能拿來用
+      for (const r of s.runs) {
+        const t = faceTab.get(names.get(r.font));
+        if (t && r.fs) for (const q of r.q) if (q.t.length === 1 && q.w > 0 && !t.glyphs.has(q.t)) t.glyphs.set(cleanCh(q.t), [q.c, q.w]);
+      }
+      const st = [],
+        styleOf = (r, size) => {
+          const f = names.get(r.font),
+            o = { f, c: r.color, s: Math.round(size * 100) / 100, b: !!s.faces[r.font]?.bold, g: s.faces[r.font]?.family || "sans-serif" },
+            i = st.findIndex((x) => x.f === o.f && x.c === o.c && x.s === o.s && x.g === o.g);
+          return i < 0 ? st.push(o) - 1 : i;
+        };
+      let text = "";
+      const cells = [],
+        base = b.lines[0].y;
+      let dx0 = 0;
+      b.lines.forEach((l, n) => {
+        const list = [];
+        for (const r of l.runs) {
+          const [x] = put(V, r.x, r.y),
+            [u] = put(V, r.u, r.v),
+            y = put(V, r.x, r.y)[1],
+            size = Math.hypot(...put([V[0], V[1], V[2], V[3], 0, 0], ...r.up)),
+            k = styleOf(r, size);
+          for (const q of r.q) list.push({ t: q.t, c: q.c, k, x: x + (u - x) * q.a, u: x + (u - x) * q.z, size, y });
+        }
+        list.sort((a, c) => a.x - c.x);
+        // 行尾空白不留
+        while (list.length && !list.at(-1).t.trim() && list.at(-1).t) list.pop();
+        if (!list.length) return;
+        let mark = null;
+        if (cells.length) {
+          const row = { x: list[0].x - b.box[0], y: l.y - b.lines[n - 1].y };
+          if (b.joins[n - 1] === "") mark = row;
+          else {
+            text += b.joins[n - 1];
+            cells.push(["", cells.at(-1)[1], b.joins[n - 1] === "\n" ? 0 : null, b.joins[n - 1] === "\n" ? row : 0]);
+            if (b.joins[n - 1] !== "\n") mark = row;
+          }
+        } else dx0 = list[0].x - b.box[0];
+        list.forEach((o, i) => {
+          const next = list[i + 1],
+            t = o.t ? [...o.t].map(cleanCh).join("") : "\ufffd",
+            step = (next ? next.x : o.u) - o.x,
+            gap = next ? next.x - o.u : 0,
+            space = gap > o.size * 0.18 && /[!-~]$/.test(t) && /^[!-~]/.test(next.t);
+          for (let j = 0; j < t.length; j++) {
+            text += t[j];
+            cells.push([j ? "" : o.c, o.k, j ? 0 : space ? o.u - o.x : step, mark || 0]);
+            mark = null;
+          }
+          if (space) {
+            text += " ";
+            cells.push(["", o.k, gap, 0]);
+          }
+        });
+      });
+      if (text.length !== cells.length || !cells.length) return null;
+      return {
+        text,
+        cells,
+        st,
+        cellText: text,
+        was: { size: st[cells[0][1]].s, color: b.color, family: "own:" + b.family, bold: b.bold, lead: Math.round(b.lead * 1000) / 1000 },
+        dx0,
+        wide: b.box[2],
+        base,
+      };
+    } catch (e) {
+      console.warn(e);
+      return null;
+    }
+  }
+  const rich = (m) => !!m.cells && m.cellText === m.text;
+  function cellFont(m, st) {
+    const plain = m.family !== m.was.family,
+      k = m.size / m.was.size,
+      extra = m.bold && !m.was.bold,
+      own = !plain && st.f,
+      base = font({ size: st.s * k, bold: own ? extra : m.bold || (st.b && !(!m.bold && m.was.bold)), family: plain ? m.family : st.g });
+    return own ? base.replace(/px /, 'px "' + st.f + '", ') : base;
+  }
+  // 排成一列一列：[{ x, y, list: [[索引, x, 寬]], end }]，座標相對於物件左上角
+  function richRows(m) {
+    const seen = rowsOf.get(m);
+    if (seen) return seen;
+    const k = m.size / m.was.size,
+      plain = m.family !== m.was.family,
+      loose = m.lead / m.was.lead,
+      fonts = m.st.map((s) => cellFont(m, s)),
+      limit3 = m.wrap || (m.wide || 0) * k * 1.02 + 0.5,
+      rows = [],
+      gap0 = m.was.size * m.was.lead;
+    let x = m.dx0 * k,
+      y = m.was.size * k,
+      row = { x, y, list: [], from: 0 };
+    const cut = (from, nx, dy) => {
+      row.end = x;
+      rows.push(row);
+      x = nx;
+      y += dy;
+      row = { x, y, list: [], from };
+    };
+    let hang = 0, // 自動換行時對齊的左緣
+      free = !!m.wrap || plain; // 這一段改過字，改由程式重新換行
+    // 改過的段落才重新換行
+    const touched = new Set(m.edited || []);
+    let para = 0;
+    const freeNow = () => !!m.wrap || plain || touched.has(para);
+    free = freeNow();
+    for (let i = 0; i < m.cells.length; i++) {
+      const [g, s, a, br] = m.cells[i],
+        t = m.text[i];
+      if (t === "\n") {
+        row.list.push([i, x, 0]);
+        para++;
+        free = freeNow();
+        hang = 0;
+        cut(i + 1, br ? br.x * k : row.x, (br ? br.y : gap0) * k * loose);
+        continue;
+      }
+      if (br) {
+        hang = br.x * k;
+        if (!free) cut(i, hang, br.y * k * loose);
+      }
+      let w = a === null || a === undefined || plain ? null : a * k;
+      if (w === null) {
+        sketch.font = fonts[s];
+        w = sketch.measureText(g && !plain ? g : t).width;
+      }
+      if (free && row.list.length && t.trim() && x + w > limit3 && !/[，。、．！？；：」』）》〉】〕”’…‥·～,.!?;:)\]}]/.test(t)) {
+        // 英文單字與數字不從中間切開
+        let from = i;
+        if (/[!-~]/.test(t)) while (from > row.from + 1 && /[!-~]/.test(m.text[from - 1])) from--;
+        if (from <= row.from + 1) from = i;
+        const back = row.list.splice(row.list.findIndex((q) => q[0] >= from) >= 0 ? row.list.findIndex((q) => q[0] >= from) : row.list.length);
+        if (back.length) x = back[0][1];
+        cut(from, hang, gap0 * k * loose);
+        for (const q of back) {
+          row.list.push([q[0], x, q[2]]);
+          x += q[2];
+        }
+      }
+      row.list.push([i, x, w]);
+      x += w;
+    }
+    row.end = x;
+    rows.push(row);
+    rowsOf.set(m, rows);
+    return rows;
+  }
+  function richBounds(m) {
+    const rows = richRows(m),
+      k = m.size / m.was.size;
+    return [m.x, m.y, m.wrap || Math.max((m.wide || 0) * k, ...rows.map((r) => r.end)), rows.at(-1).y + m.was.size * k * 0.28];
+  }
+  function richDraw(g, m) {
+    const fonts = m.st.map((s) => cellFont(m, s)),
+      plain = m.family !== m.was.family,
+      same = m.color === m.was.color;
+    g.textBaseline = "alphabetic";
+    g.textAlign = "left";
+    let now = -1;
+    for (const r of richRows(m))
+      for (const [i, x] of r.list) {
+        const [c, s] = m.cells[i],
+          t = m.text[i];
+        if ((!c && !t.trim()) || t === "\ufffd" && !c) continue;
+        if (!c && m.cells[i][2] === 0) continue; // 合字的後半
+        if (s !== now) {
+          g.font = fonts[s];
+          g.fillStyle = same ? m.st[s].c : m.color;
+          now = s;
+        }
+        g.fillText(c && !plain ? c : t, m.x + x, m.y + r.y);
+      }
+  }
+  // 打字後：找出改動的一段，新字沿用旁邊的字型與顏色
+  function richEdit(m, text, caret) {
+    const a = m.text,
+      n = a.length,
+      z = text.length;
+    let i = 0;
+    const most = Math.min(n, z, caret === undefined ? Infinity : z >= n ? caret - (z - n) : caret);
+    while (i < most && a[i] === text[i]) i++;
+    let j = 0;
+    while (j < Math.min(n, z) - i && a[n - 1 - j] === text[z - 1 - j]) j++;
+    const left = m.cells[i - 1],
+      right = m.cells[i],
+      gone = m.cells.slice(i, n - j),
+      // 換掉的字、左邊的字、右邊的字，依序決定樣式
+      lineStart = i === 0 || a[i - 1] === "\n",
+      ref = (gone.length && a[i] !== "\n" && gone[0]) || (!lineStart && left) || (right && a[i] !== "\n" && right) || left || [0, 0],
+      fresh = [...text.slice(i, z - j)].flatMap((t) => {
+        let s = ref[1];
+        if (t === "\n") return [["", s, 0, 0]];
+        let hitG = faceTab.get(m.st[s].f)?.glyphs.get(t);
+        // 同一段的另一種字型有這個字（例如中文裡的數字），就用那個字型、維持顏色
+        if (!hitG)
+          for (const [k, o] of m.st.entries()) {
+            const h = o.g !== m.st[s].g && !/[!-~]/.test(t) ? null : faceTab.get(o.f)?.glyphs.get(t);
+            if (h && Math.abs(o.s - m.st[s].s) < o.s * 0.2) {
+              hitG = h;
+              const want = { ...o, c: m.st[s].c },
+                at = m.st.findIndex((x) => x.f === want.f && x.c === want.c && x.s === want.s);
+              if (at < 0) m = { ...m, st: [...m.st, want] };
+              s = at < 0 ? m.st.length - 1 : at;
+              break;
+            }
+          }
+        const one = hitG ? [hitG[0], s, hitG[1] * m.st[s].s, 0] : ["", s, null, 0];
+        return t.length > 1 ? [["", s, null, 0], ["", s, 0, 0]] : [one];
+      });
+    // 改到一半的合字與字距，重新量
+    const cells = [...m.cells.slice(0, i), ...fresh, ...m.cells.slice(n - j)],
+      paraOf = (str, at) => str.slice(0, at).split("\n").length - 1,
+      p0 = paraOf(a, i),
+      p1 = paraOf(a, n - j),
+      grow = text.split("\n").length - a.split("\n").length,
+      edited = new Set((m.edited || []).filter((q) => q < p0));
+    for (let q = p0; q <= p1 + grow; q++) edited.add(q);
+    for (const q of m.edited || []) if (q > p1) edited.add(q + grow);
+    // 段落原本第一個字的換行資料，換字後要留著
+    const lost = gone.find((c) => c[3] && c[3].x !== undefined);
+    if (lost && fresh.length && text[i] !== "\n" && a[i] !== "\n") fresh[0][3] = lost[3];
+    return { ...m, text, cellText: text, cells, edited: [...edited] };
+  }
+
+  // ----- 自己畫游標與選取範圍，讓它對準原本的字 -----
+  const caretBox = document.createElement("div");
+  caretBox.id = "caret9";
+  caretBox.hidden = true;
+  typer.after(caretBox);
+  const richNow = () => typing && rich(cur().marks[typing.i]) && cur().marks[typing.i];
+  // 字元索引 → [列, x]
+  function spotOf(m, at) {
+    const rows = richRows(m);
+    for (let n = 0; n < rows.length; n++) {
+      const r = rows[n],
+        next = rows[n + 1];
+      if (next && at >= next.from) continue;
+      const q = r.list.find((o) => o[0] >= at);
+      return [n, q ? q[1] : r.end];
+    }
+    return [rows.length - 1, rows.at(-1).end];
+  }
+  function indexAt(m, n, x) {
+    const rows = richRows(m),
+      r = rows[limit(n, 0, rows.length - 1)];
+    for (const [i, a, w] of r.list) {
+      if (m.text[i] === "\n") return i;
+      if (x < a + w / 2) return i;
+    }
+    const last = r.list.at(-1);
+    return last ? last[0] + 1 : r.from;
+  }
+  function indexFrom(m, e) {
+    const [px, py] = point(e),
+      q = matrix(m, cur()).inverse().transformPoint({ x: px, y: py }),
+      rows = richRows(m),
+      size = m.size;
+    let n = rows.findIndex((r) => q.y - m.y < r.y + size * 0.35);
+    if (n < 0) n = rows.length - 1;
+    return indexAt(m, n, q.x - m.x);
+  }
+  function drawCaret() {
+    const m = richNow();
+    caretBox.hidden = !m;
+    typer.classList.toggle("rich9", !!m);
+    if (!m) return;
+    const box3 = richBounds(m);
+    const s = +ink.dataset.scale || 1,
+      p = cur(),
+      rows = richRows(m),
+      a = typer.selectionStart,
+      z = typer.selectionEnd,
+      bar = (cls, x, y, w, h) => {
+        const d = document.createElement("i");
+        d.className = cls;
+        Object.assign(d.style, { left: x * s + "px", top: y * s + "px", width: w * s + "px", height: h * s + "px" });
+        return d;
+      };
+    caretBox.style.transform = new DOMMatrix().scale(s).translate(-p.dx, -p.dy).multiply(matrix(m, p)).translateSelf(m.x, m.y).scaleSelf(1 / s).toString();
+    if (a === z) {
+      const [n, x] = spotOf(m, a),
+        d = bar("cur9", x, rows[n].y - m.size * 0.92, 0, m.size * 1.18);
+      d.style.width = "";
+      caretBox.replaceChildren(bar("edge", 0, 0, box3[2], box3[3]), d);
+    } else {
+      const [n0, x0] = spotOf(m, a),
+        [n1, x1] = spotOf(m, z),
+        list = [];
+      for (let n = n0; n <= n1; n++) {
+        const l = n === n0 ? x0 : rows[n].x,
+          r = n === n1 ? x1 : Math.max(rows[n].end, l + m.size * 0.3);
+        list.push(bar("pick", l, rows[n].y - m.size * 0.92, r - l, m.size * 1.18));
+      }
+      caretBox.replaceChildren(bar("edge", 0, 0, box3[2], box3[3]), ...list);
+    }
+  }
+  document.addEventListener("selectionchange", () => richNow() && drawCaret());
+  typer.addEventListener("select", drawCaret);
+  let holdL = null;
+  typer.addEventListener("pointerdown", (e) => {
+    const m = richNow();
+    if (!m || e.button) return;
+    e.preventDefault();
+    typer.focus({ preventScroll: true });
+    const at = indexFrom(m, e),
+      from = e.shiftKey ? (typer.selectionDirection === "backward" ? typer.selectionEnd : typer.selectionStart) : at;
+    holdL = from;
+    typer.setSelectionRange(Math.min(from, at), Math.max(from, at), at < from ? "backward" : "forward");
+    typer.setPointerCapture(e.pointerId);
+    drawCaret();
+  });
+  typer.addEventListener("mousedown", (e) => richNow() && !e.button && e.preventDefault());
+  typer.addEventListener("pointermove", (e) => {
+    const m = richNow();
+    if (!m || holdL === null || !(e.buttons & 1)) return;
+    const at = indexFrom(m, e);
+    typer.setSelectionRange(Math.min(holdL, at), Math.max(holdL, at), at < holdL ? "backward" : "forward");
+    drawCaret();
+  });
+  for (const t of ["pointerup", "pointercancel"]) typer.addEventListener(t, () => (holdL = null));
+  typer.addEventListener("dblclick", (e) => {
+    const m = richNow();
+    if (!m) return;
+    e.preventDefault();
+    const kind = (c) => (!c || c === "\n" ? "" : /\s/.test(c) ? " " : /[0-9A-Za-z_.]/.test(c) ? "a" : /[\u3400-\u9fff]/.test(c) ? "漢" : "點"),
+      at = Math.min(indexFrom(m, e), m.text.length - 1),
+      k = kind(m.text[at]);
+    let a = at,
+      z = at + 1;
+    if (!k) return;
+    while (a > 0 && kind(m.text[a - 1]) === k) a--;
+    while (z < m.text.length && kind(m.text[z]) === k) z++;
+    typer.setSelectionRange(a, z);
+    drawCaret();
+  });
+  // 上下鍵、Home、End 依畫面上的列移動
+  let wantX = null;
+  typer.addEventListener(
+    "keydown",
+    (e) => {
+      const m = richNow();
+      if (!m || e.isComposing) return;
+      if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) {
+        wantX = null;
+        return;
+      }
+      e.preventDefault();
+      const back = typer.selectionDirection === "backward",
+        head = back ? typer.selectionStart : typer.selectionEnd,
+        tail = back ? typer.selectionEnd : typer.selectionStart,
+        rows = richRows(m),
+        [n, x] = spotOf(m, head);
+      let to;
+      if (e.key === "Home") to = indexAt(m, n, -1e6);
+      else if (e.key === "End") to = indexAt(m, n, 1e6);
+      else {
+        wantX ??= x;
+        const go3 = n + (e.key === "ArrowUp" ? -1 : 1);
+        to = go3 < 0 ? 0 : go3 >= rows.length ? m.text.length : indexAt(m, go3, wantX);
+      }
+      // 自動換行的行尾和下一行開頭是同一個位置，停在行內
+      if (e.key !== "Home" && rows[n + 1] && to === rows[Math.min(n + 1, rows.length - 1)].from && e.key === "End" && m.text[to - 1] !== "\n") to--;
+      const from = e.shiftKey ? tail : to;
+      typer.setSelectionRange(Math.min(from, to), Math.max(from, to), to < from ? "backward" : "forward");
+      drawCaret();
+    },
+    true,
+  );
+  typer.addEventListener("keyup", () => richNow() && drawCaret());
+  typer.addEventListener("blur", () => (caretBox.hidden = true));
+  typer.addEventListener("focus", () => richNow() && drawCaret());
+
+  // 完成後，沒改到的行換回原稿，只留改過的那幾行當物件
+  async function keepLines(old, b, m, first) {
+    const o = first.text.split("\n"),
+      n = m.text.split("\n"),
+      plainSame = ["size", "color", "family", "bold", "lead", "x", "y", "wrap"].every((k) => m[k] === first[k]);
+    if (!plainSame || o.length !== n.length || o.length < 2 || b.hard.length !== o.length) return;
+    let a = 0,
+      z = o.length - 1;
+    while (a < z && o[a] === n[a]) a++;
+    while (z > a && o[z] === n[z]) z--;
+    if (!a && z === o.length - 1) return;
+    const from = n.slice(0, a).join("\n").length + (a ? 1 : 0),
+      to = from + n.slice(a, z + 1).join("\n").length,
+      rows = richRows(m),
+      r0 = rows.find((r) => r.from === from);
+    if (!r0) return;
+    const text = m.text.slice(from, to),
+      part = {
+        ...m,
+        text,
+        cellText: text,
+        cells: m.cells.slice(from, to),
+        edited: (m.edited || []).filter((q) => q >= a && q <= z).map((q) => q - a),
+        dx0: r0.x / (m.size / m.was.size),
+        y: m.y + r0.y - m.size,
+      };
+    part.cells[0] = [...part.cells[0].slice(0, 3), 0];
+    const page = cur(),
+      runs = b.hard.slice(a, z + 1).flat();
+    try {
+      const next = await strip(old, runs, []);
+      if (cur() !== page || typing || moving || locked) return;
+      const k = page.marks.indexOf(m);
+      if (k < 0) return;
+      const marks = page.marks.slice();
+      marks[k] = part;
+      pages[pos] = { ...next, marks };
+      version++;
+      await show(true);
+      if (sel === k) inspect(k);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
 
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
   // sizes：兩頁的寬高（毫米），空位為 null
@@ -17135,7 +17986,6 @@
     rdFill(false);
     go(rdSpread().includes(pos) && rd.mode !== "all" ? pos : rd.at);
     E("readMode").focus();
-    via9 = false;
     markView();
   }
   on("readMode", rdOpen);

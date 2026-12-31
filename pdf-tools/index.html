@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.5</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.6</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#f1f1f4;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -1121,6 +1121,20 @@ main button,main a{border-radius:8px}
 #ask9 b{margin-right:6px;font-size:17px}
 #desk #ask9 button{min-height:42px;padding:0 16px;border:1px solid #c9ccd6;border-radius:10px;background:#fff;color:#22252e;font-size:16px}
 #desk #ask9 button.yes{border-color:transparent;color:#fff;font-weight:700;background:linear-gradient(#ffffff47,#ffffff14 49%,#0000 50%,#ffffff1f) var(--accent)}
+/* 兩頁與連續：其他頁排在編輯畫面裡 */
+#flow9{display:flex;justify-content:safe center;align-items:center;width:max-content;min-width:100%;margin:auto}
+#flow9.all{flex-direction:column}
+.pg9{position:relative;flex:none;background:#fff;box-shadow:0 1px 2px #1422352e,0 4px 16px #1422351f}
+.pg9>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#desk .pg9>#paper{position:absolute;left:0;top:0;margin:0;box-shadow:none}
+#desk:not(.projection) .pg9.now{box-shadow:0 0 0 2px var(--blue),0 4px 16px #1422351f}
+#desk.projection .pg9{box-shadow:none}
+#desk #cover9{min-height:30px;margin:0 0 0 4px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;white-space:nowrap}#desk #cover9[hidden]{display:none}#desk #cover9[aria-pressed=true]{background:var(--sel);border-color:var(--blue);color:#174da6;font-weight:600}
+@media(max-width:1345px){#desk #viewbar:has(#cover9:not([hidden])) #status3{display:none}}@media(max-width:1100px){#desk #cover9{padding:0 5px;font-size:12px}#desk.wide #base:has(#cover9:not([hidden])) #foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:28px}}@media(max-width:760px){#desk #cover9{display:none}}
+#desk #typer.rich9{opacity:0;cursor:text}
+#caret9{position:absolute;left:0;top:0;width:0;height:0;z-index:2;transform-origin:0 0;pointer-events:none}#caret9[hidden]{display:none}
+#caret9 i{position:absolute;display:block}#caret9 .edge{margin:-3px;padding:3px;box-sizing:content-box;border:1.5px solid #1e68df}#caret9 .pick{background:#3f8fd15c}
+#caret9 .cur9{border-left:2px solid #1e68df;margin-left:-1px;animation:caret9 1.06s steps(1) infinite}@keyframes caret9{50%{opacity:0}}
 /* 側邊面板 */
 #rail .th:not(:has(canvas))::before{content:"";display:block;margin:0 auto;width:calc((var(--th,123px) - 18px)*var(--pw,.877));aspect-ratio:var(--pr,.707);background:#fff;border:1px solid #d9dae1;border-radius:2px;box-sizing:border-box}
 #desk #defBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 14px;padding:10px 14px;border:1px solid #c3c5ce;border-radius:12px;background:#e9f1fe;font-size:14px;text-align:left}#desk #defBox[hidden]{display:none}#desk #defBox span{flex:1 1 260px}#desk #introEdit #defBox button{margin:0;padding:6px 14px;font-size:14px}
@@ -1139,8 +1153,7 @@ main button,main a{border-radius:8px}
 #desk .icoG svg{display:block;width:20px;height:20px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #desk #editPagesBtn{flex:none;min-height:28px;margin:0;padding:2px 8px;font-size:13px;white-space:nowrap;background:#c2410c;border-color:#c2410c;color:#fff;font-weight:600}
 #desk #railHead.editing{background:#e9f1fe}#desk #railHead.editing #editPagesBtn{padding:2px 14px;background:var(--blue);border-color:var(--blue)}
-#desk #sizeBox{display:flex;align-items:center;gap:4px;flex:1;min-width:0;margin:0}#desk #sizeBox input{position:static;flex:1;min-width:0;width:30px;max-width:180px;height:20px;margin:0 0 0 auto;padding:0;accent-color:var(--blue)}
-#desk #sizeBox i{flex:none;border:solid transparent;border-bottom-color:#878891;border-top:0}#desk #sizeBox .smallG{margin-left:auto;border-width:0 5px 7px}#desk #sizeBox .smallG+input{margin-left:0}#desk #sizeBox .bigG{border-width:0 8px 11px}
+#desk #sizeBox{display:flex;gap:2px;margin-left:auto}#desk #sizeBox .icoG{width:26px;border:1px solid var(--line);background:#fff}#desk #sizeBox .icoG svg{width:16px;height:16px;stroke-width:2.4}
 #desk #railHead #toolsG{gap:2px;justify-content:flex-start}#desk #toolsG hr{width:1px;height:20px;margin:0 2px;border:0;background:var(--line)}#desk #toolsG [data-do=刪除]{color:#b3372f}#desk #railHead #toolsG .icoG{width:24px}
 #desk :is(#toc,#clip3){padding:8px 10px}#desk :is(#toc,#clip3) .pHead b{font-size:14px}#desk :is(#tocTools,#clipTools){padding:6px 0;border-bottom:1px solid var(--line);gap:4px}#desk :is(#tocTools,#clipTools) .icoG{width:32px;height:32px}#desk :is(#tocTools,#clipTools) .icoG svg{width:22px;height:22px}#desk #tocMenu{margin-right:6px}
 #desk #gripG{position:absolute;top:0;bottom:0;width:8px;z-index:7;cursor:col-resize;touch-action:none}#desk #gripG[hidden]{display:none}#desk #gripG.shut{width:0;cursor:default}
@@ -1148,7 +1161,7 @@ main button,main a{border-radius:8px}
 #desk #foldG{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:16px;height:52px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 9px 9px 0;background:#fff;color:#424451;cursor:pointer}
 #desk #gripG.shut #foldG{left:0}#desk #foldG:hover{background:var(--blue);color:#fff}#desk #foldG svg{width:12px;height:12px;margin:0;fill:currentColor;stroke:none}
 #desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks,#desk.wide:has(#clip3:not([hidden])) #clip8{box-shadow:inset 3px 0 0 var(--blue)}
-@media(pointer:coarse){#desk #rail .th{touch-action:pan-y}#desk #editPagesBtn{min-height:36px}#desk .icoG{width:34px;height:36px}#desk #railHead #toolsG .icoG{width:28px;height:42px}#desk #foldG{width:24px;height:64px}#desk #sizeBox input{height:30px}
+@media(pointer:coarse){#desk #rail .th{touch-action:pan-y}#desk #editPagesBtn{min-height:36px}#desk .icoG{width:34px;height:36px}#desk #railHead #toolsG .icoG{width:28px;height:42px}#desk #foldG{width:24px;height:64px}#desk #sizeBox .icoG{width:28px}
 #desk #rail:not(.editing) .th input{display:none}#desk #rail.editing .th input{width:28px;height:28px}}
 #textLayer.live,#textLayer.live .textLayer{pointer-events:none}#textLayer.live .textLayer span{pointer-events:none}#textLayer.live.on .textLayer span:not(.markedContent){pointer-events:auto}#textLayer.live.hold,#textLayer.live.hold .textLayer,#textLayer.live.hold .textLayer span{pointer-events:auto;cursor:text}
 .textLayer ::selection{background:#3f8fd166}
@@ -1678,6 +1691,15 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #ask9{border:1px solid #414149cc;color:#d2d5dd;background:linear-gradient(#1e1e21f2,#162237d9);box-shadow:0 0 0 1px #0005,0 12px 34px #000b}
 :root.dark #desk #ask9 button{border:1px solid #4f505a;background:#1e1e21;color:#d2d5dd}
 :root.dark #desk #ask9 button.yes{border-color:transparent;color:#fff;background:linear-gradient(#1e1e2147,#1e1e2114 49%,#0000 50%,#1e1e211f) var(--accent)}
+:root.dark .pg9{background:#1e1e21;box-shadow:0 1px 2px #0005,0 4px 16px #0003}
+:root.dark #desk .pg9>#paper{box-shadow:none}
+:root.dark #desk:not(.projection) .pg9.now{box-shadow:0 0 0 2px #1e68df,0 4px 16px #1422351f}
+:root.dark #desk.projection .pg9{box-shadow:none}
+:root.dark #desk #cover9{border:1px solid var(--line);background:#1e1e21}
+:root.dark #desk #cover9[aria-pressed=true]{background:var(--sel);border-color:#6792d9;color:#90aedf}
+:root.dark #caret9 .edge{border:1.5px solid #336dca}
+:root.dark #caret9 .pick{background:#3f8fd15c}
+:root.dark #caret9 .cur9{border-left:2px solid #336dca}
 :root.dark #rail .th:not(:has(canvas))::before{background:#1e1e21;border:1px solid #4b4c55}
 :root.dark #desk #defBox{border:1px solid #51525c;background:#17253b}
 :root.dark #desk #clipList p{color:var(--muted)}
@@ -1689,10 +1711,7 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #desk #editPagesBtn{background:#c2410c;border-color:#c45c31;color:#fff}
 :root.dark #desk #railHead.editing{background:#17253b}
 :root.dark #desk #railHead.editing #editPagesBtn{background:#2766cf;border-color:#6792d9}
-:root.dark #desk #sizeBox input{accent-color:var(--blue)}
-:root.dark #desk #sizeBox i{border:solid transparent;border-bottom-color:#858693;border-top:0}
-:root.dark #desk #sizeBox .smallG{border-width:0 5px 7px}
-:root.dark #desk #sizeBox .bigG{border-width:0 8px 11px}
+:root.dark #desk #sizeBox .icoG{border:1px solid var(--line);background:#1e1e21}
 :root.dark #desk #toolsG hr{border:0;background:var(--line)}
 :root.dark #desk #toolsG [data-do=刪除]{color:#df9590}
 :root.dark #desk :is(#tocTools,#clipTools){border-bottom:1px solid var(--line)}
