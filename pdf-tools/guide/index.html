@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF 編輯小幫手｜介紹與操作教學：拼 B4、列印、註記、遮答案</title>
+<title>Leafold PDF｜PDF 編輯小幫手，介紹與操作教學：拼 B4、列印、註記、遮答案</title>
 <meta name="description" content="老師用的免費 PDF 工具：兩頁拼一頁、合併、裁剪、列印預覽、畫重點、遮答案投影、OCR、轉 Word 和塗黑個資。檔案只在自己的裝置處理，電腦和手機都能用。">
 <link rel="canonical" href="https://power19881210.github.io/pdf-tools/guide/">
-<meta property="og:title" content="PDF 編輯小幫手">
+<meta property="og:title" content="Leafold PDF">
 <meta property="og:description" content="整理教材、拼 B4、列印和上課投影的免費 PDF 工具，檔案不上傳。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://power19881210.github.io/pdf-tools/guide/">
@@ -15,8 +15,8 @@
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#f4f7fb,#0f1622);--card:light-dark(#fff,#172131);--ink:light-dark(#18212e,#e8eef7);
-  --sub:light-dark(#5a6576,#a3b0c2);--line:light-dark(#dfe5ee,#263347);--blue:#12394a;--blue2:light-dark(#0a6b5d,#6fd3c1);
-  --tint:light-dark(#e4f3f0,#16332f);--warn:light-dark(#fff7e6,#2b2414);--warnline:light-dark(#f2d59b,#5c4a22)}
+  --sub:light-dark(#5a6576,#a3b0c2);--line:light-dark(#dfe5ee,#263347);--blue:#1a56bb;--blue2:light-dark(#1a56bb,#93b8fa);
+  --tint:light-dark(#e9f1fe,#1b2b45);--warn:light-dark(#fff7e6,#2b2414);--warnline:light-dark(#f2d59b,#5c4a22)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
 a{color:var(--blue2)}
@@ -28,8 +28,8 @@ a{color:var(--blue2)}
 .hero img{width:clamp(96px,14vw,150px);height:auto;display:block;filter:drop-shadow(0 14px 24px #0b2a5a66)}
 .hero h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0 0 10px;font-weight:900}
 .hero p{margin:0 0 20px;font-size:17px;opacity:.95;max-width:36em}
-.dl{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:10px 24px;border-radius:10px;background:#fff;color:#12394a;font-weight:700;font-size:18px;text-decoration:none;box-shadow:0 6px 18px #0b2a5a40}
-.dl:hover{background:#e4f3f0}.dl:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
+.dl{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:10px 24px;border-radius:10px;background:#fff;color:#1a56bb;font-weight:700;font-size:18px;text-decoration:none;box-shadow:0 6px 18px #0b2a5a40}
+.dl:hover{background:#e9f1fe}.dl:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
 .dls{display:flex;flex-wrap:wrap;gap:12px}
 .dl span{display:flex;flex-direction:column;line-height:1.25;text-align:left}
 .dl small{font-size:13px;font-weight:500;opacity:.8}
@@ -75,7 +75,7 @@ footer b{color:var(--ink)}
 .how.flip>:first-child{order:2}
 .how .phone{max-width:230px;margin:0 auto}
 .find input{width:100%;height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
-.find input:focus-visible{outline:3px solid #0c7c6c;outline-offset:1px}
+.find input:focus-visible{outline:3px solid #1e68df;outline-offset:1px}
 .find td{font-weight:600}
 .find [hidden]{display:none}
 a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
@@ -88,22 +88,22 @@ a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
 
 <header class="hero">
   <div class="wrap">
-    <img src="../icon512.png" alt="PDF 編輯小幫手圖示" width="150" height="150">
+    <img src="../icon512.png" alt="Leafold PDF 圖示" width="150" height="150">
     <div>
-      <h1>PDF 編輯小幫手</h1>
+      <h1>Leafold PDF</h1>
       <p>老師整理教材用的 PDF 工具：兩張 A4 拼 B4、合併、裁剪、畫重點、列印，上課還能遮住答案逐題揭曉。檔案只在自己的裝置處理，不會上傳。</p>
       <div class="dls">
         <a class="dl setup" href="../"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>網頁版（直接使用）<small>電腦、平板、Chromebook、手機</small></span></a>
-        <a class="dl" href="../PDFHelperSetup.msi?v=3.4" download="PDF編輯小幫手_安裝程式.msi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg><span>下載安裝<small>Windows，可雙擊 PDF 開啟</small></span></a>
+        <a class="dl" href="../PDFHelperSetup.msi?v=3.5" download="LeafoldPDF_安裝程式.msi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg><span>下載安裝<small>Windows，可雙擊 PDF 開啟</small></span></a>
       </div>
-      <div class="meta">3.4 版（2026-12-31）｜網頁版支援 Chrome、Edge、Safari，開過一次後可離線使用｜安裝版適用 Windows 10、11，可在「設定 → 應用程式」解除安裝</div>
+      <div class="meta">3.5 版（2026-12-31，原名 PDF 編輯小幫手）｜網頁版支援 Chrome、Edge、Safari，開過一次後可離線使用｜安裝版適用 Windows 10、11，可在「設定 → 應用程式」解除安裝</div>
     </div>
   </div>
 </header>
 
 <main class="wrap">
 
-<img class="shot first" src="screen.webp" width="1800" height="1069" alt="開啟練習卷後的畫面：上方是分組的功能按鈕，左側是頁面縮圖，底部是頁碼和縮放">
+<img class="shot first" src="screen.webp" width="1800" height="1068" alt="開啟練習卷後的畫面：上方是分組的功能按鈕，左側是頁面縮圖，底部是頁碼和縮放">
 
 <section>
   <h2>可以做什麼</h2>
@@ -133,14 +133,14 @@ a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
     <div><h3>兩張 A4 拼成一張 B4</h3>
       <ol class="steps"><li>開啟 PDF，在「常用」按「兩頁拼一頁」。</li><li>左邊勾選頁面，或輸入頁碼，例如 1-4。</li><li>紙張選 <b>B4</b>。</li><li>直式頁面選「左右並排」，橫式選「上下排列」。</li><li>看過預覽，再下載 PDF。</li></ol>
       <p>同一頁要印兩份，「內容」改選「同一頁放兩份」。</p></div>
-    <img class="shot" src="join.webp" width="1300" height="1113" loading="lazy" alt="兩頁拼一頁視窗，四頁練習卷拼成兩張 B4">
+    <img class="shot" src="join.webp" width="1300" height="1220" loading="lazy" alt="兩頁拼一頁視窗，四頁練習卷拼成兩張 B4">
   </div>
 
   <div class="box how flip">
     <div><h3>列印前先看預覽</h3>
       <ol class="steps"><li>按左上角的印表機圖示。</li><li>選頁面、紙張和大小。</li><li>看右邊預覽，<b>變暗的部分印不出來</b>。</li><li>按「列印」，再選印表機和份數。</li></ol>
       <p>B4 檔案要用 A4 印，選「符合紙張」。跳出的列印視窗請選同樣的紙張，縮放選「實際大小」或 100%。手機會改成下載 PDF。</p></div>
-    <img class="shot" src="print.webp" width="1500" height="1091" loading="lazy" alt="列印中心，B4 用實際大小印在 A4 時，左右超出的部分變暗">
+    <img class="shot" src="print.webp" width="1500" height="1092" loading="lazy" alt="列印中心，B4 用實際大小印在 A4 時，左右超出的部分變暗">
   </div>
 
   <div class="box how">
@@ -152,7 +152,7 @@ a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
 
   <div class="box how flip">
     <div><h3>上課遮答案，逐題揭曉</h3>
-      <ol class="steps"><li>按「教學 → 答案遮罩」，框住每一個答案。</li><li>按「全螢幕投影」。</li><li>點遮罩就會揭曉那一題；點畫面左半邊上一頁、右半邊下一頁。</li><li>滑鼠移到最上或最下，會出現工具列。</li><li>下一班要用時按「重遮」。</li></ol>
+      <ol class="steps"><li>按「教學 → 答案遮罩」，框住每一個答案。</li><li>按「全螢幕投影」。要寫字時，按「叫出來」打開繪圖小幫手，或按左下角的筆。</li><li>點遮罩就會揭曉那一題；點畫面左半邊上一頁、右半邊下一頁。</li><li>滑鼠移到最上或最下，會出現工具列。</li><li>下一班要用時按「重遮」。</li></ol>
       <p>遮罩只適合上課用，不能保護個資。</p></div>
     <img class="shot" src="mask.webp" width="1120" height="820" loading="lazy" alt="練習卷上的三個遮罩，第一個已經揭曉">
   </div>
@@ -178,7 +178,7 @@ a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
   <h2>常見問題</h2>
   <div class="box">
     <table>
-      <tr><th>Windows 跳出「已保護您的電腦」</th><td>安裝檔沒有購買數位簽章。確認是從本頁下載的，再按「其他資訊 → 仍要執行」。</td></tr>
+      <tr><th>Windows 跳出「已保護您的電腦」</th><td>安裝檔沒有購買數位簽章。確認是從本頁下載的，再按「其他資訊 → 仍要執行」。不想看到這個畫面，可在開啟前對安裝檔按右鍵，選「內容」，勾選最下面的「解除封鎖」，按「確定」後再安裝。</td></tr>
       <tr><th>學校電腦不能安裝</th><td>直接用網頁版，功能相同。</td></tr>
       <tr><th>按列印沒有反應</th><td>改按「存成 PDF」，打開後再列印。</td></tr>
       <tr><th>找不到某個功能</th><td>在首頁的搜尋框輸入，例如「塗黑」。開著文件時按 Ctrl+K。</td></tr>
@@ -208,7 +208,7 @@ a:focus-visible{outline:3px solid #f0a030;outline-offset:2px}
 </main>
 
 <footer><div class="wrap">
-  <a href="../">開啟 PDF 編輯小幫手</a>｜<a href="https://power19881210.github.io/">回到校園小幫手工具箱</a><br>
+  <a href="../">開啟 Leafold PDF</a>｜<a href="https://power19881210.github.io/">回到校園小幫手工具箱</a><br>
   <b>免費使用，請勿拿來營利。</b>
 </div></footer>
 

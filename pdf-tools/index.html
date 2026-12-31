@@ -1,17 +1,17 @@
-<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>PDF 編輯小幫手</title><script>try{const k=localStorage.getItem("pdf-theme");if(k==="dark"||(k==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}catch{}</script><meta name="description" content="老師用的免費 PDF 工具：註記、合併、拆分、裁成 A4、切成兩頁、遮答案投影、組卷、列印、OCR 與轉檔。檔案只在自己的裝置處理，可離線使用。"><link rel="canonical" href="https://power19881210.github.io/pdf-tools/"><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#edf2f3"><link rel="icon" href="./icon192.png">
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; frame-src 'self' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src data: blob:; style-src 'unsafe-inline'; img-src blob: data: 'self'"><title>Leafold PDF｜PDF 編輯小幫手</title><script>try{const k=localStorage.getItem("pdf-theme");if(k==="dark"||(k==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark")}catch{}</script><meta name="description" content="老師用的免費 PDF 工具：註記、合併、拆分、裁成 A4、切成兩頁、遮答案投影、組卷、列印、OCR 與轉檔。檔案只在自己的裝置處理，可離線使用。"><link rel="canonical" href="https://power19881210.github.io/pdf-tools/"><link rel="manifest" href="./app.webmanifest"><meta name="theme-color" content="#e9e9ee"><link rel="icon" href="./icon192.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172940;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}main{width:min(680px,93%);margin:5vh auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:14px;font-weight:bold}em{font-style:normal;color:#116957;background:#dbf3ec;padding:4px 12px;border-radius:20px}h1{font-size:clamp(28px,5vw,38px);margin:28px 0 0;letter-spacing:1px}p,small{color:#54667a;margin:4px 0 20px}#compress>section,main>section{background:white;padding:clamp(14px,4vw,30px);border:1px solid #dfe5ee;border-radius:20px;box-shadow:0 10px 38px #19376309}button,a{cursor:pointer;font:inherit;font-weight:bold;display:block;width:100%;padding:13px;border:0;background:#0c7c6c;color:white;text-align:center;border-radius:11px;text-decoration:none}button:disabled{cursor:default;opacity:.5}#pick{background:#f4faf9;border:2px dashed #93d1c6;color:#0a5c50;padding:24px 8px;overflow-wrap:anywhere}#pick:hover,#pick.over{background:#dcf1ed;border-color:#0c7c6c}svg,small{display:block;margin:0 auto 8px}small{font-weight:400;margin:4px 0 0}h2{font-size:16px;margin:22px 0 10px}label{flex:1;text-align:center;cursor:pointer;position:relative}input[type=radio]{position:absolute;opacity:0}label span{display:block;border:1px solid #ced8e5;border-radius:10px;padding:12px 0;font-weight:600}input:checked+span{background:#eaf6f4;color:#0a5c50;border-color:#0c7c6c;box-shadow:0 0 0 1px #0c7c6c}input:focus-visible+span{outline:3px solid orange}#info{font-size:14px;margin:12px 0 20px}#out{background:#107362;margin-top:12px}#msg{overflow-wrap:anywhere;font-weight:bold;margin-top:12px}#msg:empty,[hidden]{display:none}progress{width:100%;accent-color:#0c7c6c}footer{font-size:14px;color:#526379;padding:16px 6px}summary{cursor:pointer;font-weight:bold}details{margin-top:10px}
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#172940;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}main{width:min(680px,93%);margin:5vh auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:14px;font-weight:bold}em{font-style:normal;color:#1a58bd;background:#e5eefe;padding:4px 12px;border-radius:20px}h1{font-size:clamp(28px,5vw,38px);margin:28px 0 0;letter-spacing:1px}p,small{color:#62646f;margin:4px 0 20px}#compress>section,main>section{background:white;padding:clamp(14px,4vw,30px);border:1px solid #e3e4e9;border-radius:20px;box-shadow:0 10px 38px #19376309}button,a{cursor:pointer;font:inherit;font-weight:bold;display:block;width:100%;padding:13px;border:0;background:#1e68df;color:white;text-align:center;border-radius:11px;text-decoration:none}button:disabled{cursor:default;opacity:.5}#pick{background:#f6f9ff;border:2px dashed #adc7f0;color:#174da6;padding:24px 8px;overflow-wrap:anywhere}#pick:hover,#pick.over{background:#e3edfe;border-color:#1e68df}svg,small{display:block;margin:0 auto 8px}small{font-weight:400;margin:4px 0 0}h2{font-size:16px;margin:22px 0 10px}label{flex:1;text-align:center;cursor:pointer;position:relative}input[type=radio]{position:absolute;opacity:0}label span{display:block;border:1px solid #d5d7dd;border-radius:10px;padding:12px 0;font-weight:600}input:checked+span{background:#eef4fe;color:#174da6;border-color:#1e68df;box-shadow:0 0 0 1px #1e68df}input:focus-visible+span{outline:3px solid orange}#info{font-size:14px;margin:12px 0 20px}#out{background:#1c61cf;margin-top:12px}#msg{overflow-wrap:anywhere;font-weight:bold;margin-top:12px}#msg:empty,[hidden]{display:none}progress{width:100%;accent-color:#1e68df}footer{font-size:14px;color:#5f616d;padding:16px 6px}summary{cursor:pointer;font-weight:bold}details{margin-top:10px}
 </style>
 <style>
-#desk{height:100dvh;display:flex;flex-direction:column;background:#e1e5ec;color:#222d3b}
+#desk{height:100dvh;display:flex;flex-direction:column;background:#e4e5e8;color:#2a2c33}
 #desk[hidden],#desk [hidden]{display:none}
 #desk button,#backEdit{width:auto;padding:8px 12px;font-size:14px;border-radius:7px;white-space:nowrap}
-#desk button{color:#233349;background:white;border:1px solid #dfe3ea}
-#desk button:hover,#desk button[aria-pressed=true]{color:#0a5c50;background:#e5eeff;border-color:#91b0ed}
+#desk button{color:#2f323d;background:white;border:1px solid #e2e3e6}
+#desk button:hover,#desk button[aria-pressed=true]{color:#174da6;background:#e5eeff;border-color:#91b0ed}
 #desk .primary{background:#1955cc;color:white;border-color:#1955cc}
-#desk .strip{display:flex;align-items:center;gap:6px;padding:8px 12px;background:white;flex-wrap:wrap;border-bottom:1px solid #d6dde7}
+#desk .strip{display:flex;align-items:center;gap:6px;padding:8px 12px;background:white;flex-wrap:wrap;border-bottom:1px solid #dbdce1}
 #desk #titleFile{min-width:55px;flex:1;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:bold;font-size:14px}
-#desk :is(select,input,textarea){font:inherit;border:1px solid #c8d1df;border-radius:6px;padding:5px;background:white;color:inherit;max-width:100%}
+#desk :is(select,input,textarea){font:inherit;border:1px solid #cfd0d7;border-radius:6px;padding:5px;background:white;color:inherit;max-width:100%}
 #desk #num{width:58px;text-align:center}
 #desk #stage{overflow:auto;flex:1;padding:16px;position:relative;overscroll-behavior:contain}
 #paper{position:relative;width:max-content;margin:auto;background:white;box-shadow:0 3px 18px #14223526}
@@ -20,58 +20,58 @@
 #desk #introEdit{margin:auto;text-align:center;max-width:470px;padding:20px}
 #introEdit h1{margin:14px 0 8px}
 #desk #introEdit button{margin:12px auto;padding:12px 24px;font-size:16px}
-#desk #foot{padding:5px 14px;font-size:13px;background:#f9fafc}
-#desk #letter{width:min(480px,95vw);border:0;border-radius:15px;color:#1f3046}
+#desk #foot{padding:5px 14px;font-size:13px;background:#fafafb}
+#desk #letter{width:min(480px,95vw);border:0;border-radius:15px;color:#2c2f3a}
 #letter textarea{width:100%;margin:10px 0}
-#desk .line{height:24px;width:1px;background:#d6dde7;margin:0 4px}
+#desk .line{height:24px;width:1px;background:#dbdce1;margin:0 4px}
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">PDF 編輯小幫手　<b>3.4</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.5</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
-#desk{--navy:#162842;--blue:#1554c7;--bg:#eef2f7;background:var(--bg)}
+#desk{--navy:#162842;--blue:#1554c7;--bg:#f1f1f4;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
-#desk>.strip:first-child button:not(.primary){background:#263d59;color:#fff;border-color:#455973}
+#desk>.strip:first-child button:not(.primary){background:#383b4a;color:#fff;border-color:#545764}
 #desk .brand{font-size:14px;letter-spacing:1px;margin-right:20px}
-#desk .brand b{color:#8bdacb}
+#desk .brand b{color:#b6cdf2}
 #desk #introEdit{max-width:820px;width:96%;overflow:auto}
 #desk #introEdit svg{width:66px}
-#desk .drop{border:2px dashed #a0bada;background:white;border-radius:18px;padding:clamp(18px,5vh,52px) 18px}
+#desk .drop{border:2px dashed #b4b7c8;background:white;border-radius:18px;padding:clamp(18px,5vh,52px) 18px}
 #desk .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
 #desk .quick button{margin:0;width:100%;text-align:left;font-size:15px;color:var(--navy);white-space:normal;padding:16px}
 #desk .quick small{font-size:13px}
 #desk .quick button:hover{border-color:var(--blue)}
-#desk .bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 12px;background:white;border-bottom:1px solid #d9e1ee}
+#desk .bar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 12px;background:white;border-bottom:1px solid #dfe0e6}
 #desk .bar button{font-size:14px;border-color:transparent;padding:6px 9px}
 #desk #modes button.active{border-bottom:3px solid var(--blue);border-radius:0;color:var(--blue)}
 #desk #modes{gap:12px}
 #desk .bar #shade{height:34px}
 #desk #workspace{display:flex;flex:1;overflow:hidden;min-height:0;position:relative}
-#desk #rail{flex:0 0 145px;background:#fafbfd;overflow:auto;padding:9px;border-right:1px solid #d9e1ea}
+#desk #rail{flex:0 0 145px;background:#fbfbfc;overflow:auto;padding:9px;border-right:1px solid #dfe0e5}
 #desk #rail .th{display:block;margin:0 auto 10px;width:100%;padding:6px}
 #rail canvas{max-width:100%;height:auto;display:block;margin:auto;box-shadow:0 1px 4px #0002}
 #desk #props{background:white;flex:0 0 202px;overflow:auto;padding:12px;font-size:14px}
 #desk #props button{margin:5px 0;display:inline-block}
 #desk #props input{width:100%}
-#desk #stage{background:#cdd5df}
+#desk #stage{background:#d3d4d9}
 #desk #foot{display:flex;align-items:center;justify-content:center;min-height:29px}
-#desk dialog{border:0;padding:22px;border-radius:14px;width:min(520px,94vw);color:#223958}
+#desk dialog{border:0;padding:22px;border-radius:14px;width:min(520px,94vw);color:#343747}
 #desk dialog::backdrop{background:#11243b85}
 #desk dialog label{display:block;text-align:left;margin:10px 0}
 #desk dialog button{display:inline-block;margin:5px 1px}
 #desk #promptBody input:not([type=checkbox]){width:100%}
 #desk #promptBody select{width:100%}
 #desk #promptBody img{max-width:100%}
-#desk #promptBody .q{border-bottom:1px solid #b0bfd0;padding:6px}
+#desk #promptBody .q{border-bottom:1px solid #bbbdc6;padding:6px}
 #desk #clock{font-size:22px;color:#ad3131;font-weight:bold}
 #desk #viewbar{justify-content:center}
-#desk #viewbar button{border-color:#dce2ec}
+#desk #viewbar button{border-color:#e0e1e6}
 #desk #pickSize{max-width:95px}
 #desk #modes{overflow-x:auto;flex-wrap:nowrap}
 #desk #tools3>div{max-height:23vh;overflow:auto}
 #desk .hiddenMode{display:none!important}
 #desk.projection>.strip:first-child,#desk.projection #modes,#desk.projection #rail,#desk.projection #props,#desk.projection #foot{display:none}
-#desk.projection #stage{background:#242d3e}
+#desk.projection #stage{background:#2b2d34}
 #lens{position:absolute;pointer-events:none;inset:0;z-index:3;overflow:hidden}
 #desk #introEdit h1{font-size:clamp(24px,4vw,34px)}
 @media(max-width:800px){#desk #props,#desk #rail{position:absolute;z-index:5;top:0;bottom:0;width:155px;box-shadow:0 0 12px #14294730}#desk #props{right:0;width:190px}#desk .brand{display:none}#desk .bar{padding:4px;gap:3px}#desk .bar button{font-size:13px;padding:6px}#desk #modes{gap:5px}#desk .quick{gap:6px}#desk .quick button{padding:10px;font-size:14px;text-align:center}#desk .quick small{display:none}#desk #introEdit{padding:8px}#desk>.strip:first-child{padding:6px}#desk #foot{font-size:11px}#desk #viewbar #fitEdit,#desk #viewbar #whole{font-size:12px}}
@@ -89,25 +89,20 @@
 #desk [hidden],#desk #float3[hidden],#desk #workspace[hidden],#desk #viewbar[hidden],#desk #rail[hidden],#desk #props[hidden]{display:none!important}
 #desk #props textarea{width:100%}
 #desk #introEdit{max-width:770px}
-#desk #introEdit :is(#install3,#guide8){font-size:14px;color:#0a5c50;background:transparent;border:none}
+#desk #introEdit :is(#install3,#guide8){font-size:14px;color:#174da6;background:transparent;border:none}
 #desk #introEdit h1{letter-spacing:.03em}
 #desk #props small{overflow-wrap:anywhere}
 #desk #props input[type=color]{height:36px}
 #desk #tools3 #art,#desk #tools3 #organize,#desk #tools3 #classroom,#desk #tools3 #publish{min-height:48px}
-#desk #classroom button,#desk #publish button,#desk #organize button{border-right:1px solid #dee6f2;border-radius:0}
+#desk #classroom button,#desk #publish button,#desk #organize button{border-right:1px solid #e4e5eb;border-radius:0}
 #desk #tools3 button:hover{background:#ebf1ff}
 #desk #tools3 button[aria-pressed=true]{box-shadow:inset 0 -2px #2353cd}
 @media(max-width:800px){#desk #titleFile{flex-basis:100%;font-size:13px}#desk #tools3>div{max-height:124px}#desk #modes{flex-wrap:wrap}#desk #introEdit button{padding:9px 11px}#desk .bar button{font-size:13px}#desk .quick button{padding:8px 3px!important}#desk #introEdit .drop{padding:20px 12px}}
 </style>
-<div id="introEdit"><div class="drop"><svg viewBox="0 0 512 512" width="92" height="92" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#12394a"/>
-<g transform="rotate(-13 190 300)"><rect x="92" y="122" width="216" height="288" rx="24" fill="#ff8a5c"/></g>
-<g transform="rotate(12 320 300)"><rect x="206" y="118" width="216" height="288" rx="24" fill="#37c2a8"/></g>
-<path d="M160 96H296L362 162V394Q362 418 338 418H174Q150 418 150 394V106Q150 96 160 96Z" fill="#fff"/>
-<path d="M296 96L362 162H314Q296 162 296 144Z" fill="#c3d3dd"/>
-<path d="M194 214H318M194 272H318M194 330H262" stroke="#12394a" stroke-width="24" stroke-linecap="round"/></svg><h1>今天要處理哪份文件？</h1><p>拖曳 PDF 到這裡，開始註記、整理頁面或製作講義。</p><button class="primary" id="startEdit">開啟一份或多份 PDF</button></div><div class="quick"><button id="newBlank"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM12 10v7M8.5 13.5h7"/></svg>空白文件<small>A4 或 16:9 白板</small></button><button id="imgPdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM4 18l5-6 4 4 3-3 4 4M15 9h.1"/></svg>圖片轉 PDF<small>支援多張照片</small></button><button id="photoGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM12 9.500a4 4 0 1 1-.1 0"/></svg>拍照變掃描檔<small>自動裁邊、拉正、去陰影</small></button><button id="quickOcr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9"/></svg>OCR 文字辨識<small>掃描檔、照片轉文字</small></button><button id="quickConvert"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>壓縮與轉檔<small>縮小檔案、轉 Word</small></button><button id="diffGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v16H3ZM14 4h7v16h-7M5 8h3M5 12h3m8-4h3m-3 4h3m-3 4h3"/></svg>比對兩份 PDF<small>標出新舊版不同的地方</small></button></div><section id="recentBox"><label><input type="checkbox" id="rememberOn"> 記住最近開啟的檔案，並自動保留還沒存的修改</label><small>檔案只存在這台裝置。學校共用電腦請勿開啟，以免他人看到學生資料。關閉時會全部清除。</small><div id="recentList"></div></section><button id="install3">安裝桌面版</button><button id="deskhelp">操作說明</button><button id="guide8" onclick="open('guide/index.html','_blank','noopener')">圖文教學</button><small class="note">文件只在這台裝置處理。另存時註記會固定在頁面上，請保留原檔。已簽署文件請勿重新儲存。</small><a id="portal3" href="https://power19881210.github.io/">回到校園小幫手工具箱</a></div>
+<div id="introEdit"><div class="drop"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="lf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a56"/><stop offset="1" stop-color="#ec6a3b"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="54" fill="url(#lf)"/><path d="M78 50H134V122H190V188A20 20 0 0 1 170 208H78A20 20 0 0 1 58 188V70A20 20 0 0 1 78 50Z" fill="#fff"/><path d="M134 122C126 74 156 42 214 38C216 94 186 128 134 122Z" fill="#1f8f6f"/><path d="M134 122L190 62" stroke="#c9efd0" stroke-width="7" stroke-linecap="round"/><path d="M84 150H164M84 176H140" stroke="#f0b494" stroke-width="11" stroke-linecap="round"/></svg><h1>今天要處理哪份文件？</h1><p>拖曳 PDF 到這裡，開始註記、整理頁面或製作講義。</p><button class="primary" id="startEdit">開啟一份或多份 PDF</button></div><div class="quick"><button id="newBlank"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5ZM12 10v7M8.5 13.5h7"/></svg>空白文件<small>A4 或 16:9 白板</small></button><button id="imgPdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3ZM4 18l5-6 4 4 3-3 4 4M15 9h.1"/></svg>圖片轉 PDF<small>支援多張照片</small></button><button id="photoGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3ZM12 9.500a4 4 0 1 1-.1 0"/></svg>拍照變掃描檔<small>自動裁邊、拉正、去陰影</small></button><button id="quickOcr"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4M7 8h10M12 8v9"/></svg>OCR 文字辨識<small>掃描檔、照片轉文字</small></button><button id="quickConvert"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>壓縮與轉檔<small>縮小檔案、轉 Word</small></button><button id="diffGo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h7v16H3ZM14 4h7v16h-7M5 8h3M5 12h3m8-4h3m-3 4h3m-3 4h3"/></svg>比對兩份 PDF<small>標出新舊版不同的地方</small></button></div><section id="recentBox"><label><input type="checkbox" id="rememberOn"> 記住最近開啟的檔案，並自動保留還沒存的修改</label><small>檔案只存在這台裝置。學校共用電腦請勿開啟，以免他人看到學生資料。關閉時會全部清除。</small><div id="recentList"></div></section><button id="install3">安裝桌面版</button><button id="deskhelp">操作說明</button><button id="guide8" onclick="open('guide/index.html','_blank','noopener')">圖文教學</button><small class="note">文件只在這台裝置處理。另存時註記會固定在頁面上，請保留原檔。已簽署文件請勿重新儲存。</small><a id="portal3" href="https://power19881210.github.io/">回到校園小幫手工具箱</a></div>
 <style>
-#desk #docs{display:flex;gap:2px;align-items:end;overflow-x:auto;flex-shrink:0;padding:4px 6px 0;background:#d9e2ee;border-bottom:1px solid #bdcadb}
-#desk #docs div{display:flex;align-items:center;background:#eaf0f7;border-radius:5px 5px 0 0;border-top:3px solid transparent}
+#desk #docs{display:flex;gap:2px;align-items:end;overflow-x:auto;flex-shrink:0;padding:4px 6px 0;background:#e0e1e7;border-bottom:1px solid #c7c8d1}
+#desk #docs div{display:flex;align-items:center;background:#eeeff3;border-radius:5px 5px 0 0;border-top:3px solid transparent}
 #desk #docs div.current{background:white;border-color:#1960c7}
 #desk #docs button{padding:5px 8px;font-size:13px;background:transparent;border:none;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 #desk #docs div.current button{color:#164b9a}
@@ -122,15 +117,15 @@
 #desk #tools3 .bar button:hover{background:#e8effb}
 #desk .bar #cut svg,#desk .bar #insert svg,#desk .bar #artPen svg{stroke:#bd3340}
 #desk #rail .th.chosen{border:2px solid #db7c1d;background:#fff2de}
-#desk #rail:before{content:"頁面縮圖";font-weight:600;display:block;font-size:13px;margin-bottom:9px;color:#45536a}
+#desk #rail:before{content:"頁面縮圖";font-weight:600;display:block;font-size:13px;margin-bottom:9px;color:#50525c}
 #desk #selected3{background:#fff3dc;font-size:13px}
-#desk #status3{font-size:13px;color:#435975;min-width:48px;text-align:center}
+#desk #status3{font-size:13px;color:#545766;min-width:48px;text-align:center}
 #desk #viewbar{padding:4px 10px;gap:5px}
 #desk #pct{max-width:88px;font-size:13px}
 #desk #toolSearch{width:142px;font-size:13px;margin-left:auto}
 #desk #rail .th{position:relative}
 #rail input{position:absolute;left:2px;top:2px;width:17px;height:17px}
-#desk #props{border-left:1px solid #b5c4d6}
+#desk #props{border-left:1px solid #c0c2cc}
 #desk #props button{font-weight:500;font-size:13px;padding:6px}
 #desk #props textarea{width:100%}
 #desk #props .item{display:block;white-space:normal;width:100%;text-align:left;word-break:break-all}
@@ -154,10 +149,10 @@
 #desk #tools3 .bar>*{flex:none}
 #desk #tools3 .bar button{min-width:44px}
 #desk #modes button{font-size:14px}
-#desk #tools3 .bar .group3{border-left:1px solid #bac9df;padding-left:12px;margin-left:3px}
+#desk #tools3 .bar .group3{border-left:1px solid #c5c7d2;padding-left:12px;margin-left:3px}
 #desk #modes .active{background:#dce9ff;color:#124c9e}
 #desk .bar #pct{min-width:58px}
-#desk #rail .th[aria-pressed=true]{border-color:#0c7c6c;box-shadow:0 0 0 1px #0c7c6c}
+#desk #rail .th[aria-pressed=true]{border-color:#1e68df;box-shadow:0 0 0 1px #1e68df}
 #desk #rail .th.chosen{box-shadow:0 0 0 2px #e39a41}
 #desk #deskhelp{margin:0 auto;border:0;background:transparent;color:#34598f}
 #desk #introEdit :is(#install3,#deskhelp,#guide8){display:inline-block;margin:0 4px;padding:7px 14px;font-size:14px}
@@ -185,10 +180,10 @@
 <style>
 #desk #cropLab{width:min(1020px,97vw);padding:0;max-height:96dvh;background:#fff;overflow:auto}
 #cropLab .labHead,#cropLab .labFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;padding:10px 18px;position:sticky;z-index:1}
-#cropLab .labHead{top:0;border-bottom:1px solid #dbe2ed}
-#cropLab .labFoot{bottom:0;border-top:1px solid #dbe2ed}
+#cropLab .labHead{top:0;border-bottom:1px solid #e0e1e7}
+#cropLab .labFoot{bottom:0;border-top:1px solid #e0e1e7}
 #cropLab .labGrid{display:grid;grid-template-columns:minmax(0,1fr) 340px}
-#cropLab .labPreview{background:#e3e9f2;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#cropLab .labPreview{background:#e7e8ed;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 #cropLab #frameCanvas{max-width:100%;max-height:58dvh;object-fit:contain;touch-action:none;box-shadow:0 1px 8px #14233928;cursor:crosshair;background:white}
 #cropLab .labSettings{padding:12px 17px;font-size:14px}
 #cropLab .labPair{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
@@ -197,7 +192,7 @@
 #desk #cropLab button{margin:2px 0}
 #desk #cropLab .labFoot button{flex:none}
 #desk #cropLab .labFoot small{margin:0;line-height:1.4}
-#desk #outMini{display:block;max-height:118px;max-width:110px;border:1px solid #b8c2cf}
+#desk #outMini{display:block;max-height:118px;max-width:110px;border:1px solid #bfc1c7}
 #cropLab #summary31{display:flex;gap:12px;align-items:center;padding:8px;background:#eef4fd;margin:7px 0}
 #desk #trimBox31{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:4px 10px 8px}#desk #trimBox31 legend{font-size:13px;color:var(--muted);padding:0 4px}#desk #trimBox31>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#desk #cropLab .chk31{display:flex;align-items:center;gap:6px;margin:6px 0 0}
 #desk #msg31{font-size:13px;color:#8c3d12}
@@ -233,20 +228,20 @@
 
 <style>
 /* 版面主題 3.0.3：統一配色、間距與分組。放在最後，覆寫前面各段樣式。 */
-body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#53647b;--line:#d9e3e4;--soft:#f3f7f7;--sel:#dcf1ed;--canvas:#d3dcdf}
+body,#desk{--bg:#f6f6f8;--navy:#2f3546;--blue:#1e68df;--ink:#282a34;--muted:#60626e;--line:#e0e1e7;--soft:#f6f6f8;--sel:#e3edfe;--canvas:#d9dae1}
 #desk{background:var(--soft);color:var(--ink)}
 #desk button{font-weight:500;border-color:var(--line);color:var(--ink)}
 #desk .primary{font-weight:600;color:#fff;background:var(--blue);border-color:var(--blue)}
-#desk .primary:hover:not(:disabled){color:#fff;background:#095f53;border-color:#095f53}
+#desk .primary:hover:not(:disabled){color:#fff;background:#1750ab;border-color:#1750ab}
 #desk :focus-visible,main :focus-visible{outline:3px solid #f0a030;outline-offset:1px}
-#desk :is(select,input,textarea){border-color:#c3cddb}
+#desk :is(select,input,textarea){border-color:#caccd3}
 /* 頂端列 */
 #desk>.strip:first-child{padding:7px 14px;gap:4px;min-height:50px;flex-wrap:nowrap}
 #desk>.strip:first-child button:not(.primary){background:transparent;border-color:transparent;color:#dfe8f4}
-#desk>.strip:first-child button:not(.primary):hover{background:#1f4f63;color:#fff}
-#desk>.strip:first-child .primary{background:#0e8573;border-color:#0e8573;margin-left:6px;padding:7px 18px}
+#desk>.strip:first-child button:not(.primary):hover{background:#414962;color:#fff}
+#desk>.strip:first-child .primary{background:#2c72e2;border-color:#2c72e2;margin-left:6px;padding:7px 18px}
 #desk>.strip:first-child button:disabled{opacity:.42}
-#desk .brand{font-weight:600;letter-spacing:.04em;margin-right:6px;padding-right:16px;border-right:1px solid #2f5c6e;white-space:nowrap}
+#desk .brand{font-weight:600;letter-spacing:.04em;margin-right:6px;padding-right:16px;border-right:1px solid #1e53a9;white-space:nowrap}
 #desk .brand b{font-weight:600;font-size:12px}
 #desk #titleFile{font-weight:500;padding-left:6px;color:#dfe8f4}
 /* 功能分頁 */
@@ -255,40 +250,40 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk #modes>*{flex:none}
 #desk #modes :is(.tabs,.views){display:flex;align-items:center;gap:2px}
 #desk #modes .tabs{align-self:stretch;padding:0 8px;margin:0 6px;border:solid var(--line);border-width:0 1px}
-#desk #modes button{font-weight:500;font-size:14px;padding:6px 10px;border-radius:6px;background:transparent;display:inline-flex;align-items:center;gap:5px;color:#34465f}
-#desk #modes button:hover:not(:disabled){background:#eaf3f2;color:var(--ink);border-color:transparent}
+#desk #modes button{font-weight:500;font-size:14px;padding:6px 10px;border-radius:6px;background:transparent;display:inline-flex;align-items:center;gap:5px;color:#424451}
+#desk #modes button:hover:not(:disabled){background:#eaf2fe;color:var(--ink);border-color:transparent}
 #desk #modes button svg{width:17px;height:17px;margin:0;stroke:currentColor}
 #desk #modes .tabs button{align-self:stretch;font-size:15px;padding:0 14px;border-radius:0;border-width:3px 0}
 #desk #modes .tabs button.active{background:transparent;color:var(--blue);font-weight:700;border-bottom:3px solid var(--blue)}
 #desk #toolSearch{width:172px;height:30px;padding:3px 10px;background:var(--soft)}
 /* 工具列 */
 #desk #tools3 .bar{background:var(--soft);padding:5px 12px;gap:2px;border-color:var(--line)}
-#desk #tools3 .bar button{border:1px solid transparent;border-radius:7px;padding:5px 8px 4px;gap:3px;min-width:52px;background:transparent;line-height:1.35;color:#2b3c54}
-#desk #tools3 .bar button svg{width:22px;height:22px;margin:0;stroke-width:1.7;stroke:#176b61}
+#desk #tools3 .bar button{border:1px solid transparent;border-radius:7px;padding:5px 8px 4px;gap:3px;min-width:52px;background:transparent;line-height:1.35;color:#383b47}
+#desk #tools3 .bar button svg{width:22px;height:22px;margin:0;stroke-width:1.7;stroke:#1a5bc2}
 #desk #tools3 .bar button:hover{background:#fff;border-color:var(--line)}
-#desk #tools3 .bar button[aria-pressed=true]{background:var(--sel);border-color:#93d1c6;box-shadow:none;color:#0a5c50;font-weight:700}
+#desk #tools3 .bar button[aria-pressed=true]{background:var(--sel);border-color:#adc7f0;box-shadow:none;color:#174da6;font-weight:700}
 #desk #tools3 .bar .group3{margin-left:17px;padding-left:8px;border-left:1px solid transparent;position:relative}
-#desk #tools3 .bar .group3:before{content:"";position:absolute;left:-10px;top:5px;bottom:5px;width:1px;background:#c9d3e1}
+#desk #tools3 .bar .group3:before{content:"";position:absolute;left:-10px;top:5px;bottom:5px;width:1px;background:#d0d2d9}
 #desk .bar #shade{width:40px;height:34px;padding:3px;margin-left:6px}
 #desk #shape,#desk #weight,#desk #lightHow{height:34px;font-size:13px}
 /* 文件分頁 */
-#desk #docs{background:#e2eaec;border-color:var(--line);padding:5px 12px 0;gap:3px}
+#desk #docs{background:#e8e8ed;border-color:var(--line);padding:5px 12px 0;gap:3px}
 #desk #docs div{background:transparent;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0}
-#desk #docs div:hover{background:#eff5f5}
+#desk #docs div:hover{background:#f3f4f6}
 #desk #docs div.current{background:#fff;border-color:var(--line);box-shadow:inset 0 2px var(--blue)}
 #desk #docs button{padding:5px 10px}
 #desk #docs div.current button:first-child{color:var(--ink);font-weight:600}
 #desk #docs button:hover{background:transparent}
 #desk #docs button:last-child{padding:0;width:24px;height:24px;margin-right:5px;border-radius:5px;color:var(--muted);font-size:16px;line-height:1}
-#desk #docs button:last-child:hover{background:#d5deea;color:var(--ink)}
+#desk #docs button:last-child:hover{background:#dcdde3;color:var(--ink)}
 /* 縮圖、畫布、屬性 */
 #desk #rail{flex-basis:148px;background:#fff;border-color:var(--line);padding:10px 12px;scrollbar-width:thin}
 #desk #rail:before{font-size:12px;color:var(--muted);margin-bottom:6px}
 #desk #rail .th{border:2px solid transparent;border-radius:8px;padding:8px 6px 3px;margin-bottom:6px;font-size:13px;color:var(--muted);background:transparent}
 #desk #rail .th:hover{background:var(--soft)}
-#desk #rail .th[aria-pressed=true]{background:var(--sel);border-color:var(--blue);box-shadow:none;color:#0a5c50;font-weight:700}
+#desk #rail .th[aria-pressed=true]{background:var(--sel);border-color:var(--blue);box-shadow:none;color:#174da6;font-weight:700}
 #desk #rail .th.chosen{border-color:#d9861f;box-shadow:none}
-#rail canvas{box-shadow:0 0 0 1px #d5dde8,0 1px 4px #1b2f4a1f}
+#rail canvas{box-shadow:0 0 0 1px #dbdce2,0 1px 4px #1b2f4a1f}
 #rail input{left:6px;top:6px;accent-color:#c8720f}
 #desk #stage{background:var(--canvas)}
 #paper{box-shadow:0 1px 2px #1422352e,0 6px 22px #1422351f}
@@ -318,11 +313,11 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 /* 首頁 */
 #desk #introEdit :is(#install3,#deskhelp,#guide8){color:var(--blue)}
 #desk #introEdit{padding:16px}
-#desk .drop{border:2px dashed #9ccbc3;border-radius:14px;padding:clamp(18px,4.5vh,46px) 18px}
+#desk .drop{border:2px dashed #bfc1cb;border-radius:14px;padding:clamp(18px,4.5vh,46px) 18px}
 #desk #introEdit h1{letter-spacing:.01em;margin:12px 0 4px}
 #desk #introEdit .primary{padding:12px 30px;margin:14px auto 0;border-radius:8px}
 #desk #introEdit .quick button{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left;padding:14px 16px!important;border-radius:10px;font-weight:600;font-size:15px;line-height:1.4}
-#desk #introEdit .quick button svg{grid-row:1/3;width:40px;height:40px;padding:8px;margin:0;border-radius:9px;background:#e4f3f0;stroke:var(--blue);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#desk #introEdit .quick button svg{grid-row:1/3;width:40px;height:40px;padding:8px;margin:0;border-radius:9px;background:#e8f0fe;stroke:var(--blue);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #desk #introEdit .quick small{display:block;margin:0;grid-column:2;color:var(--muted)}
 #desk #introEdit .note{margin-top:8px;color:var(--muted)}
 /* 對話框、右鍵選單、筆盒 */
@@ -331,15 +326,15 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk #panel3[open]{display:flow-root}
 #desk #promptBody{margin:10px 0 14px}
 #desk dialog button{padding:8px 16px}
-#desk #cropLab .labPreview{background:#e7ecf3}
+#desk #cropLab .labPreview{background:#ebebef}
 #desk #cropLab .labSettings{padding:14px 18px 18px}
 #desk #cropLab label{color:var(--muted)}
 #desk #cropLab :is(input:not([type=checkbox]),select){color:var(--ink);height:34px;margin-top:2px}
-#cropLab #summary31{border-radius:8px;background:#eef7f5}
+#cropLab #summary31{border-radius:8px;background:#f0f5fe}
 /* 下載安裝檔 */
 #desk #portal3{display:table;width:auto;margin:10px auto 0;padding:8px 12px;border:0;background:transparent;color:var(--blue);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 #desk a.get3{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 18px;margin:4px 0 12px;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;text-decoration:none}
-#desk a.get3:hover{background:#095f53}
+#desk a.get3:hover{background:#1750ab}
 /* 視窗側面板 */
 #desk #panel3.wide3{width:min(860px,96vw);max-width:none}
 #desk .withSide{display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;align-items:start}
@@ -356,11 +351,11 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk .pick.view{box-shadow:inset 0 0 0 2px #f0a030}
 #desk .pick button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:100%;height:120px;padding:4px;border:0;background:transparent;font-size:13px}
 #desk .pick button i{font-style:normal}
-#desk .pick button span{display:block;background:#fff;box-shadow:0 0 0 1px #d5dde8;margin:auto}
+#desk .pick button span{display:block;background:#fff;box-shadow:0 0 0 1px #dbdce2;margin:auto}
 #desk .pick canvas{display:block;width:100%;height:100%}
 #desk .pick input{position:absolute;left:5px;top:5px;width:20px;height:20px;margin:0;z-index:1;accent-color:var(--blue)}
 @media(max-width:700px){#desk .withSide{grid-template-columns:minmax(0,1fr);gap:12px}#desk #pickSide{height:auto;min-height:0;padding:10px}#desk #pickList{display:flex;overflow-x:auto;padding-bottom:4px}#desk .pick{flex:0 0 92px}#desk .pick input{width:26px;height:26px}#desk #pickQuick button{min-height:38px;padding:4px 10px}}
-#desk #turnWrap{display:flex;align-items:center;justify-content:center;height:244px;border-radius:9px;background:#e7ecf3}
+#desk #turnWrap{display:flex;align-items:center;justify-content:center;height:244px;border-radius:9px;background:#ebebef}
 #turnPage{background:#fff;box-shadow:0 1px 8px #14233930;transition:transform .2s}
 #turnPage canvas{display:block;width:100%;height:100%}
 #desk #turnNo{display:block;text-align:center;margin:6px 0 12px;color:var(--muted)}
@@ -383,13 +378,13 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk .step3{display:block;font-size:14px;margin:12px 0 6px;color:var(--ink)}
 #desk .chips3{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #desk .chips3 button{padding:5px 11px;margin:0;font-size:14px;min-height:34px}
-#desk .chips3 button[aria-pressed=true]{border-color:var(--blue);background:var(--sel);color:#0a5c50}
+#desk .chips3 button[aria-pressed=true]{border-color:var(--blue);background:var(--sel);color:#174da6}
 #desk #mgInfo{font-size:14px;margin:6px 0;color:var(--ink);overflow-wrap:anywhere}
 #desk #phWrap{position:relative;width:fit-content;margin:0 auto 10px;touch-action:none}
 #desk #phPic{display:block;max-width:100%;max-height:44vh}
 #desk #phLine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#phPoly{fill:#0c7c6c22;stroke:#0c9c86;stroke-width:3px;vector-effect:non-scaling-stroke}
-#desk .corner3{position:absolute;width:34px;height:34px;min-width:0;min-height:0;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:3px solid #0c7c6c;background:#ffffff80;touch-action:none;cursor:grab}
+#phPoly{fill:#1e68df22;stroke:#508ae7;stroke-width:3px;vector-effect:non-scaling-stroke}
+#desk .corner3{position:absolute;width:34px;height:34px;min-width:0;min-height:0;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:3px solid #1e68df;background:#ffffff80;touch-action:none;cursor:grab}
 #desk #phResult{text-align:center;margin-top:10px}
 #desk #phResult canvas{max-width:100%;max-height:40vh;box-shadow:0 1px 8px #14233930}
 #desk #phAuto{display:block;margin:0 auto}#desk #phAuto[hidden]{display:none}
@@ -410,18 +405,18 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk #dfList button[aria-pressed=true]{border-color:var(--blue);background:var(--sel)}
 #desk #qrView{text-align:center;margin:10px 0}#desk #qrView canvas{width:190px;max-width:70%}
 #desk #qrInfo,#desk #zyInfo{font-size:14px;color:var(--ink);min-height:1.4em;margin:6px 0}
-#desk #zyView{padding:14px;border-radius:9px;background:#e7ecf3;text-align:center;max-height:52vh;overflow:auto}
+#desk #zyView{padding:14px;border-radius:9px;background:#ebebef;text-align:center;max-height:52vh;overflow:auto}
 #desk #zyView:empty{display:none}
 #desk #zyView canvas{max-width:100%;max-height:46vh;background:#fff;cursor:pointer}
 #desk #zySet [type=color]{height:36px;padding:2px}
-#desk #gtPic{display:block;max-width:100%;max-height:40vh;margin:0 auto 12px;box-shadow:0 1px 8px #14233930;background:#dfe6ec}
+#desk #gtPic{display:block;max-width:100%;max-height:40vh;margin:0 auto 12px;box-shadow:0 1px 8px #14233930;background:#e4e5e9}
 #desk #tcList{font-size:14px;tab-size:24;height:210px}
 #desk #tcFrom{font-size:14px;color:var(--ink)}
 #desk #qrText{height:84px;min-height:60px}#desk #zyText{height:110px}
 #desk #redSum{font-weight:600;font-size:14px;margin:8px 0;color:var(--ink)}
 @media(max-width:700px){#desk .two3{grid-template-columns:minmax(0,1fr)}}
 /* 兩頁拼一頁 */
-#desk #joinWrap{padding:12px;border-radius:9px;background:#e7ecf3;margin-bottom:12px;text-align:center}
+#desk #joinWrap{padding:12px;border-radius:9px;background:#ebebef;margin-bottom:12px;text-align:center}
 #desk #joinPic{display:block;max-width:100%;max-height:34vh;margin:0 auto;background:#fff;box-shadow:0 1px 8px #14233930}
 #desk #joinNav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
 #desk #joinNav button{min-width:40px;padding:4px 10px;margin:0;font-size:20px;line-height:1.2}
@@ -430,7 +425,7 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk #joinPaper{margin-bottom:12px}
 /* 切成兩頁 */
 #desk #halfNo{display:block;margin:0;color:var(--muted)}
-#desk #halfWrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:9px;background:#e7ecf3;margin-bottom:10px}
+#desk #halfWrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:9px;background:#ebebef;margin-bottom:10px}
 #desk #halfBox{position:relative;background:#fff;box-shadow:0 1px 8px #14233930;touch-action:none;cursor:crosshair;overflow:hidden}
 #halfPage{width:100%;height:100%}
 #halfPage canvas{display:block;width:100%;height:100%}
@@ -438,14 +433,14 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #desk #fly3.listD{display:flex;flex-direction:column;max-width:320px;max-height:60vh;overflow:auto}#desk #fly3.listD[hidden]{display:none}
 #desk #fly3.listD button{flex-direction:row;justify-content:flex-start;gap:8px;width:100%;text-align:left}
 #desk #swapSet .cols3 .line3{padding-bottom:10px}
-#desk :is(#swapList,#noteList){max-height:38vh;overflow:auto;margin:8px 0;border:1px solid #d5e2e0;border-radius:10px}
+#desk :is(#swapList,#noteList){max-height:38vh;overflow:auto;margin:8px 0;border:1px solid #dedfe5;border-radius:10px}
 #desk :is(#swapList,#noteList):empty{display:none}
-#desk #swapList label{display:flex;align-items:center;gap:10px;margin:0;padding:7px 12px;border-bottom:1px solid #e8f0ee;text-align:left}
-#desk #swapList span{border:0;padding:0;background:none;font-weight:400;overflow-wrap:anywhere}#desk #swapList b{flex:none;font-weight:600;color:#0b5f53}#desk #swapList mark{background:#ffe27a;color:inherit;border-radius:3px;padding:0 2px}
-#desk #noteList button{display:flex;align-items:baseline;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;border-bottom:1px solid #e8f0ee;border-radius:0;background:none;text-align:left;font-weight:400}
-#desk #noteList button:hover{background:#e7f3f0}#desk #noteList b{flex:none;min-width:26px;text-align:right;color:#0b5f53}
-#desk #noteList i{flex:none;width:10px;height:10px;border-radius:50%;border:1px solid #0002}#desk #noteList span{overflow-wrap:anywhere}#desk #noteList .dim{color:#5b6f86}
-#desk #whitePair{display:grid;grid-template-columns:1fr 1fr;gap:12px}#desk #whitePair figure{margin:0;text-align:center}#desk #whitePair canvas{max-width:100%;max-height:44vh;box-shadow:0 1px 8px #14233930}#desk #whitePair figcaption{font-size:13px;color:#435975}
+#desk #swapList label{display:flex;align-items:center;gap:10px;margin:0;padding:7px 12px;border-bottom:1px solid #eeeef1;text-align:left}
+#desk #swapList span{border:0;padding:0;background:none;font-weight:400;overflow-wrap:anywhere}#desk #swapList b{flex:none;font-weight:600;color:#1750ab}#desk #swapList mark{background:#ffe27a;color:inherit;border-radius:3px;padding:0 2px}
+#desk #noteList button{display:flex;align-items:baseline;gap:10px;width:100%;margin:0;padding:8px 12px;border:0;border-bottom:1px solid #eeeef1;border-radius:0;background:none;text-align:left;font-weight:400}
+#desk #noteList button:hover{background:#e9f1fe}#desk #noteList b{flex:none;min-width:26px;text-align:right;color:#1750ab}
+#desk #noteList i{flex:none;width:10px;height:10px;border-radius:50%;border:1px solid #0002}#desk #noteList span{overflow-wrap:anywhere}#desk #noteList .dim{color:#6a6d79}
+#desk #whitePair{display:grid;grid-template-columns:1fr 1fr;gap:12px}#desk #whitePair figure{margin:0;text-align:center}#desk #whitePair canvas{max-width:100%;max-height:44vh;box-shadow:0 1px 8px #14233930}#desk #whitePair figcaption{font-size:13px;color:#545766}
 #desk #halfAt{width:100%;accent-color:var(--blue);padding:0}
 #desk .line3{display:flex;align-items:center;gap:8px}
 #desk .line3 span{all:unset;font-size:15px;color:var(--ink)}
@@ -454,20 +449,20 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 @media(max-width:560px){#desk .cols3{grid-template-columns:1fr}}
 #desk .line3 input{width:18px;height:18px;margin:0;flex:none}
 /* 閱讀模式 */
-#desk #reader{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#2a323e}
+#desk #reader{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#303137}
 #desk #reader[hidden]{display:none}
-#desk :is(#rdTop,#rdBottom){flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;background:#12394a;color:#e8eef7}
+#desk :is(#rdTop,#rdBottom){flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;background:#2f3546;color:#e8eef7}
 #desk #rdBottom{justify-content:center}
 #desk :is(#rdTop,#rdBottom) button{background:transparent;border:1px solid transparent;color:#e8eef7;min-height:38px;padding:5px 12px;border-radius:7px;white-space:nowrap}
-#desk :is(#rdTop,#rdBottom) button:hover:not(:disabled){background:#1f4f63}
+#desk :is(#rdTop,#rdBottom) button:hover:not(:disabled){background:#414962}
 #desk :is(#rdTop,#rdBottom) button:disabled{opacity:.4}
 #desk :is(#rdPrev,#rdNext,#rdIn,#rdOut){font-size:22px;line-height:1;min-width:46px}
 #desk #rdNo{min-width:92px;text-align:center;font-variant-numeric:tabular-nums}
 #desk #rdOut{margin-left:16px}
-#desk #rdDoc{flex:0 1 260px;min-width:0;height:36px;background:#1a4354;color:#e8eef7;border-color:#2f5c6e;text-overflow:ellipsis}
+#desk #rdDoc{flex:0 1 260px;min-width:0;height:36px;background:#373e53;color:#e8eef7;border-color:#1e53a9;text-overflow:ellipsis}
 #desk #rdDoc:disabled{opacity:1;appearance:none;background:transparent;border-color:transparent}
-#desk .seg{display:flex;margin-left:auto;background:#0b2632;border-radius:9px;padding:3px}
-#desk #rdTop button[aria-pressed=true]{background:#dcf1ed;color:#0a5c50;font-weight:700}
+#desk .seg{display:flex;margin-left:auto;background:#0a2249;border-radius:9px;padding:3px}
+#desk #rdTop button[aria-pressed=true]{background:#e3edfe;color:#174da6;font-weight:700}
 #rdView{flex:1;min-height:0;overflow:auto;display:flex;outline:0;overscroll-behavior:contain;color:#fff}
 #desk #rdView:focus-visible{outline:0}
 .rdSpread{display:flex;gap:4px;margin:auto;padding:12px;align-items:center}
@@ -481,7 +476,7 @@ body,#desk{--bg:#f3f7f7;--navy:#12394a;--blue:#0c7c6c;--ink:#1c2b40;--muted:#536
 #job3 b{font-size:17px}
 #job3 progress{display:block;width:100%;height:10px;margin:14px 0 8px;accent-color:var(--blue)}
 #job3 p{margin:0 0 14px;color:var(--muted);overflow-wrap:anywhere;min-height:23px;font-variant-numeric:tabular-nums}
-#job3 button,main .stop{display:block;width:auto;margin:0 0 0 auto;padding:9px 20px;border:1px solid #c3cddb;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;font-family:inherit;cursor:pointer}
+#job3 button,main .stop{display:block;width:auto;margin:0 0 0 auto;padding:9px 20px;border:1px solid #caccd3;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;font-family:inherit;cursor:pointer}
 main .stop{margin-top:10px}
 #job3 button:disabled{opacity:.5}
 #desk #cropLab .labFoot small{flex:1}
@@ -493,7 +488,7 @@ main .stop{margin-top:10px}
 #desk .revNav button{padding:7px 12px}
 #desk #state31{font-weight:600;color:var(--muted)}
 #desk #state31.bad{color:#a2480a}
-#desk #state31.good{color:#1c6b3d}
+#desk #state31.good{color:#535d7c}
 #desk .revNav+.revNav{margin-top:6px}
 #desk #bad31{margin-top:6px;font-size:14px;color:var(--muted);max-height:84px;overflow:auto}
 #desk #bad31 button{padding:3px 10px;margin:2px;min-width:36px;background:#fff4e0;border-color:#efd9b2}
@@ -507,13 +502,13 @@ main #backEdit{color:var(--blue);background:#fff;border:1px solid var(--line);ma
 main #backEdit:before{content:"‹　"}
 main #backEdit:hover{background:var(--sel)}
 main h1{font-size:clamp(24px,4.5vw,32px);letter-spacing:.01em;margin-top:22px}
-main nav{border-radius:10px;padding:4px;margin-top:14px;background:#e0eaea}
+main nav{border-radius:10px;padding:4px;margin-top:14px;background:#e7e8ec}
 main nav button{border-radius:7px;font-weight:600}
 main button,main a{border-radius:8px}
 #compress>section,main>section{border-radius:14px;border-color:var(--line);box-shadow:none}
 @media(max-width:1080px){
 #desk #base{display:block}
-#desk #foot{justify-content:center;text-align:center;min-height:24px;padding:2px 10px;font-size:12px;border-bottom:1px solid #edf1f6}
+#desk #foot{justify-content:center;text-align:center;min-height:24px;padding:2px 10px;font-size:12px;border-bottom:1px solid #f0f0f3}
 #desk #toolSearch{width:120px}
 #desk #modes button{padding:6px 7px}
 #desk #modes .tabs button{padding:0 10px}
@@ -580,12 +575,12 @@ main button,main a{border-radius:8px}
 @media(min-width:1000px){
 #desk>.strip:first-child:has(#docs:not([hidden])) #titleFile{display:none}
 #desk>.strip:first-child #docs{flex:1 1 0;min-width:0;align-self:flex-end;margin-bottom:-4px;padding:0 8px 0 0;background:transparent;border:0;scrollbar-width:none}
-#desk>.strip:first-child #docs div{border:0;background:#1c4a5e}
-#desk>.strip:first-child #docs div:hover{background:#2b5f74}
+#desk>.strip:first-child #docs div{border:0;background:#3d455b}
+#desk>.strip:first-child #docs div:hover{background:#1f56ae}
 #desk>.strip:first-child #docs div.current{background:#fff;box-shadow:inset 0 3px #ff8a5c}
-#desk>.strip:first-child #docs button{padding:7px 10px;background:transparent;border:0;color:#d3deed}
+#desk>.strip:first-child #docs button{padding:7px 10px;background:transparent;border:0;color:#dbdde4}
 #desk>.strip:first-child #docs button:last-child{padding:0;color:inherit}
-#desk>.strip:first-child #docs div.current button{color:#1c2b40}
+#desk>.strip:first-child #docs div.current button{color:#282a34}
 }
 @media(max-width:1180px){#desk #toolSearch,#desk #help31{display:none}}
 @media(max-width:1300px){#desk #toolSearch{width:104px}#desk #modes .views button{padding:4px 6px}}
@@ -609,43 +604,43 @@ main button,main a{border-radius:8px}
 #desk .seg3 button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:8px 6px;background:#fff;border:1px solid var(--line);border-radius:9px;font-weight:600}
 #desk .seg3 button b{font-size:24px;line-height:1}
 #desk .seg3 button small{margin:0;font-weight:400;color:var(--muted)}
-#desk .seg3 button[aria-pressed=true]{border-color:var(--blue);background:var(--sel);color:#0a5c50;box-shadow:inset 0 0 0 1px var(--blue)}
+#desk .seg3 button[aria-pressed=true]{border-color:var(--blue);background:var(--sel);color:#174da6;box-shadow:inset 0 0 0 1px var(--blue)}
 #desk #insNames{overflow-wrap:anywhere;margin:8px 0 12px}
 #desk #ocrOut{width:100%;box-sizing:border-box;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}
 @media(max-height:500px){#desk>.strip:first-child{min-height:0}#desk #tools3 .bar button{min-height:0}#desk #base{display:block}}
 /* 投影時「退出」固定在最前面 */
-#desk #viewbar #endProject{order:-1;background:var(--sel);color:#0a5c50;font-weight:600;margin-right:8px;padding:4px 14px}
+#desk #viewbar #endProject{order:-1;background:var(--sel);color:#174da6;font-weight:600;margin-right:8px;padding:4px 14px}
 #desk #props input{margin-bottom:6px}
 @media(max-width:800px){#desk.projection #viewbar #fitEdit{display:none}#desk #viewbar #endProject{margin-right:2px;padding:4px 8px}}
 /* 4.0 版面：與圖示同色系，工具選項固定在右側，對話框按鈕靠右 */
 #desk .primary{background:var(--blue);border-color:var(--blue)}
-#desk .primary:hover:not(:disabled){background:#095f53;border-color:#095f53}
-#desk button:hover:not(:disabled):not(.primary){border-color:#a9d5cd;color:var(--ink)}
+#desk .primary:hover:not(:disabled){background:#1750ab;border-color:#1750ab}
+#desk button:hover:not(:disabled):not(.primary){border-color:#caccd4;color:var(--ink)}
 #desk .brand b{color:#ffb08f}
 #desk>.strip:first-child button:not(.primary):hover:not(:disabled){color:#fff;border-color:transparent}
-#desk #modes .tabs button.active{color:#0a5c50;border-bottom-color:#0c7c6c}
+#desk #modes .tabs button.active{color:#174da6;border-bottom-color:#1e68df}
 #desk #modes{box-shadow:0 1px 0 var(--line)}
 #desk #tools3{display:flex;background:#fff;border-bottom:1px solid var(--line)}
 #desk #tools3 .bar{flex:1 1 auto;min-width:0;background:#fff;border:0}
-#desk #tools3 .bar button:hover:not(:disabled){background:#eef6f5;border-color:transparent}
+#desk #tools3 .bar button:hover:not(:disabled){background:#f4f4f6;border-color:transparent}
 #desk #tools3 .bar button[aria-pressed=true]{border-color:transparent}
-#desk #tools3 .bar .group3:before{background:#dbe5e6}
+#desk #tools3 .bar .group3:before{background:#e2e3e8}
 #desk #opt3{order:9;flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;border-left:1px solid var(--line);background:#fff}
 #desk #opt3:has(#dots[hidden]){display:none}
 #desk #dots{display:flex;gap:1px}
 #desk :is(#dots button,.dot3){position:relative;width:26px;min-width:26px;height:32px;min-height:0;padding:0;border:0;background:transparent}
 #desk :is(#dots button,.dot3):before{content:"";position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);border-radius:50%;background:var(--dot);box-shadow:inset 0 0 0 1px #0002}
-#desk #dots button[aria-pressed=true]:before{outline:2px solid #12394a;outline-offset:2px}
+#desk #dots button[aria-pressed=true]:before{outline:2px solid #2f3546;outline-offset:2px}
 #desk #opt3 #shade{width:32px;height:30px;padding:2px;margin:0;border-radius:7px}
 #desk #opt3 :is(#weight,#lightHow){height:32px;font-size:13px}
 #desk #letter textarea{height:130px}
 @media(min-width:801px) and (max-width:1500px){#desk #opt3{gap:4px;padding:0 8px}#desk #dots button{width:22px;min-width:22px}#desk #dots button:before{width:15px;height:15px}#desk #tools3 :is(#art,#draw){gap:0}#desk #tools3 :is(#art,#draw) button{padding-left:7px;padding-right:7px}}
 @media(min-width:801px) and (max-width:1340px){#desk #dots{display:none}}
 /* 工具盤 */
-#desk #fly3{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(4,72px);gap:4px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0d2b3a33}
+#desk #fly3{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(4,72px);gap:4px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0b275333}
 #desk #fly3 button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-color:transparent;font-size:13px}
-#desk #fly3 svg{width:24px;height:24px;margin:0;fill:none;stroke:#176b61;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#desk #fly3 button:hover{background:#eef6f5}
+#desk #fly3 svg{width:24px;height:24px;margin:0;fill:none;stroke:#1a5bc2;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#desk #fly3 button:hover{background:#f4f4f6}
 #desk #fly3 button[aria-pressed=true]{background:var(--sel)}
 /* 選文字 */
 #textLayer,#formLayer{position:absolute;inset:0;overflow:hidden;z-index:2}
@@ -655,31 +650,31 @@ main button,main a{border-radius:8px}
 .textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
 .textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
 .textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
-.textLayer ::selection{background:#0c7c6c55}
+.textLayer ::selection{background:#1e68df55}
 .textLayer br::selection{background:transparent}
-#desk #pickBar{position:fixed;z-index:30;display:flex;align-items:center;gap:2px;padding:5px 7px;border-radius:11px;background:#12394a;box-shadow:0 10px 30px #0d2b3a55}
+#desk #pickBar{position:fixed;z-index:30;display:flex;align-items:center;gap:2px;padding:5px 7px;border-radius:11px;background:#2f3546;box-shadow:0 10px 30px #0b275355}
 #desk #pickBar button{background:transparent;border:0;color:#fff;min-height:36px;padding:4px 10px}
-#desk #pickBar button:hover{background:#1f4f63;color:#fff}
+#desk #pickBar button:hover{background:#414962;color:#fff}
 #desk #pickBar .dot3{width:32px;min-width:32px;height:36px;padding:0}
 #desk #pickBar .dot3:before{width:20px;height:20px}
 /* 填表單 */
-#desk #formLayer :is(input,select,textarea){position:absolute;margin:0;padding:0 2px;box-sizing:border-box;border:1px solid #0c7c6c;border-radius:2px;background:#e6f5f2;color:#111827;line-height:1.15;resize:none;min-height:0;max-width:none;font-family:system-ui,"Microsoft JhengHei",sans-serif}
-#desk #formLayer :is([type=checkbox],[type=radio]){accent-color:#0c7c6c}
+#desk #formLayer :is(input,select,textarea){position:absolute;margin:0;padding:0 2px;box-sizing:border-box;border:1px solid #1e68df;border-radius:2px;background:#ebf2fe;color:#17181e;line-height:1.15;resize:none;min-height:0;max-width:none;font-family:system-ui,"Microsoft JhengHei",sans-serif}
+#desk #formLayer :is([type=checkbox],[type=radio]){accent-color:#1e68df}
 #desk #formLayer :focus{background:#fff;outline:2px solid #f0a030;outline-offset:0}
 /* 測量 */
 #desk #trimC{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none;z-index:6}
 #desk #trimC[hidden],#desk #barC[hidden]{display:none}
 #desk #base{position:relative}
 #desk.trimming #base{z-index:7}
-#desk #barC{position:absolute;left:0;right:0;bottom:0;min-height:100%;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;padding:3px 12px;background:#e7f3f0;border-top:1px solid #9fcfc4;font-size:14px}
-#desk #barC b{color:#0b5f53}#desk #barC span{min-width:104px;color:#435975;font-variant-numeric:tabular-nums}
+#desk #barC{position:absolute;left:0;right:0;bottom:0;min-height:100%;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;padding:3px 12px;background:#e9f1fe;border-top:1px solid #c3c5ce;font-size:14px}
+#desk #barC b{color:#1750ab}#desk #barC span{min-width:104px;color:#545766;font-variant-numeric:tabular-nums}
 #desk #barC label{flex:0 0 auto;display:flex;align-items:center;gap:6px;white-space:nowrap}#desk #barC label[hidden]{display:none}
 #desk #barC select{min-height:34px;max-width:150px}#desk #barC button{min-height:34px;padding:4px 14px;white-space:nowrap}
 @media(max-width:800px){#desk.trimming #base>:not(#barC){display:none}#desk #barC{position:static;gap:6px;padding:8px}#desk #barC b,#desk #barC span{display:none}#desk #barC select,#desk #barC button{min-height:42px}#desk #barC label{flex:1 1 40%;font-size:13px}#desk #barC select{flex:1;min-width:0}#desk #barC button{flex:1 1 auto}}
-#desk #plotBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px #0d2b3a30;white-space:nowrap;font-size:14px}
+#desk #plotBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:6px;padding:7px 8px 7px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px #0b275330;white-space:nowrap;font-size:14px}
 /* 頁面上直接打字 */
-#desk #typer{position:absolute;left:0;top:0;z-index:3;margin:0;padding:0;border:0;border-radius:0;background:transparent;outline:1.5px solid #0c7c6c;outline-offset:3px;resize:none;overflow:hidden;min-height:0;max-width:none;transform-origin:0 0;overflow-wrap:break-word;caret-color:#0c7c6c;text-align:left;letter-spacing:normal}
-#desk #typeBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px #0d2b3a30;white-space:nowrap;font-size:14px}
+#desk #typer{position:absolute;left:0;top:0;z-index:3;margin:0;padding:0;border:0;border-radius:0;background:transparent;outline:1.5px solid #1e68df;outline-offset:3px;resize:none;overflow:hidden;min-height:0;max-width:none;transform-origin:0 0;overflow-wrap:break-word;caret-color:#1e68df;text-align:left;letter-spacing:normal}
+#desk #typeBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 30px #0b275330;white-space:nowrap;font-size:14px}
 #desk #typeBar :is(button,select,input){height:34px;margin:0}
 #desk #typeBar button{min-width:34px;padding:3px 9px}
 #desk #typeBar input[type=color]{width:38px;padding:2px}
@@ -689,8 +684,8 @@ main button,main a{border-radius:8px}
 #desk #fontPick{width:min(520px,94vw);max-height:86dvh;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-sizing:border-box}#desk #fontPick[open]{display:flex;flex-direction:column;gap:10px}
 #desk #fontPick h2{margin:0;font-size:18px}#desk #fontPick p{margin:0;font-size:13px;color:var(--muted)}#desk #fontSeek{width:100%;min-height:42px;box-sizing:border-box}
 #desk #fontList{flex:1;min-height:120px;overflow:auto;border:1px solid var(--line);border-radius:10px}
-#desk #fontList button{display:block;width:100%;margin:0;padding:8px 14px;border:0;border-bottom:1px solid #e8f0ee;border-radius:0;background:none;text-align:left;font-weight:400;content-visibility:auto;contain-intrinsic-size:auto 58px}
-#desk #fontList button:hover{background:#e7f3f0}#desk #fontList small{display:block;font-size:12px;color:var(--muted)}#desk #fontList span{font-size:20px;line-height:1.4;color:var(--ink)}
+#desk #fontList button{display:block;width:100%;margin:0;padding:8px 14px;border:0;border-bottom:1px solid #eeeef1;border-radius:0;background:none;text-align:left;font-weight:400;content-visibility:auto;contain-intrinsic-size:auto 58px}
+#desk #fontList button:hover{background:#e9f1fe}#desk #fontList small{display:block;font-size:12px;color:var(--muted)}#desk #fontList span{font-size:20px;line-height:1.4;color:var(--ink)}
 #desk #fontPick .row{display:flex;justify-content:flex-end;gap:8px}
 /* 縮圖直接操作 */
 #desk #rail .th{cursor:pointer;text-align:center;user-select:none;-webkit-user-select:none;outline-offset:-2px}
@@ -700,11 +695,11 @@ main button,main a{border-radius:8px}
 #desk #rail .th.to-top:before,#desk #rail .th.to-end:after{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:#ff8a5c}
 #desk #rail .th.to-top:before{top:-6px}
 #desk #rail .th.to-end:after{bottom:-6px}
-#desk #rail .acts{display:none;position:absolute;left:3px;right:3px;bottom:26px;justify-content:center;gap:1px;padding:2px;border-radius:8px;background:#12394a;box-shadow:0 3px 10px #0d2b3a40}
+#desk #rail .acts{display:none;position:absolute;left:3px;right:3px;bottom:26px;justify-content:center;gap:1px;padding:2px;border-radius:8px;background:#2f3546;box-shadow:0 3px 10px #0b275340}
 #desk #rail .th:is(:hover,:focus-within,[aria-pressed=true]) .acts{display:flex}
 #desk #rail:has(.th:hover) .th[aria-pressed=true]:not(:hover) .acts{display:none}
 #desk #rail .acts button{flex:1;min-width:0;height:24px;min-height:0;margin:0;padding:3px 0;border:0;border-radius:6px;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center}
-#desk #rail .acts button:hover{background:#2b5f74;color:#fff}
+#desk #rail .acts button:hover{background:#1f56ae;color:#fff}
 #desk #rail .acts button:last-child:hover{background:#b3372f}
 #desk #rail .acts svg{width:15px;height:15px;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* 繪圖與分割列印 */
@@ -714,39 +709,39 @@ main button,main a{border-radius:8px}
 #desk #tileSet .chk3 input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
 #desk #tileSet [hidden]{display:none!important}
 #desk #tileSet .cols3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#desk #tilePic{display:block;max-width:100%;max-height:52vh;margin:12px auto 0;background:#e3e9ea;box-shadow:0 2px 14px #0d2b3a2e}
+#desk #tilePic{display:block;max-width:100%;max-height:52vh;margin:12px auto 0;background:#e7e8ec;box-shadow:0 2px 14px #0b27532e}
 #desk #tileInfo{text-align:center;margin:12px 0 6px;font-weight:600;color:var(--ink)}
 #desk .withSide small a{display:inline;width:auto;padding:0;background:none;color:var(--blue);text-decoration:underline;font-weight:600}
 /* 多層選單 */
-#desk .menu3{position:fixed;z-index:50;min-width:196px;max-width:min(320px,94vw);max-height:calc(100dvh - 8px);overflow:auto;padding:5px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 40px #0d2b3a38;scrollbar-width:thin}
+#desk .menu3{position:fixed;z-index:50;min-width:196px;max-width:min(320px,94vw);max-height:calc(100dvh - 8px);overflow:auto;padding:5px;background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 14px 40px #0b275338;scrollbar-width:thin}
 #desk .menu3 button{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:6px 10px;border:0;border-radius:7px;background:transparent;font-size:14px;font-weight:500;text-align:left}
 #desk .menu3 button>span{flex:1}
-#desk .menu3 button:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled){background:var(--sel);color:#0a5c50}
+#desk .menu3 button:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled){background:var(--sel);color:#174da6}
 #desk .menu3 button.sep{margin-top:11px;position:relative}
 #desk .menu3 button.sep:before{content:"";position:absolute;left:4px;right:4px;top:-6px;height:1px;background:var(--line)}
 #desk .menu3 .head3{display:block;padding:5px 10px 7px;font-size:12.5px;font-weight:600;color:var(--muted)}
 #desk .menu3 .head3+button.sep{margin-top:0}
 #desk .menu3 .head3+button.sep:before{display:none}
-#desk .menu3 svg{flex:none;width:18px;height:18px;margin:0;fill:none;stroke:#176b61;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#desk .menu3 svg{flex:none;width:18px;height:18px;margin:0;fill:none;stroke:#1a5bc2;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #desk .menu3 :disabled svg{opacity:.45}
 #desk .menu3 kbd{color:var(--muted);font:12px system-ui}
 #desk .menu3 .more3{font-size:18px;line-height:1}
-#desk .menu3 .now>span:after{content:"　✓";color:#0c7c6c}
+#desk .menu3 .now>span:after{content:"　✓";color:#1e68df}
 #desk #menu31{display:inline-flex;align-items:center;gap:6px}
-#desk #menu31[aria-expanded=true]{background:var(--sel);color:#0a5c50}
+#desk #menu31[aria-expanded=true]{background:var(--sel);color:#174da6}
 @media(max-width:1200px){#desk #menu31 span{display:none}}
 /* 書籤與物件面板 */
 #desk :is(#toc,#clip3){flex:0 0 232px;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);padding:10px 12px;min-height:0}
 #desk :is(#tocList,#clipList){flex:1;overflow:auto;margin-top:8px;scrollbar-width:thin}
 #desk :is(#tocList,#clipList) button{display:flex;gap:8px;justify-content:space-between;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
-#desk :is(#tocList,#clipList) button:hover{background:#eef6f5}
-#desk :is(#tocList,#clipList) button[aria-pressed=true]{background:var(--sel);color:#0a5c50;font-weight:600}
+#desk :is(#tocList,#clipList) button:hover{background:#f4f4f6}
+#desk :is(#tocList,#clipList) button[aria-pressed=true]{background:var(--sel);color:#174da6;font-weight:600}
 #desk :is(#tocList,#clipList) i{flex:none;font-style:normal;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 #desk .pHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 #desk .pHead b{font-size:15px;font-weight:600}
 #desk .pHead button{margin:0;padding:3px 9px;border-color:transparent;color:var(--muted)}
 #desk .pIcons{display:flex;flex-wrap:wrap;gap:3px}
-#desk .pIcons button{margin:0;min-width:32px;height:32px;padding:3px 7px;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:#f1f6f6;font-size:13px}
+#desk .pIcons button{margin:0;min-width:32px;height:32px;padding:3px 7px;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:#f5f5f7;font-size:13px}
 #desk .pIcons svg{width:18px;height:18px;margin:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #desk #props{flex-basis:244px}
 #desk #props .pRow{display:flex;align-items:center;gap:6px;margin-top:10px}
@@ -757,7 +752,7 @@ main button,main a{border-radius:8px}
 #desk #props .pRow input[type=range]{flex:1;padding:0;accent-color:var(--blue)}
 #desk #props .pRow select{flex:1;min-width:0;height:32px}
 #desk #props .pRow output{font-size:13px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
-#desk #props .pRow button[aria-pressed=true],#desk #multiObj[aria-pressed=true]{background:var(--sel);border-color:#93d1c6;color:#0a5c50}
+#desk #props .pRow button[aria-pressed=true],#desk #multiObj[aria-pressed=true]{background:var(--sel);border-color:#adc7f0;color:#174da6}
 #desk #props textarea{width:100%;height:92px;min-height:60px;margin-top:10px}
 #desk #props .pBlock{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #desk #props .pBlock small{display:block;margin:0 0 6px;color:var(--muted)}
@@ -777,10 +772,10 @@ main button,main a{border-radius:8px}
 #desk #letter form>b{font-size:17px}
 /* 首頁 */
 #desk #introEdit{max-width:880px;width:min(880px,100%)}
-#desk .drop{border:1.5px dashed #9ccbc3;background:linear-gradient(#fff,#f7fbfa)}
-#desk .drop svg{filter:drop-shadow(0 6px 14px #12394a33)}
+#desk .drop{border:1.5px dashed #bfc1cb;background:linear-gradient(#fff,#f8faff)}
+#desk .drop svg{filter:drop-shadow(0 6px 14px #2f354633)}
 #desk #introEdit .quick button{background:#fff}
-#desk #introEdit .quick button:hover{border-color:#93d1c6;background:#fbfefd}
+#desk #introEdit .quick button:hover{border-color:#adc7f0;background:#fcfdff}
 #desk #recentBox{margin:16px 0 6px;padding:14px 18px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px}
 #desk #recentBox label{text-align:left;display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600}
 #desk #recentBox label input{width:18px;height:18px;accent-color:var(--blue);flex:none}
@@ -795,23 +790,23 @@ main button,main a{border-radius:8px}
 #desk .recent small{display:block;margin:0;font-weight:400;color:var(--muted)}
 #desk #introEdit .recent button:last-child{color:var(--muted)}
 @media(max-width:800px){
-#desk :is(#toc,#clip3){position:absolute;z-index:6;inset:0 auto 0 0;width:min(280px,82vw);box-shadow:0 0 14px #0d2b3a40}
+#desk :is(#toc,#clip3){position:absolute;z-index:6;inset:0 auto 0 0;width:min(280px,82vw);box-shadow:0 0 14px #0b275340}
 #desk :is(#tocList,#clipList) button{min-height:44px}
 #desk #tilePic{max-height:38vh}
 #desk .withSide:has(#tileSet)>:last-child{order:-1}
-#desk #ctx3{position:fixed;inset:0;z-index:50;background:#0b263255}
+#desk #ctx3{position:fixed;inset:0;z-index:50;background:#0a224955}
 #desk .menu3{left:8px;right:8px;bottom:8px;max-width:none;max-height:72dvh;border-radius:16px;padding:8px}
 #desk .menu3 button{min-height:48px;font-size:16px;padding:8px 12px}
 #desk .menu3 kbd:not(.more3){display:none}
 #desk .menu3 b.head3{font-size:14px}
-#desk .menu3 button.head3{position:sticky;top:-8px;z-index:1;background:#fff;color:#0a5c50;font-size:16px;border-radius:0;border-bottom:1px solid var(--line);margin-bottom:4px}
+#desk .menu3 button.head3{position:sticky;top:-8px;z-index:1;background:#fff;color:#174da6;font-size:16px;border-radius:0;border-bottom:1px solid var(--line);margin-bottom:4px}
 
 #desk #typeBar{left:6px;right:6px;top:6px;transform:none;overflow-x:auto;justify-content:space-between;gap:3px;padding:5px}
 #desk #typeBar :is(button,select,input){height:40px;flex:none}
 #desk #typeBar button{min-width:36px;padding:3px 7px}
 #desk .pIcons button{min-width:40px;height:40px}
 #desk #props .pRow :is(button,input,select){height:40px}
-#desk #props{top:auto;left:0;right:0;bottom:0;width:100%;max-width:none;max-height:44%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0d2b3a30;padding:12px 14px}
+#desk #props{top:auto;left:0;right:0;bottom:0;width:100%;max-width:none;max-height:44%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0b275330;padding:12px 14px}
 #desk #props textarea{height:64px}
 #desk #tools3{flex-direction:column}
 #desk #opt3{border-left:0;border-top:1px solid var(--line);padding:2px 8px;justify-content:center}
@@ -826,7 +821,7 @@ main button,main a{border-radius:8px}
 }
 @media(max-width:360px){#desk #fly3{grid-template-columns:repeat(3,72px)}}
 /* 2.3 浮動工具列與彩筆盒 */
-#desk :is(#float3,#penbox3){position:absolute;z-index:8;display:flex;gap:4px;padding:4px;background:#fcfcfd;border:1px solid #d6dbe3;border-radius:10px;box-shadow:0 8px 24px #0004;overflow:auto;scrollbar-width:none;touch-action:pan-x pan-y;color:#2d3440;--pc:2}
+#desk :is(#float3,#penbox3){position:absolute;z-index:8;display:flex;gap:4px;padding:4px;background:#fcfcfd;border:1px solid #dadade;border-radius:10px;box-shadow:0 8px 24px #0004;overflow:auto;scrollbar-width:none;touch-action:pan-x pan-y;color:#323339;--pc:2}
 #desk #penbox3{z-index:7;gap:2px;align-items:center}
 #desk :is(#float3,#penbox3).v{flex-direction:column}
 #desk :is(#float3,#penbox3)>*{flex:none}
@@ -836,27 +831,28 @@ main button,main a{border-radius:8px}
 #desk #float3.h .sec{grid-template-rows:repeat(2,var(--pb));grid-auto-flow:column}
 #desk #float3.v .wide{grid-column:1/-1}
 #desk #float3.h .wide{grid-row:1/-1}
-#desk :is(#float3,#penbox3) .sep{background:#d6dbe3}
+#desk :is(#float3,#penbox3) .sep{background:#dadade}
 #desk #float3.v .sep{height:1px;margin:1px 3px}
 #desk #float3.h .sep{width:1px;margin:3px 1px}
 #desk #penbox3.v .sep{height:1px;width:80%;margin:2px 0}
 #desk #penbox3.h .sep{width:1px;height:70%;margin:0 2px}
-#desk .tb{width:var(--pb);height:var(--pb);padding:0;border:0;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;color:#2d3440}
+#desk .tb{width:var(--pb);height:var(--pb);padding:0;border:0;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;color:#323339}
 #desk .tb svg{width:72%;height:72%;margin:0}
-#desk .tb:hover:not(:disabled){background:#eceff4}
-#desk .tb.act{background:#f1f3f6}
+#desk .tb:hover:not(:disabled){background:#eeeff1}
+#desk .tb.act{background:#f2f3f4}
 #desk .tb.act:disabled{opacity:.35}
 #desk .tb[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--blue)}
 #desk .tb.txt,#desk .tb.txt:hover:not(:disabled){width:100%;font-weight:700;font-size:13px;color:#fff;background:#d97706}
-#desk .tb.txt.go,#desk .tb.txt.go:hover:not(:disabled){background:#15803d}
+#desk #float3 .tb.txt{font-size:clamp(11px,calc(var(--pb)*.44),15px);letter-spacing:0;white-space:nowrap}
+#desk .tb.txt.go,#desk .tb.txt.go:hover:not(:disabled){background:#206ae1}
 #desk .tb.txt.done,#desk .tb.txt.done:hover:not(:disabled){background:#2563eb}
-#desk #float3.h .tb.txt{height:100%;width:auto;min-width:74px;padding:0 6px}
-#desk #float3 .grip{display:flex;align-items:center;justify-content:space-between;color:#7a8290;font-size:12px;cursor:move;touch-action:none;user-select:none}
+#desk #float3.h .tb.txt{width:auto;min-width:44px;padding:0 6px}
+#desk #float3 .grip{display:flex;align-items:center;justify-content:space-between;color:#808188;font-size:12px;cursor:move;touch-action:none;user-select:none}
 #desk #float3.v .grip{height:20px;padding:0 2px 0 6px}
 #desk #float3.h .grip{flex-direction:column;width:22px;padding:4px 0 2px}
-#desk :is(#float3,#penbox3) .close{width:22px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#646a76;font-size:14px;line-height:1}
+#desk :is(#float3,#penbox3) .close{width:22px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:#686a6f;font-size:14px;line-height:1}
 #desk :is(#float3,#penbox3) .close:hover{background:#d11a2a;color:#fff}
-#desk .boxbtn{display:flex;align-items:center;justify-content:center;gap:2px;padding:2px;border:1px solid #cdd2dc;border-radius:8px;background:#fff;font-size:12px;font-weight:700;color:#2d3440}
+#desk .boxbtn{display:flex;align-items:center;justify-content:center;gap:2px;padding:2px;border:1px solid #d1d2d6;border-radius:8px;background:#fff;font-size:12px;font-weight:700;color:#323339}
 #desk .boxbtn svg{width:calc(var(--pb)*.75);height:calc(var(--pb)*.75);margin:0}
 #desk #float3.v .boxbtn{flex-direction:column;height:calc(var(--pb)*1.5)}
 #desk #float3.h .boxbtn{height:100%;width:calc(var(--pb)*2.4)}
@@ -866,8 +862,8 @@ main button,main a{border-radius:8px}
 #desk #float3.h .slider{grid-row:1/-1;width:calc(var(--pb)*3.2)}
 #desk #float3 .slider input{width:92%;min-width:0;margin:0;padding:0;border:0;accent-color:var(--blue)}
 #desk .pencil{display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:3px;background:transparent}
-#desk .pencil:hover:not(:disabled){background:#eceff4}
-@media(max-width:800px){#desk #float3.h .tb.txt{min-width:62px}#desk #float3.h .boxbtn{width:74px;flex-direction:column}}
+#desk .pencil:hover:not(:disabled){background:#eeeff1}
+@media(max-width:800px){#desk #float3.h .boxbtn{width:74px;flex-direction:column}}
 #desk #penbox3.v{display:grid;grid-template-columns:repeat(2,var(--pw));justify-items:center;gap:2px}
 #desk #penbox3.v :is(.close,.sep,.more){grid-column:1/-1}
 #desk .penpic{display:block;width:100%;height:100%;margin:0;overflow:visible}
@@ -875,7 +871,7 @@ main button,main a{border-radius:8px}
 #desk #penbox3 .kind .penpic{width:100%;height:100%}
 #desk #penbox3 .pencil{width:var(--pw);height:var(--ph);padding:1px 0}
 #desk #penbox3 .pencil[aria-pressed=true]{background:var(--sel)}
-#desk #penbox3 .more{height:24px;width:100%;padding:0 6px;border:0;border-radius:6px;background:#f1f3f6;font-size:12px;font-weight:600;color:#34465f;white-space:nowrap}
+#desk #penbox3 .more{height:24px;width:100%;padding:0 6px;border:0;border-radius:6px;background:#f2f3f4;font-size:12px;font-weight:600;color:#424451;white-space:nowrap}
 #desk #penbox3.h .more{width:auto;height:30px}
 #desk .boxbtn .penpic,#desk #float3 .tb .penpic{width:auto;height:88%}
 #desk #float3.v .boxbtn .penpic{height:calc(var(--pb)*.85)}
@@ -887,7 +883,7 @@ main button,main a{border-radius:8px}
 #desk #panel3:has(#pSave) #accept3{grid-column:4}
 #desk .printBox{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;margin-top:10px}
 #desk .printBox fieldset{margin:0 0 8px;padding:4px 14px 8px;border:1px solid var(--line);border-radius:10px;min-width:0}
-#desk .printBox legend{padding:0 6px;font-size:14px;font-weight:700;color:#0a5c50}
+#desk .printBox legend{padding:0 6px;font-size:14px;font-weight:700;color:#174da6}
 #desk #promptBody .printBox .pick3>*{flex:none}
 #desk #promptBody .printBox .pick3{white-space:nowrap;flex:none;width:auto}
 #desk .printBox .picks3 span{display:inline-flex;align-items:center;gap:6px}
@@ -903,7 +899,7 @@ main button,main a{border-radius:8px}
 #desk .printBox .cols3 label{margin:4px 0;font-size:14px}
 #desk .printBox .cols3 :is(select,input[type=number]){height:36px;margin-top:3px}
 #desk .printBox .line3{display:flex;align-items:center;gap:8px;min-height:36px}
-#desk #printView{position:sticky;top:0;text-align:center;padding:12px;border-radius:10px;background:#e7ecf3}
+#desk #printView{position:sticky;top:0;text-align:center;padding:12px;border-radius:10px;background:#ebebef}
 #desk #printWrap{display:flex;align-items:center;justify-content:center;height:330px;margin:10px 0}
 #desk #printPic{display:block;max-width:100%;max-height:330px;box-shadow:0 1px 10px #14233950}
 #desk #printNav{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -915,9 +911,9 @@ main button,main a{border-radius:8px}
 /* 2.3 閱讀底色 */
 #desk #rdView[data-look=warm]{background:#4a4234}
 #desk #rdView[data-look=warm] canvas{filter:sepia(.42) brightness(.95)}
-#desk #rdView[data-look=dark]{background:#0d1114}
+#desk #rdView[data-look=dark]{background:#101013}
 #desk #rdView[data-look=dark] canvas{filter:invert(.9) hue-rotate(180deg)}
-#desk #rdSpeed{width:96px;padding:0;border:0;accent-color:#5fd3c0}
+#desk #rdSpeed{width:96px;padding:0;border:0;accent-color:#a6c2ef}
 @media(max-width:800px){#desk :is(#rdLook,#rdAuto){order:5;padding:5px 9px}#desk #rdSpeed{order:6;width:80px}}
 /* 2.3 寬螢幕版面 */
 #desk .only3,#desk #left3,#desk #openBtn svg,#desk #help31 svg,#desk #docs .plus3{display:none}
@@ -931,36 +927,36 @@ main button,main a{border-radius:8px}
 #desk.wide>.strip:first-child{min-height:40px;padding:0 14px}
 #desk.wide>.strip:first-child :is(#titleFile,#shortcut31,#saveProj){display:none}
 #desk.wide>.strip:first-child .brand{margin-right:auto;border:0;font-size:15px}
-#desk.wide #modes{display:flex;min-height:36px;padding:0 10px 0 6px;gap:4px;overflow:visible;background:#edf2f3;box-shadow:none;border:0}
+#desk.wide #modes{display:flex;min-height:36px;padding:0 10px 0 6px;gap:4px;overflow:visible;background:#f1f1f4;box-shadow:none;border:0}
 #desk.wide #modes>.views{display:none}
-#desk.wide #quick3{display:flex;align-items:center;flex:none;gap:1px;margin-right:4px;padding-right:6px;border-right:1px solid #c9d6d9}
-#desk.wide #quick3 button{display:flex;align-items:center;justify-content:center;width:31px;height:29px;min-height:0;padding:0;border:0;border-radius:6px;color:#26384b;background:transparent}
+#desk.wide #quick3{display:flex;align-items:center;flex:none;gap:1px;margin-right:4px;padding-right:6px;border-right:1px solid #d2d3dc}
+#desk.wide #quick3 button{display:flex;align-items:center;justify-content:center;width:31px;height:29px;min-height:0;padding:0;border:0;border-radius:6px;color:#343641;background:transparent}
 #desk.wide #quick3 button:hover:not(:disabled){background:#fff}
 #desk.wide #quick3 span{display:none}
 #desk.wide #quick3 svg{display:block;width:19px;height:19px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #desk.wide #quick3 i{font-size:21px;line-height:1}
 #desk.wide #modes .tabs{flex:none;border:0;margin:0;padding:0}
-#desk.wide #modes .tabs button{position:relative;padding:0 11px;border:0;font-size:14.5px;color:#26384b}
+#desk.wide #modes .tabs button{position:relative;padding:0 11px;border:0;font-size:14.5px;color:#343641}
 #desk.wide #modes .tabs button:hover{background:#fff8}
-#desk.wide #modes .tabs button.active{border:0;color:#0a5c50}
+#desk.wide #modes .tabs button.active{border:0;color:#174da6}
 #desk.wide #modes .tabs button.active:after{content:"";position:absolute;left:11px;right:11px;bottom:1px;height:3px;border-radius:2px;background:var(--blue)}
 #desk.wide #modes .tabs svg{display:none}
 #desk.wide #modes :is(#keep3,#saveEdit){flex:none;height:28px;min-height:0;margin:0 2px;padding:0 12px;font-weight:600;border-radius:6px}
 #desk.wide #modes #keep3{margin-left:auto;color:#fff;background:var(--blue)}
-#desk.wide #modes #keep3:hover{background:#095f53;color:#fff}
-#desk.wide #modes #saveEdit{color:#0a5c50;background:#fff;border:1px solid #a9cfc8}
+#desk.wide #modes #keep3:hover{background:#1750ab;color:#fff}
+#desk.wide #modes #saveEdit{color:#174da6;background:#fff;border:1px solid #c5c7d0}
 #desk.wide #modes #keep3[hidden]+#saveEdit{margin-left:auto;color:#fff;background:var(--blue)}
 @media(max-width:1180px){#desk.wide #modes :is(#keep3,#saveEdit){padding:0 8px;margin:0 1px}#desk.wide #modes #saveEdit{font-size:0}#desk.wide #modes #saveEdit:after{content:"另存";font-size:14px}}
 @media(max-width:800px){#desk>.strip:first-child :is(#keep3,#saveEdit,#openBtn,#other){padding:8px 9px;font-size:14px;margin:0}#desk>.strip:first-child:has(#keep3:not([hidden])) #saveEdit{font-size:0}#desk>.strip:first-child:has(#keep3:not([hidden])) #saveEdit:after{content:"另存";font-size:14px}}
 @media(max-width:480px){#desk>.strip:first-child :is(#other,#keep3:disabled,#saveEdit:disabled){display:none}}
 #desk #keep3[hidden]+#saveEdit{color:#fff;background:var(--blue)}
 @media(max-width:1080px){#desk.wide #menus3 [title=快捷鍵]{display:none}}
-#desk #noteK{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:60;max-width:88vw;padding:9px 20px;border-radius:22px;background:#0a5c50f2;color:#fff;font-size:16px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#desk #noteK{position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:60;max-width:88vw;padding:9px 20px;border-radius:22px;background:#174da6f2;color:#fff;font-size:16px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #desk #noteK.on{opacity:1;visibility:visible}
 #desk #noteK.bad{background:#a42121f2}
 #desk #menus3{display:none}
-#desk.wide #menus3{display:flex;flex:none;align-items:center;gap:1px;margin-left:6px;padding-left:8px;border-left:1px solid #c9d6d9}
-#desk.wide #menus3 button{display:flex;align-items:center;gap:5px;height:28px;min-height:0;padding:0 7px;border:0;border-radius:6px;background:transparent;font-size:13.5px;color:#34465f}
+#desk.wide #menus3{display:flex;flex:none;align-items:center;gap:1px;margin-left:6px;padding-left:8px;border-left:1px solid #d2d3dc}
+#desk.wide #menus3 button{display:flex;align-items:center;gap:5px;height:28px;min-height:0;padding:0 7px;border:0;border-radius:6px;background:transparent;font-size:13.5px;color:#424451}
 #desk.wide #menus3 button:hover{background:#fff}
 #desk.wide #menus3 svg{display:block;box-sizing:border-box;width:22px;height:22px;margin:0;padding:3px;border-radius:6px;background:var(--c);fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #desk.wide #menus3 i{margin-left:-2px;font-style:normal;font-size:10px;color:var(--muted)}
@@ -968,33 +964,33 @@ main button,main a{border-radius:8px}
 #desk.wide #menus3.mini button{gap:3px;padding:0 4px}
 @media(max-width:1520px){#desk.wide #menus3 .short span{display:none}}
 @media(max-width:1080px){#desk.wide #menus3{margin-left:2px;padding-left:4px;gap:0}#desk.wide #menus3.mini button{padding:0 2px}}
-#desk.wide #docs{display:flex;align-items:flex-end;gap:3px;padding:0 8px;border:0;background:#edf2f3;overflow-x:auto;scrollbar-width:none}
-#desk.wide #docs div{flex:0 1 auto;min-width:110px;max-width:260px;display:flex;align-items:center;height:28px;border:0;border-radius:7px 7px 0 0;background:#bfe3dc;box-shadow:none}
-#desk.wide #docs div:hover{background:#a9d8cf}
+#desk.wide #docs{display:flex;align-items:flex-end;gap:3px;padding:0 8px;border:0;background:#f1f1f4;overflow-x:auto;scrollbar-width:none}
+#desk.wide #docs div{flex:0 1 auto;min-width:110px;max-width:260px;display:flex;align-items:center;height:28px;border:0;border-radius:7px 7px 0 0;background:#c9ddfc;box-shadow:none}
+#desk.wide #docs div:hover{background:#cdced6}
 #desk.wide #docs div.current{background:var(--blue)}
-#desk.wide #docs div button{min-height:0;height:26px;padding:0 4px 0 12px;border:0;background:transparent;font-size:13.5px;font-weight:500;color:#0b4a40}
+#desk.wide #docs div button{min-height:0;height:26px;padding:0 4px 0 12px;border:0;background:transparent;font-size:13.5px;font-weight:500;color:#123e86}
 #desk.wide #docs div button:first-child{flex:1 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #desk.wide #docs div.current button{color:#fff;font-weight:600}
 #desk.wide #docs div button:last-child{flex:none;width:20px;height:20px;margin-right:6px;padding:0;justify-content:center}
-#desk.wide #docs div button:last-child:hover{background:#0b4a4033}
+#desk.wide #docs div button:last-child:hover{background:#123e8633}
 #desk.wide #docs div.current button:last-child:hover{background:#ffffff40}
 @keyframes fresh3{50%{background:#ff9a62;box-shadow:0 0 0 2px #ff9a6266}}
 @media(prefers-reduced-motion:no-preference){#desk #docs div.fresh{animation:fresh3 .7s ease-in-out 3}}
-#desk:not(.wide) #docs div{background:#bfe3dc}
-#desk:not(.wide) #docs div button{color:#0b4a40}
+#desk:not(.wide) #docs div{background:#c9ddfc}
+#desk:not(.wide) #docs div button{color:#123e86}
 #desk:not(.wide) #docs div.current{border-color:transparent;background:var(--blue);box-shadow:none}
 #desk:not(.wide) #docs div.current button{color:#fff}
-#desk.wide #docs .plus3{display:block;flex:none;width:28px;height:27px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:17px;line-height:1;color:#40525f}
+#desk.wide #docs .plus3{display:block;flex:none;width:28px;height:27px;min-height:0;margin:0;padding:0;border:0;background:transparent;font-size:17px;line-height:1;color:#4d4f59}
 #desk.wide #view3 #toolSearch{display:block;grid-row:1/-1;align-self:center;width:180px;height:32px;margin:0 4px;background:#fff}
 #desk #ver3{display:none}
 #desk.wide #base{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 #desk.wide #base #foot{justify-content:flex-start;min-height:30px;padding:2px 14px;border:0;font-size:13px;text-align:left}
 #desk.wide:has(#viewbar[hidden]) #ver3{display:none!important}
 #desk.wide #ver3{display:block;margin:0;justify-self:end;padding-right:14px;font-size:12.5px;color:var(--muted);white-space:nowrap}
-#desk.wide #tools3{align-items:stretch;gap:8px;padding:0 8px 6px;background:#edf2f3;border:0}
-#desk.wide #tools3 .bar{align-items:stretch;gap:0;padding:3px 4px;background:#fff;border-radius:8px;box-shadow:0 1px 4px #12394a2b;scrollbar-width:thin}
-#desk.wide #tools3 #opt3{padding:0 12px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 4px #12394a2b}
-#desk.wide .grp{display:flex;flex:none;flex-direction:column;justify-content:space-between;padding:0 6px;border-right:1px solid #dbe4e6}
+#desk.wide #tools3{align-items:stretch;gap:8px;padding:0 8px 6px;background:#f1f1f4;border:0}
+#desk.wide #tools3 .bar{align-items:stretch;gap:0;padding:3px 4px;background:#fff;border-radius:8px;box-shadow:0 1px 4px #2f35462b;scrollbar-width:thin}
+#desk.wide #tools3 #opt3{padding:0 12px;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 4px #2f35462b}
+#desk.wide .grp{display:flex;flex:none;flex-direction:column;justify-content:space-between;padding:0 6px;border-right:1px solid #e1e2e8}
 #desk.wide .grp:last-child{border:0}
 #desk.wide .grp>div{display:grid;grid-template-rows:repeat(2,23px);grid-auto-flow:column;column-gap:2px;align-items:stretch}
 #desk.wide #tools3 .grp button:not([hidden]){display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:0;margin:0;padding:0 8px 0 6px;border:0;border-radius:5px;font-size:13px;line-height:1.2;white-space:nowrap}
@@ -1003,18 +999,18 @@ main button,main a{border-radius:8px}
 #desk.wide #tools3 .tight button:not(.big) span{display:none}
 #desk.wide #tools3 .grp .group3{margin:0}
 #desk.wide #tools3 .grp .group3:before{display:none}
-#desk.wide #tools3 .grp button svg{display:block;flex:none;width:18px;height:18px;margin:0;fill:none;stroke:#176b61;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#desk.wide #tools3 .grp button svg{display:block;flex:none;width:18px;height:18px;margin:0;fill:none;stroke:#1a5bc2;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #desk.wide #tools3 .grp button.big svg{width:24px;height:24px;stroke-width:1.5}
-#desk.wide #tools3 .bar button:hover:not(:disabled){background:#e8f1f0}
+#desk.wide #tools3 .bar button:hover:not(:disabled){background:#efeff2}
 #desk.wide #tools3 .bar button[aria-pressed=true]{background:var(--sel)}
-#desk.wide #left3{display:flex;flex-direction:column;gap:3px;flex:none;width:52px;padding:6px 3px;background:#f1f5f5;border-right:1px solid var(--line);overflow:auto;scrollbar-width:none}
-#desk.wide #left3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:none;width:100%;min-height:44px;margin:0;padding:3px 0;border:0;border-radius:7px;background:transparent;font-size:12px;font-weight:500;line-height:1.25;color:#34465f}
+#desk.wide #left3{display:flex;flex-direction:column;gap:3px;flex:none;width:52px;padding:6px 3px;background:#f4f4f6;border-right:1px solid var(--line);overflow:auto;scrollbar-width:none}
+#desk.wide #left3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:none;width:100%;min-height:44px;margin:0;padding:3px 0;border:0;border-radius:7px;background:transparent;font-size:12px;font-weight:500;line-height:1.25;color:#424451}
 #desk.wide #left3 button:hover{background:#fff}
-#desk.wide #left3 svg{display:block;width:21px;height:21px;margin:0;fill:none;stroke:#176b61;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#desk.wide #left3 button[aria-pressed=true],#desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks,#desk.wide:has(#clip3:not([hidden])) #clip8{background:var(--sel);color:#0a5c50;font-weight:600}
+#desk.wide #left3 svg{display:block;width:21px;height:21px;margin:0;fill:none;stroke:#1a5bc2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#desk.wide #left3 button[aria-pressed=true],#desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks,#desk.wide:has(#clip3:not([hidden])) #clip8{background:var(--sel);color:#174da6;font-weight:600}
 #desk.wide #left3 button:nth-child(2){margin-bottom:7px;position:relative}
-#desk.wide #left3 button:nth-child(2):after{content:"";position:absolute;left:6px;right:6px;bottom:-6px;height:1px;background:#cdd9db}
-#desk.wide #base{background:#f1f5f5}
+#desk.wide #left3 button:nth-child(2):after{content:"";position:absolute;left:6px;right:6px;bottom:-6px;height:1px;background:#d5d6de}
+#desk.wide #base{background:#f4f4f6}
 #desk.wide #viewbar{padding:2px 8px}
 #desk.wide #viewbar button{min-height:30px}
 #desk.wide #viewbar .end3{min-width:32px;padding:0;align-items:center;justify-content:center;background:transparent}
@@ -1023,10 +1019,10 @@ main button,main a{border-radius:8px}
 #desk.wide .end3:has(+#prevEdit:disabled),#desk.wide #nextEdit:disabled+.end3{opacity:.4;pointer-events:none}
 @media(min-width:1000px) and (max-width:1240px){#desk.wide #modes .tabs button{padding:0 8px;font-size:14px}#desk.wide #modes .tabs button.active:after{left:8px;right:8px}}
 /* 2.5 頂端列改成淺色 */
-#desk>.strip:first-child{background:#edf2f3;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
-#desk>.strip:first-child :is(.brand,#titleFile){color:#12394a}
+#desk>.strip:first-child{background:#f1f1f4;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
+#desk>.strip:first-child :is(.brand,#titleFile){color:#2f3546}
 #desk>.strip:first-child .brand b{color:#b4471a}
-#desk>.strip:first-child button:not(.primary){color:#26384b}
+#desk>.strip:first-child button:not(.primary){color:#343641}
 #desk>.strip:first-child button:not(.primary):hover:not(:disabled){background:#fff;color:var(--ink)}
 /* 2.6.2 真正的全螢幕：工具列平常收起，移到上下邊緣才滑出 */
 #desk.projection :is(#editTools,#base),#desk #reader.full9 :is(#rdTop,#rdBottom){position:fixed;left:0;right:0;z-index:20;transition:transform .16s,visibility .16s;visibility:hidden}
@@ -1042,22 +1038,22 @@ main button,main a{border-radius:8px}
 #desk.projection.stir9>.corner9,#desk #reader.full9.stir9>.corner9,#desk .corner9:focus-within{opacity:.75}
 @media(pointer:coarse){#desk.projection>.corner9,#desk #reader.full9>.corner9{opacity:.45}}
 #desk .corner9:hover{opacity:1!important}
-#desk .corner9 button{width:44px;height:44px;min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff55;border-radius:50%;background:#12394ad9;color:#fff}
+#desk .corner9 button{width:44px;height:44px;min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff55;border-radius:50%;background:#2f3546d9;color:#fff}
 #desk .corner9 svg{width:22px;height:22px;margin:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #desk:is(.top9,.foot9)>.corner9,#desk #reader:is(.top9,.foot9)>.corner9{bottom:64px}
-#desk.projection>.tip9.on,#desk #reader.full9>.tip9.on{display:block;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:18;max-width:86vw;padding:8px 18px;border-radius:20px;background:#12394ae0;color:#fff;font-size:17px;text-align:center;pointer-events:none}
+#desk.projection>.tip9.on,#desk #reader.full9>.tip9.on{display:block;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:18;max-width:86vw;padding:8px 18px;border-radius:20px;background:#2f3546e0;color:#fff;font-size:17px;text-align:center;pointer-events:none}
 @media(max-width:800px){#desk.projection>.corner9,#desk #reader.full9>.corner9{bottom:auto;top:10px;left:10px}#desk:is(.top9,.foot9)>.corner9,#desk #reader:is(.top9,.foot9)>.corner9{bottom:auto;top:84px}#desk.projection>.tip9.on,#desk #reader.full9>.tip9.on{bottom:auto;top:64px;width:max-content;font-size:15px}}
 @media(prefers-reduced-motion:reduce){#desk.projection :is(#editTools,#base),#desk #reader.full9 :is(#rdTop,#rdBottom){transition:none}}
 /* 2.7 首頁：彩色工具卡、釘選、尋找工具 */
 #desk #introEdit{max-width:1180px;width:min(1180px,100%);text-align:left}
-#desk .hue-page{--h:#2b8a3e}#desk .hue-mark{--h:#c2410c}#desk .hue-out{--h:#1971c2}#desk .hue-scan{--h:#0b7285}#desk .hue-turn{--h:#9c36b5}#desk .hue-teach{--h:#a86500}#desk .hue-safe{--h:#c2255c}
+#desk .hue-page{--h:#2b8a3e}#desk .hue-mark{--h:#c2410c}#desk .hue-out{--h:#1971c2}#desk .hue-scan{--h:#1d63d3}#desk .hue-turn{--h:#9c36b5}#desk .hue-teach{--h:#a86500}#desk .hue-safe{--h:#c2255c}
 #desk #introEdit .drop{display:grid;grid-template-columns:auto 1fr auto;column-gap:20px;align-items:center;padding:18px 24px}
 #desk #introEdit .drop>svg{width:62px;height:62px;grid-row:1/3}
 #desk #introEdit .drop h1{margin:0;align-self:end;font-size:clamp(21px,2.6vw,28px)}
 #desk #introEdit .drop p{margin:2px 0 0;align-self:start}
 #desk #introEdit .drop .primary{grid-column:3;grid-row:1/3;margin:0}
 #desk .seek4{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px}
-#desk .seek4:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #0c7c6c33}
+#desk .seek4:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #1e68df33}
 #desk #introEdit .seek4 svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
 #desk .seek4 input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;font-size:16px}
 #desk #bench4 h2{margin:0;font-size:17px;color:var(--navy)}
@@ -1075,12 +1071,12 @@ main button,main a{border-radius:8px}
 @media(min-width:1180px){#desk #introEdit .quick{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #desk .card4{position:relative}
 #desk #introEdit .quick .go4{display:grid;grid-template-columns:auto 1fr;gap:2px 11px;align-content:start;align-items:center;width:100%;height:100%;min-height:104px;margin:0;padding:13px 14px!important;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left}
-#desk #introEdit .quick .go4:hover{border-color:var(--h);box-shadow:0 3px 12px #12394a1a}
+#desk #introEdit .quick .go4:hover{border-color:var(--h);box-shadow:0 3px 12px #2f35461a}
 #desk .go4 b{font-size:16px;color:var(--navy);padding-right:18px;white-space:nowrap}
 #desk #introEdit .go4 small{grid-column:1/-1;margin-top:5px;font-size:13.5px;font-weight:400;color:var(--muted)}
 #desk #introEdit .go4 em{grid-column:1/-1;margin-top:3px;padding:0;background:none;border-radius:0;font-style:normal;font-size:14px;font-weight:600;color:var(--h)}
 #desk #introEdit .quick .pin4{position:absolute;top:7px;right:7px;width:34px;height:34px;min-width:0;min-height:0;margin:0;padding:0!important;display:block;border:0;border-radius:8px;background:transparent;opacity:.45}
-#desk #introEdit .quick .pin4:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1;background:#eef4f4}
+#desk #introEdit .quick .pin4:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1;background:#f2f3f5}
 #desk #introEdit .quick .pin4 svg{display:block;width:34px;height:34px;box-sizing:border-box;margin:0;padding:8px;background:none;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #desk #introEdit .quick .pin4[aria-pressed=true] svg{fill:var(--h);stroke:var(--h)}
 #desk #none4{margin:10px 0;color:var(--muted)}#desk #none4:empty{display:none}
@@ -1089,15 +1085,45 @@ main button,main a{border-radius:8px}
 #desk #seekList4{margin-top:8px;max-height:min(440px,58vh);overflow:auto;display:grid;gap:2px}
 #desk .row4{display:grid;grid-template-columns:auto auto 1fr;gap:10px;align-items:center;width:100%;margin:0;padding:6px 8px;min-height:44px;border:0;background:transparent;text-align:left;font-size:15px}
 #desk .row4 small{margin:0;color:var(--muted);font-weight:400;text-align:right}
-#desk .row4:is(.at4,:hover){background:#e4f3f0}
+#desk .row4:is(.at4,:hover){background:#e8f0fe}
 @media(max-width:800px){#desk #introEdit .drop{grid-template-columns:auto 1fr;padding:14px;column-gap:12px;row-gap:4px}#desk #introEdit .drop>svg{width:48px;height:48px}#desk #introEdit .drop p{font-size:14px}#desk #introEdit .drop .primary{grid-column:1/-1;grid-row:3;margin-top:8px}#desk #introEdit .quick{grid-template-columns:1fr 1fr;gap:8px}#desk #introEdit .quick .go4{padding:10px!important}#desk .go4 b{font-size:15px;padding-right:20px}#desk .row4 small{display:none}}
 /* 檢視切換 */
-#desk .view9{display:inline-flex;gap:2px;margin-left:8px;padding:2px;border-radius:9px;background:#e3ebea}#desk .view9 button{display:inline-flex;align-items:center;gap:4px;min-height:30px;margin:0;padding:0 9px;border:0;border-radius:7px;background:none;color:#29424a;font-size:14px;white-space:nowrap}#desk .view9 svg{width:17px;height:17px}#desk .view9 button[aria-pressed=true]{background:#fff;color:#0b7a68;font-weight:700;box-shadow:0 1px 3px #0003}
-#desk .corner9 .view9{margin:0;background:#1f2f35e6}#desk .corner9 .view9 button{min-height:40px;color:#e6eef0}#desk .corner9 .view9 button[aria-pressed=true]{background:#0d8271;color:#fff}
+#desk .view9{display:inline-flex;gap:2px;margin-left:8px;padding:2px;border-radius:9px;background:#e9e9ed}#desk .view9 button{display:inline-flex;align-items:center;gap:4px;min-height:30px;margin:0;padding:0 9px;border:0;border-radius:7px;background:none;color:#373e53;font-size:14px;white-space:nowrap}#desk .view9 svg{width:17px;height:17px}#desk .view9 button[aria-pressed=true]{background:#fff;color:#1e66db;font-weight:700;box-shadow:0 1px 3px #0003}
+#desk .corner9 .view9{margin:0;background:#272c3be6}#desk .corner9 .view9 button{min-height:40px;color:#ececf0}#desk .corner9 .view9 button[aria-pressed=true]{background:#276fe2;color:#fff}
 @media(max-width:1100px){#desk .view9 span{display:none}}@media(max-width:760px){#desk #viewbar .view9{display:none}}
+/* 3.5：檔案分頁在最上面，淺色玻璃感 */
+#desk{--accent:#1f63d8;--glass:linear-gradient(#ffffffd9,#ffffff66 49%,#ffffff26 50%,#ffffff59)}
+#glass{display:none}
+#desk.wide:not(.projection):has(#editTools:not([hidden]))>#glass{display:flex;align-items:flex-end;gap:8px;flex:none;height:42px;padding:0 10px 0 12px;background:var(--glass),linear-gradient(100deg,#bcd4f5,#d3e0f3 38%,#d9e9e0 72%,#f4dccb);box-shadow:inset 0 1px #fff,inset 0 -1px #a9b7cc}
+#glass>img{align-self:center;width:24px;height:24px;border-radius:6px;box-shadow:0 1px 3px #0003}
+#desk.wide #glass #docs{flex:1 1 auto;min-width:0;padding:0;background:none}
+#desk.wide #glass #docs div{height:33px;border:1px solid #ffffffb3;border-bottom:0;border-radius:9px 9px 0 0;background:linear-gradient(#ffffff8c,#ffffff40 50%,#ffffff1f)}
+#desk.wide #glass #docs div:hover{background:linear-gradient(#ffffffd9,#ffffff80)}
+#desk.wide #glass #docs div.current{background:linear-gradient(#fff,#f7f7fa);box-shadow:0 0 0 1px #8fa5c6,0 -1px 9px #5f94e673}
+#desk.wide #glass #docs div button{height:31px;color:#2d3646}#desk.wide #glass #docs div.current button{color:#17191f;font-weight:600}
+#desk.wide #glass #docs div button:last-child{height:20px}#desk.wide #glass #docs div button:last-child:hover,#desk.wide #glass #docs div.current button:last-child:hover{background:#0000001f}
+#desk.wide #glass #docs .plus3{width:32px;height:32px;border-radius:8px;color:#2d3646}#desk.wide #glass #docs .plus3:hover{background:#ffffff99}
+#desk.wide #glass #toolSearch{display:block;align-self:center;flex:0 1 230px;min-width:120px;width:auto;height:30px;margin:0;padding:0 14px;border:1px solid #9fb0c9;border-radius:15px;background:#ffffffd9;font-size:13.5px;box-shadow:inset 0 1px 2px #0000001a}
+#desk.wide #glass #theme9{display:inline-flex;flex:none;align-self:center;height:26px;width:52px;padding:0 5px;border-radius:13px}
+#desk.wide #docs .fresh{outline:0}
+#desk.wide #modes,#desk.wide #tools3{background:#f7f7fa}
+#desk.wide #modes{min-height:38px;padding-top:3px}
+#desk.wide #tools3 .bar,#desk.wide #tools3 #opt3{box-shadow:inset 0 0 0 1px #dfdfe6,0 1px 2px #00000012}
+#desk.wide #tools3{padding-bottom:7px;border-bottom:1px solid #d9d9e0}
+#desk.wide #base{background:linear-gradient(#fbfbfd,#ededf2)}
+#desk.wide #modes #keep3,#desk .primary:not(:disabled),#desk #introEdit .primary{background-image:linear-gradient(#ffffff47,#ffffff14 49%,#0000 50%,#ffffff1f);box-shadow:inset 0 1px #ffffff80,0 1px 2px #0003}
+#fly3{backdrop-filter:blur(14px) saturate(1.4);background:#ffffffe0!important;border:1px solid #ffffffcc!important;box-shadow:0 0 0 1px #7f8ca366,0 12px 34px #1a2a4a47!important}
+#desk>.strip:first-child:not(:has(#docs)){background:var(--glass),linear-gradient(100deg,#bcd4f5,#d3e0f3 38%,#d9e9e0 72%,#f4dccb);border-bottom:1px solid #a9b7cc}
+@media(prefers-reduced-transparency:reduce){#fly3{backdrop-filter:none;background:#fff!important}}
+#desk.projection :is(#rail,#toc,#clip3,#left3,#props){display:none!important}
+#ask9{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:21;display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:94vw;padding:10px 12px 10px 20px;border:1px solid #ffffffcc;border-radius:16px;color:#22252e;background:linear-gradient(#fffffff2,#f1f5fcd9);box-shadow:0 0 0 1px #0003,0 12px 34px #0006;backdrop-filter:blur(14px)}
+#ask9[hidden],#desk:not(.projection) #ask9{display:none}
+#ask9 b{margin-right:6px;font-size:17px}
+#desk #ask9 button{min-height:42px;padding:0 16px;border:1px solid #c9ccd6;border-radius:10px;background:#fff;color:#22252e;font-size:16px}
+#desk #ask9 button.yes{border-color:transparent;color:#fff;font-weight:700;background:linear-gradient(#ffffff47,#ffffff14 49%,#0000 50%,#ffffff1f) var(--accent)}
 /* 側邊面板 */
-#rail .th:not(:has(canvas))::before{content:"";display:block;margin:0 auto;width:calc((var(--th,123px) - 18px)*var(--pw,.877));aspect-ratio:var(--pr,.707);background:#fff;border:1px solid #d3dcdf;border-radius:2px;box-sizing:border-box}
-#desk #defBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 14px;padding:10px 14px;border:1px solid #9fcfc4;border-radius:12px;background:#e7f3f0;font-size:14px;text-align:left}#desk #defBox[hidden]{display:none}#desk #defBox span{flex:1 1 260px}#desk #introEdit #defBox button{margin:0;padding:6px 14px;font-size:14px}
+#rail .th:not(:has(canvas))::before{content:"";display:block;margin:0 auto;width:calc((var(--th,123px) - 18px)*var(--pw,.877));aspect-ratio:var(--pr,.707);background:#fff;border:1px solid #d9dae1;border-radius:2px;box-sizing:border-box}
+#desk #defBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:12px 0 14px;padding:10px 14px;border:1px solid #c3c5ce;border-radius:12px;background:#e9f1fe;font-size:14px;text-align:left}#desk #defBox[hidden]{display:none}#desk #defBox span{flex:1 1 260px}#desk #introEdit #defBox button{margin:0;padding:6px 14px;font-size:14px}
 #desk.wide #quick3 button[hidden]{display:none}#desk.wide #quick3 button:disabled{opacity:.35}
 @media(min-width:1180px) and (max-width:1339px){#desk.wide #modes .tabs button{padding:0 7px}}
 @media(max-width:1179px){#desk.wide #modes :is(#keep3,#saveEdit){display:none}#desk.wide #modes #fold3{margin-left:auto}}
@@ -1108,18 +1134,18 @@ main button,main a{border-radius:8px}
 #desk #railHead{position:absolute;z-index:6;box-sizing:border-box;padding:6px 8px 6px 10px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
 #desk .rowG{display:flex;align-items:center;gap:2px}#desk .rowG[hidden]{display:none}#desk #railHead .rowG+.rowG{margin-top:5px;gap:8px}
 #desk #railHead b{flex:1;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
-#desk .icoG{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#34465f}
-#desk .icoG:hover:not(:disabled){background:#e7f3f0;color:#0a5c50}#desk .icoG:disabled{opacity:.35}
+#desk .icoG{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:#424451}
+#desk .icoG:hover:not(:disabled){background:#e9f1fe;color:#174da6}#desk .icoG:disabled{opacity:.35}
 #desk .icoG svg{display:block;width:20px;height:20px;margin:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #desk #editPagesBtn{flex:none;min-height:28px;margin:0;padding:2px 8px;font-size:13px;white-space:nowrap;background:#c2410c;border-color:#c2410c;color:#fff;font-weight:600}
-#desk #railHead.editing{background:#e7f3f0}#desk #railHead.editing #editPagesBtn{padding:2px 14px;background:var(--blue);border-color:var(--blue)}
+#desk #railHead.editing{background:#e9f1fe}#desk #railHead.editing #editPagesBtn{padding:2px 14px;background:var(--blue);border-color:var(--blue)}
 #desk #sizeBox{display:flex;align-items:center;gap:4px;flex:1;min-width:0;margin:0}#desk #sizeBox input{position:static;flex:1;min-width:0;width:30px;max-width:180px;height:20px;margin:0 0 0 auto;padding:0;accent-color:var(--blue)}
-#desk #sizeBox i{flex:none;border:solid transparent;border-bottom-color:#7a8b99;border-top:0}#desk #sizeBox .smallG{margin-left:auto;border-width:0 5px 7px}#desk #sizeBox .smallG+input{margin-left:0}#desk #sizeBox .bigG{border-width:0 8px 11px}
+#desk #sizeBox i{flex:none;border:solid transparent;border-bottom-color:#878891;border-top:0}#desk #sizeBox .smallG{margin-left:auto;border-width:0 5px 7px}#desk #sizeBox .smallG+input{margin-left:0}#desk #sizeBox .bigG{border-width:0 8px 11px}
 #desk #railHead #toolsG{gap:2px;justify-content:flex-start}#desk #toolsG hr{width:1px;height:20px;margin:0 2px;border:0;background:var(--line)}#desk #toolsG [data-do=刪除]{color:#b3372f}#desk #railHead #toolsG .icoG{width:24px}
 #desk :is(#toc,#clip3){padding:8px 10px}#desk :is(#toc,#clip3) .pHead b{font-size:14px}#desk :is(#tocTools,#clipTools){padding:6px 0;border-bottom:1px solid var(--line);gap:4px}#desk :is(#tocTools,#clipTools) .icoG{width:32px;height:32px}#desk :is(#tocTools,#clipTools) .icoG svg{width:22px;height:22px}#desk #tocMenu{margin-right:6px}
 #desk #gripG{position:absolute;top:0;bottom:0;width:8px;z-index:7;cursor:col-resize;touch-action:none}#desk #gripG[hidden]{display:none}#desk #gripG.shut{width:0;cursor:default}
 #desk #gripG:not(.shut):is(:hover,.pull){background:linear-gradient(90deg,transparent 3px,var(--blue) 3px 5px,transparent 5px)}
-#desk #foldG{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:16px;height:52px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 9px 9px 0;background:#fff;color:#34465f;cursor:pointer}
+#desk #foldG{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:16px;height:52px;min-width:0;min-height:0;margin:0;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 9px 9px 0;background:#fff;color:#424451;cursor:pointer}
 #desk #gripG.shut #foldG{left:0}#desk #foldG:hover{background:var(--blue);color:#fff}#desk #foldG svg{width:12px;height:12px;margin:0;fill:currentColor;stroke:none}
 #desk.wide:has(#rail:not([hidden])) #railBtn,#desk.wide:has(#toc:not([hidden])) #bookmarks,#desk.wide:has(#clip3:not([hidden])) #clip8{box-shadow:inset 3px 0 0 var(--blue)}
 @media(pointer:coarse){#desk #rail .th{touch-action:pan-y}#desk #editPagesBtn{min-height:36px}#desk .icoG{width:34px;height:36px}#desk #railHead #toolsG .icoG{width:28px;height:42px}#desk #foldG{width:24px;height:64px}#desk #sizeBox input{height:30px}
@@ -1135,7 +1161,7 @@ main button,main a{border-radius:8px}
 @media(max-width:1060px){#desk.wide #menus3>:last-child{display:none}}
 @media(max-width:420px){#desk>.strip:first-child .theme3{width:52px;margin-left:0;padding:0 4px}#desk>.strip:first-child{padding-left:8px;padding-right:8px}#desk>.strip:first-child button:not(.theme3){padding-left:7px;padding-right:7px}}
 @media(prefers-reduced-motion:reduce){#desk .theme3,#desk .theme3 i{transition:none}}
-#desk #railHead.editing{background:#e7f3f0}#desk #railHead.editing #editPagesBtn{padding:3px 16px;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+#desk #railHead.editing{background:#e9f1fe}#desk #railHead.editing #editPagesBtn{padding:3px 16px;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 #desk #rail .th .acts,#desk #rail:has(.th:hover) .th .acts{display:none!important}
 #desk #rail.editing .th[aria-pressed=true] .acts{display:grid!important;grid-template-columns:repeat(4,1fr) 8px 1fr;position:static;margin:4px 0 6px;padding:3px}
 #desk #rail .acts button{width:auto;height:30px}#desk #rail .acts button:last-child{grid-column:-2;color:#ffb4a8}
@@ -1148,145 +1174,145 @@ main button,main a{border-radius:8px}
 <dialog id="cropCheck" style="border:0;border-radius:12px;max-width:min(400px,94vw)"><p>保留框選區域？裁剪只會隱藏外圍內容，無法用來遮蔽機密資料。</p><div class="strip"><button id="yesCrop" class="primary">裁剪此頁</button><button id="noCrop">取消</button></div></dialog>
 
 </div>
-<main><button id="backEdit">回到 PDF 編輯器</button><header><span>PDF 編輯小幫手　／　文件工具</span><em>●　本機處理</em></header>
+<main><button id="backEdit">回到 PDF 編輯器</button><header><span>Leafold PDF　／　文件工具</span><em>●　本機處理</em></header>
 <style>
-nav{display:flex;gap:4px;background:#e0eaea;border-radius:13px;padding:5px;margin-top:22px}nav button{background:transparent;color:#3f5660;padding:10px 2px;font-size:clamp(13px,3.3vw,16px)}nav button[aria-pressed=true]{background:white;color:#0c7c6c;box-shadow:0 1px 5px #0a5c5022}#convert input[type=file]{width:100%;border:2px dashed #93d1c6;background:#f4faf9;padding:22px 10px;border-radius:12px;font:inherit}::file-selector-button{background:#dcf1ed;color:#0a5c50;padding:10px;border:0;border-radius:6px;margin-right:8px}#convert>*+*{margin-top:16px}#convert .stop[hidden]{display:none}#strategy{width:100%}#strategy[hidden]{display:none}#lookBox{display:grid;gap:6px;text-align:left;margin-bottom:12px;font-weight:600}#lookBox[hidden]{display:none}#docx{display:block;background:#0c7c6c;color:#fff;text-align:center;text-decoration:none;font-weight:700;padding:14px;border-radius:12px}textarea{width:100%;padding:12px;font:inherit;min-height:230px;border:1px solid #93d1c6;border-radius:10px}#images img{width:100%;border:1px solid #dae2f0}#images a,#export a{background:#107362;margin:8px 0 20px}#render{position:absolute;left:-30000px;top:0;width:1200px}#status{color:#0a5c50}select{padding:8px;border:1px solid #93d1c6;border-radius:8px;font:inherit;max-width:100%}
+nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margin-top:22px}nav button{background:transparent;color:#4f5261;padding:10px 2px;font-size:clamp(13px,3.3vw,16px)}nav button[aria-pressed=true]{background:white;color:#1e68df;box-shadow:0 1px 5px #174da622}#convert input[type=file]{width:100%;border:2px dashed #adc7f0;background:#f6f9ff;padding:22px 10px;border-radius:12px;font:inherit}::file-selector-button{background:#e3edfe;color:#174da6;padding:10px;border:0;border-radius:6px;margin-right:8px}#convert>*+*{margin-top:16px}#convert .stop[hidden]{display:none}#strategy{width:100%}#strategy[hidden]{display:none}#lookBox{display:grid;gap:6px;text-align:left;margin-bottom:12px;font-weight:600}#lookBox[hidden]{display:none}#docx{display:block;background:#1e68df;color:#fff;text-align:center;text-decoration:none;font-weight:700;padding:14px;border-radius:12px}textarea{width:100%;padding:12px;font:inherit;min-height:230px;border:1px solid #adc7f0;border-radius:10px}#images img{width:100%;border:1px solid #e0e1e8}#images a,#export a{background:#1c61cf;margin:8px 0 20px}#render{position:absolute;left:-30000px;top:0;width:1200px}#status{color:#174da6}select{padding:8px;border:1px solid #adc7f0;border-radius:8px;font:inherit;max-width:100%}
 #quit[hidden]{display:none!important}</style><style id="darkCss">
-:root.dark body{background:#192433;color:#c3d4e9}
-:root.dark em{color:#90dfcf;background:#1a3c32}
-:root.dark p,:root.dark small{color:#acb8c6}
-:root.dark #compress>section,:root.dark main>section{background:#1b2224;border:1px solid #3c4a5e;box-shadow:0 10px 38px #0001}
-:root.dark button,:root.dark a{border:0;background:#0c7c6c;color:white}
-:root.dark #pick{background:#1e2a28;border:2px dashed #446a63;color:#90dfd3}
-:root.dark #pick:hover,:root.dark #pick.over{background:#1c3b35;border-color:#31c4af}
-:root.dark label span{border:1px solid #3f4f63}
-:root.dark input:checked+span{background:#1a3530;color:#90dfd3;border-color:#31c4af;box-shadow:0 0 0 1px #000f}
+:root.dark body{background:#242428;color:#c3d4e9}
+:root.dark em{color:#90aedf;background:#18263e}
+:root.dark p,:root.dark small{color:#b5b6bd}
+:root.dark #compress>section,:root.dark main>section{background:#1e1e21;border:1px solid #494952;box-shadow:0 10px 38px #0001}
+:root.dark button,:root.dark a{border:0;background:#1e68df;color:white}
+:root.dark #pick{background:#1d212b;border:2px dashed #44526a;color:#90aedf}
+:root.dark #pick:hover,:root.dark #pick.over{background:#19273f;border-color:#336dca}
+:root.dark label span{border:1px solid #4c4d56}
+:root.dark input:checked+span{background:#162339;color:#90aedf;border-color:#336dca;box-shadow:0 0 0 1px #000f}
 :root.dark input:focus-visible+span{outline:3px solid orange}
-:root.dark #out{background:#107362}
-:root.dark progress{accent-color:#0c7c6c}
-:root.dark footer{color:#adb9c8}
-:root.dark #desk{background:#242d3d;color:#c9d3e0}
-:root.dark #desk button{color:#c1cfe1;background:#1b2224;border:1px solid #3d495e}
-:root.dark #desk button:hover,:root.dark #desk button[aria-pressed=true]{color:#90dfd3;background:#18253e;border-color:#495672}
+:root.dark #out{background:#1c61cf}
+:root.dark progress{accent-color:#1e68df}
+:root.dark footer{color:#b6b7bf}
+:root.dark #desk{background:#2e2e33;color:#d0d2d8}
+:root.dark #desk button{color:#cbced7;background:#1e1e21;border:1px solid #494952}
+:root.dark #desk button:hover,:root.dark #desk button[aria-pressed=true]{color:#90aedf;background:#18253e;border-color:#495672}
 :root.dark #desk .primary{background:#1955cc;color:white;border-color:#3162c4}
-:root.dark #desk .strip{background:#1b2224;border-bottom:1px solid #3e4c61}
-:root.dark #desk :is(select,input,textarea){border:1px solid #414f66;background:#1b2224;color:inherit}
+:root.dark #desk .strip{background:#1e1e21;border-bottom:1px solid #4b4b54}
+:root.dark #desk :is(select,input,textarea){border:1px solid #4e4f58;background:#1e1e21;color:inherit}
 :root.dark #paper{background:white;box-shadow:0 3px 18px #14223526}
-:root.dark #desk #foot{background:#1d2129}
-:root.dark #desk #letter{border:0;color:#c2d1e4}
-:root.dark #desk .line{background:#273345}
-:root.dark #desk{--navy:#cfe6ec;--blue:#4fc7b4;--bg:#121a1e;background:var(--bg)}
-:root.dark #desk>.strip:first-child{background:#17465a;color:white;border:none}
-:root.dark #desk>.strip:first-child button:not(.primary){background:#263d59;color:#fff;border-color:#5c7699}
-:root.dark #desk .brand b{color:#8bdacb}
-:root.dark #desk .drop{border:2px dashed #47596f;background:#1b2224}
+:root.dark #desk #foot{background:#212125}
+:root.dark #desk #letter{border:0;color:#cdcfd9}
+:root.dark #desk .line{background:#333439}
+:root.dark #desk{--navy:#dfe5f2;--blue:#6ea6ff;--bg:#1b1b1e;background:var(--bg)}
+:root.dark #desk>.strip:first-child{background:#2c3a58;color:white;border:none}
+:root.dark #desk>.strip:first-child button:not(.primary){background:#383b4a;color:#fff;border-color:#737482}
+:root.dark #desk .brand b{color:#b6cdf2}
+:root.dark #desk .drop{border:2px dashed #555660;background:#1e1e21}
 :root.dark #desk .quick button{color:var(--navy)}
-:root.dark #desk .quick button:hover{border-color:#35c0aa}
-:root.dark #desk .bar{background:#1b2224;border-bottom:1px solid #3d4a60}
+:root.dark #desk .quick button:hover{border-color:#6792d9}
+:root.dark #desk .bar{background:#1e1e21;border-bottom:1px solid #4a4a53}
 :root.dark #desk .bar button{border-color:transparent}
-:root.dark #desk #modes button.active{border-bottom:3px solid #35c0aa;color:var(--blue)}
-:root.dark #desk #rail{background:#1c2029;border-right:1px solid #3d4d60}
+:root.dark #desk #modes button.active{border-bottom:3px solid #6792d9;color:var(--blue)}
+:root.dark #desk #rail{background:#212124;border-right:1px solid #4a4a53}
 :root.dark #rail canvas{box-shadow:0 1px 4px #0004}
-:root.dark #desk #props{background:#1b2224}
-:root.dark #desk #stage{background:#2c3a4a}
-:root.dark #desk dialog{border:0;color:#b9cbe4}
+:root.dark #desk #props{background:#1e1e21}
+:root.dark #desk #stage{background:#38383e}
+:root.dark #desk dialog{border:0;color:#c7cad6}
 :root.dark #desk dialog::backdrop{background:#11243b85}
-:root.dark #desk #promptBody .q{border-bottom:1px solid #45586d}
+:root.dark #desk #promptBody .q{border-bottom:1px solid #54545e}
 :root.dark #desk #clock{color:#df9090}
-:root.dark #desk #viewbar button{border-color:#3d4a5f}
-:root.dark #desk.projection #stage{background:#242d3e}
+:root.dark #desk #viewbar button{border-color:#494a53}
+:root.dark #desk.projection #stage{background:#2b2d34}
 @media(max-width:800px){:root.dark #desk #props,:root.dark #desk #rail{box-shadow:0 0 12px #0005}}
-:root.dark #desk #introEdit :is(#install3,#guide8){color:#90dfd3;background:transparent;border:none}
-:root.dark #desk #classroom button,:root.dark #desk #publish button,:root.dark #desk #organize button{border-right:1px solid #3c495e}
+:root.dark #desk #introEdit :is(#install3,#guide8){color:#90aedf;background:transparent;border:none}
+:root.dark #desk #classroom button,:root.dark #desk #publish button,:root.dark #desk #organize button{border-right:1px solid #484951}
 :root.dark #desk #tools3 button:hover{background:#17223b}
 :root.dark #desk #tools3 button[aria-pressed=true]{box-shadow:inset 0 -2px #000f}
-:root.dark #desk #docs{background:#223144;border-bottom:1px solid #435368}
-:root.dark #desk #docs div{background:#1b2939;border-top:3px solid transparent}
-:root.dark #desk #docs div.current{background:#1b2224;border-color:#316dc4}
+:root.dark #desk #docs{background:#303135;border-bottom:1px solid #50515b}
+:root.dark #desk #docs div{background:#28282c;border-top:3px solid transparent}
+:root.dark #desk #docs div.current{background:#1e1e21;border-color:#316dc4}
 :root.dark #desk #docs button{background:transparent;border:none}
 :root.dark #desk #docs div.current button{color:#90b0df}
 :root.dark #desk #docs button:hover{background:#1e334d}
 :root.dark #desk #modes{background:#1d242c}
-:root.dark #desk #modes .active{background:#1b2224}
+:root.dark #desk #modes .active{background:#1e1e21}
 :root.dark #desk .bar button svg{stroke:#90b4df;fill:none}
 :root.dark #desk #tools3 button[aria-pressed=true]{background:#192940}
 :root.dark #desk #tools3 .bar button:hover{background:#18263d}
 :root.dark #desk .bar #cut svg,:root.dark #desk .bar #insert svg,:root.dark #desk .bar #artPen svg{stroke:#df9098}
 :root.dark #desk #rail .th.chosen{border:2px solid #c67c32;background:#392b16}
-:root.dark #desk #rail:before{color:#b5bfcf}
+:root.dark #desk #rail:before{color:#bebfc6}
 :root.dark #desk #selected3{background:#382c16}
-:root.dark #desk #status3{color:#aebdd1}
-:root.dark #desk #props{border-left:1px solid #44566b}
-:root.dark #desk #tools3 .bar .group3{border-left:1px solid #435269}
+:root.dark #desk #status3{color:#b9bbc5}
+:root.dark #desk #props{border-left:1px solid #52535d}
+:root.dark #desk #tools3 .bar .group3{border-left:1px solid #51515b}
 :root.dark #desk #modes .active{background:#1a2943;color:#90b1df}
-:root.dark #desk #rail .th[aria-pressed=true]{border-color:#31c4af;box-shadow:0 0 0 1px #000f}
+:root.dark #desk #rail .th[aria-pressed=true]{border-color:#336dca;box-shadow:0 0 0 1px #000f}
 :root.dark #desk #rail .th.chosen{box-shadow:0 0 0 2px #e39a41}
 :root.dark #desk #deskhelp{border:0;background:transparent;color:#a1b9dd}
 :root.dark #desk #art button[data-tool=pen] svg{stroke:#df9095}
 :root.dark #desk #art button[data-tool=light] svg{stroke:#dfc590;fill:#ffe47c}
-:root.dark #desk #cropLab{background:#1b2224}
-:root.dark #cropLab .labHead,:root.dark #cropLab .labFoot{background:#1b2224}
-:root.dark #cropLab .labHead{border-bottom:1px solid #3d4a5f}
-:root.dark #cropLab .labFoot{border-top:1px solid #3d4a5f}
-:root.dark #cropLab .labPreview{background:#1f2b3d}
-:root.dark #cropLab #frameCanvas{box-shadow:0 1px 8px #0004;background:#1b2224}
-:root.dark #desk #outMini{border:1px solid #475669}
+:root.dark #desk #cropLab{background:#1e1e21}
+:root.dark #cropLab .labHead,:root.dark #cropLab .labFoot{background:#1e1e21}
+:root.dark #cropLab .labHead{border-bottom:1px solid #494a53}
+:root.dark #cropLab .labFoot{border-top:1px solid #494a53}
+:root.dark #cropLab .labPreview{background:#2c2c31}
+:root.dark #cropLab #frameCanvas{box-shadow:0 1px 8px #0004;background:#1e1e21}
+:root.dark #desk #outMini{border:1px solid #53535d}
 :root.dark #cropLab #summary31{background:#162439}
 :root.dark #desk #trimBox31{border:1px solid var(--line)}
 :root.dark #desk #trimBox31 legend{color:var(--muted)}
 :root.dark #desk #msg31{color:#dfac90}
-:root.dark body,:root.dark #desk{--bg:#121a1e;--navy:#cfe6ec;--blue:#4fc7b4;--ink:#e3eaee;--muted:#a3b3bd;--line:#33434b;--soft:#121a1e;--sel:#1c4640;--canvas:#0b1114}
+:root.dark body,:root.dark #desk{--bg:#1b1b1e;--navy:#dfe5f2;--blue:#6ea6ff;--ink:#ececef;--muted:#a9a9b2;--line:#3c3c43;--soft:#1b1b1e;--sel:#233a63;--canvas:#131315}
 :root.dark #desk{background:var(--soft);color:var(--ink)}
 :root.dark #desk button{border-color:var(--line);color:var(--ink)}
-:root.dark #desk .primary{color:#fff;background:#0c7c6c;border-color:#35c0aa}
-:root.dark #desk .primary:hover:not(:disabled){color:#fff;background:#095f53;border-color:#31c4af}
+:root.dark #desk .primary{color:#fff;background:#2766cf;border-color:#6792d9}
+:root.dark #desk .primary:hover:not(:disabled){color:#fff;background:#1750ab;border-color:#316ac4}
 :root.dark #desk :focus-visible,:root.dark main :focus-visible{outline:3px solid #716048}
-:root.dark #desk :is(select,input,textarea){border-color:#425167}
+:root.dark #desk :is(select,input,textarea){border-color:#4f505a}
 :root.dark #desk>.strip:first-child button:not(.primary){background:transparent;border-color:transparent;color:#dfe8f4}
-:root.dark #desk>.strip:first-child button:not(.primary):hover{background:#1f4f63;color:#fff}
-:root.dark #desk>.strip:first-child .primary{background:#0e8573;border-color:#31c4ae}
-:root.dark #desk .brand{border-right:1px solid #498fac}
+:root.dark #desk>.strip:first-child button:not(.primary):hover{background:#414962;color:#fff}
+:root.dark #desk>.strip:first-child .primary{background:#2c72e2;border-color:#3f76cf}
+:root.dark #desk .brand{border-right:1px solid #3169c4}
 :root.dark #desk #titleFile{color:#dfe8f4}
-:root.dark #desk #modes{background:#1b2224;border-bottom:1px solid var(--line)}
+:root.dark #desk #modes{background:#1e1e21;border-bottom:1px solid var(--line)}
 :root.dark #desk #modes .tabs{border:solid var(--line);border-width:0 1px}
-:root.dark #desk #modes button{background:transparent;color:#b8c6d8}
-:root.dark #desk #modes button:hover:not(:disabled){background:#1e3432;color:var(--ink);border-color:transparent}
+:root.dark #desk #modes button{background:transparent;color:#c3c4ce}
+:root.dark #desk #modes button:hover:not(:disabled){background:#17253b;color:var(--ink);border-color:transparent}
 :root.dark #desk #modes button svg{stroke:currentColor}
 :root.dark #desk #modes .tabs button{border-width:3px 0}
-:root.dark #desk #modes .tabs button.active{background:transparent;color:var(--blue);border-bottom:3px solid #35c0aa}
+:root.dark #desk #modes .tabs button.active{background:transparent;color:var(--blue);border-bottom:3px solid #6792d9}
 :root.dark #desk #toolSearch{background:var(--soft)}
 :root.dark #desk #tools3 .bar{background:var(--soft);border-color:var(--line)}
-:root.dark #desk #tools3 .bar button{border:1px solid transparent;background:transparent;color:#bdcadd}
-:root.dark #desk #tools3 .bar button svg{stroke:#90dfd6}
-:root.dark #desk #tools3 .bar button:hover{background:#1b2224;border-color:var(--line)}
-:root.dark #desk #tools3 .bar button[aria-pressed=true]{background:var(--sel);border-color:#446a63;box-shadow:none;color:#90dfd3}
+:root.dark #desk #tools3 .bar button{border:1px solid transparent;background:transparent;color:#c7c9d3}
+:root.dark #desk #tools3 .bar button svg{stroke:#90afdf}
+:root.dark #desk #tools3 .bar button:hover{background:#1e1e21;border-color:var(--line)}
+:root.dark #desk #tools3 .bar button[aria-pressed=true]{background:var(--sel);border-color:#44526a;box-shadow:none;color:#90aedf}
 :root.dark #desk #tools3 .bar .group3{border-left:1px solid transparent}
-:root.dark #desk #tools3 .bar .group3:before{background:#2b3a4e}
-:root.dark #desk #docs{background:#23353a;border-color:var(--line)}
+:root.dark #desk #tools3 .bar .group3:before{background:#393a3f}
+:root.dark #desk #docs{background:#2c2c31;border-color:var(--line)}
 :root.dark #desk #docs div{background:transparent;border:1px solid transparent;border-bottom:0}
-:root.dark #desk #docs div:hover{background:#1d3131}
-:root.dark #desk #docs div.current{background:#1b2224;border-color:var(--line);box-shadow:inset 0 2px var(--blue)}
+:root.dark #desk #docs div:hover{background:#252529}
+:root.dark #desk #docs div.current{background:#1e1e21;border-color:var(--line);box-shadow:inset 0 2px var(--blue)}
 :root.dark #desk #docs div.current button:first-child{color:var(--ink)}
 :root.dark #desk #docs button:hover{background:transparent}
 :root.dark #desk #docs button:last-child{color:var(--muted)}
-:root.dark #desk #docs button:last-child:hover{background:#253346;color:var(--ink)}
-:root.dark #desk #rail{background:#1b2224;border-color:var(--line)}
+:root.dark #desk #docs button:last-child:hover{background:#333338;color:var(--ink)}
+:root.dark #desk #rail{background:#1e1e21;border-color:var(--line)}
 :root.dark #desk #rail:before{color:var(--muted)}
 :root.dark #desk #rail .th{border:2px solid transparent;color:var(--muted);background:transparent}
 :root.dark #desk #rail .th:hover{background:var(--soft)}
-:root.dark #desk #rail .th[aria-pressed=true]{background:var(--sel);border-color:#35c0aa;box-shadow:none;color:#90dfd3}
+:root.dark #desk #rail .th[aria-pressed=true]{background:var(--sel);border-color:#6792d9;box-shadow:none;color:#90aedf}
 :root.dark #desk #rail .th.chosen{border-color:#c68432;box-shadow:none}
-:root.dark #rail canvas{box-shadow:0 0 0 1px #d5dde8,0 1px 4px #0003}
+:root.dark #rail canvas{box-shadow:0 0 0 1px #dbdce2,0 1px 4px #0003}
 :root.dark #rail input{accent-color:#c8720f}
 :root.dark #desk #stage{background:var(--canvas)}
 :root.dark #paper{box-shadow:0 1px 2px #1422352e,0 6px 22px #1422351f}
 :root.dark #desk #props{border-color:var(--line)}
 :root.dark #desk #delObj{color:#df9090;border-color:#674242}
 :root.dark #desk #selected3{background:#372b15;border-color:#61553e}
-:root.dark #desk #selected3 button{background:#1b2224;border-color:#645740}
+:root.dark #desk #selected3 button{background:#1e1e21;border-color:#645740}
 :root.dark #desk #selected3 #delete3{color:#df9090}
 :root.dark #desk #selected3 #cancel3{background:transparent;border-color:transparent}
-:root.dark #desk #base{background:#1b2224;border-top:1px solid var(--line)}
+:root.dark #desk #base{background:#1e1e21;border-top:1px solid var(--line)}
 :root.dark #desk #foot{background:transparent;color:var(--muted)}
 :root.dark #desk #viewbar{border:0;background:transparent}
 :root.dark #desk #viewbar button{border-color:transparent}
@@ -1294,81 +1320,81 @@ nav{display:flex;gap:4px;background:#e0eaea;border-radius:13px;padding:5px;margi
 :root.dark #desk #viewbar #total{color:var(--muted)}
 :root.dark #desk #viewbar #status3{color:var(--muted)}
 :root.dark #desk #introEdit :is(#install3,#deskhelp,#guide8){color:var(--blue)}
-:root.dark #desk .drop{border:2px dashed #446b64}
-:root.dark #desk #introEdit .quick button svg{background:#1c3832;stroke:var(--blue);fill:none}
+:root.dark #desk .drop{border:2px dashed #53535d}
+:root.dark #desk #introEdit .quick button svg{background:#17253c;stroke:var(--blue);fill:none}
 :root.dark #desk #introEdit .quick small{color:var(--muted)}
 :root.dark #desk #introEdit .note{color:var(--muted)}
 :root.dark #desk dialog{box-shadow:0 18px 60px #0008;color:var(--ink)}
-:root.dark #desk #cropLab .labPreview{background:#1f2a3a}
+:root.dark #desk #cropLab .labPreview{background:#2a2a2f}
 :root.dark #desk #cropLab label{color:var(--muted)}
 :root.dark #desk #cropLab :is(input:not([type=checkbox]),select){color:var(--ink)}
-:root.dark #cropLab #summary31{background:#1a332d}
+:root.dark #cropLab #summary31{background:#162237}
 :root.dark #desk #portal3{border:0;background:transparent;color:var(--blue)}
-:root.dark #desk a.get3{background:#0c7c6c;color:#fff}
-:root.dark #desk a.get3:hover{background:#095f53}
+:root.dark #desk a.get3{background:#2766cf;color:#fff}
+:root.dark #desk a.get3:hover{background:#1750ab}
 :root.dark #desk #pickSide{border:1px solid var(--line);background:var(--soft)}
 :root.dark #desk #pickCount{color:var(--blue)}
 :root.dark #desk #pickText[aria-invalid=true]{border-color:#c43f31;background:#371a15}
-:root.dark #desk #pickQuick button{background:#1b2224}
-:root.dark #desk .pick{border:2px solid transparent;background:#1b2224}
-:root.dark #desk .pick.on{border-color:#35c0aa;background:var(--sel)}
+:root.dark #desk #pickQuick button{background:#1e1e21}
+:root.dark #desk .pick{border:2px solid transparent;background:#1e1e21}
+:root.dark #desk .pick.on{border-color:#6792d9;background:var(--sel)}
 :root.dark #desk .pick.view{box-shadow:inset 0 0 0 2px #f0a030}
 :root.dark #desk .pick button{border:0;background:transparent}
-:root.dark #desk .pick button span{background:#1b2224;box-shadow:0 0 0 1px #d5dde8}
+:root.dark #desk .pick button span{background:#1e1e21;box-shadow:0 0 0 1px #dbdce2}
 :root.dark #desk .pick input{accent-color:var(--blue)}
-:root.dark #desk #turnWrap{background:#1f2a3a}
-:root.dark #turnPage{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk #turnWrap{background:#2a2a2f}
+:root.dark #turnPage{background:#1e1e21;box-shadow:0 1px 8px #0005}
 :root.dark #desk #turnNo{color:var(--muted)}
 :root.dark #desk .chk3{color:var(--ink)}
 :root.dark #desk .chk3 input{accent-color:var(--blue)}
 :root.dark #desk .nav3 span{color:var(--ink)}
-:root.dark #desk #redWrap{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk #redWrap{background:#1e1e21;box-shadow:0 1px 8px #0005}
 :root.dark #desk .step3{color:var(--ink)}
-:root.dark #desk .chips3 button[aria-pressed=true]{border-color:#35c0aa;background:var(--sel);color:#90dfd3}
+:root.dark #desk .chips3 button[aria-pressed=true]{border-color:#6792d9;background:var(--sel);color:#90aedf}
 :root.dark #desk #mgInfo{color:var(--ink)}
-:root.dark #phPoly{fill:#90dfd422;stroke:#90dfd3}
-:root.dark #desk .corner3{border:3px solid #31c4af;background:#1b222480}
+:root.dark #phPoly{fill:#90aedf22;stroke:#90aedf}
+:root.dark #desk .corner3{border:3px solid #336dca;background:#1e1e2180}
 :root.dark #desk #phResult canvas{box-shadow:0 1px 8px #0005}
-:root.dark #desk #talkBar{background:#1b2224;border-top:2px solid #35c0aa}
+:root.dark #desk #talkBar{background:#1e1e21;border-top:2px solid #6792d9}
 :root.dark #desk #talkText{color:var(--ink)}
 :root.dark #desk #dfView figcaption{color:var(--muted)}
 :root.dark #desk #dfView canvas{box-shadow:0 1px 8px #0005}
 :root.dark #desk #dfSet p{color:var(--ink)}
-:root.dark #desk #dfList button[aria-pressed=true]{border-color:#35c0aa;background:var(--sel)}
+:root.dark #desk #dfList button[aria-pressed=true]{border-color:#6792d9;background:var(--sel)}
 :root.dark #desk #qrInfo,:root.dark #desk #zyInfo{color:var(--ink)}
-:root.dark #desk #zyView{background:#1f2a3a}
-:root.dark #desk #zyView canvas{background:#1b2224}
-:root.dark #desk #gtPic{box-shadow:0 1px 8px #0005;background:#24313d}
+:root.dark #desk #zyView{background:#2a2a2f}
+:root.dark #desk #zyView canvas{background:#1e1e21}
+:root.dark #desk #gtPic{box-shadow:0 1px 8px #0005;background:#2e2e33}
 :root.dark #desk #tcFrom{color:var(--ink)}
 :root.dark #desk #redSum{color:var(--ink)}
-:root.dark #desk #joinWrap{background:#1f2a3a}
-:root.dark #desk #joinPic{background:#1b2224;box-shadow:0 1px 8px #0005}
+:root.dark #desk #joinWrap{background:#2a2a2f}
+:root.dark #desk #joinPic{background:#1e1e21;box-shadow:0 1px 8px #0005}
 :root.dark #desk #joinNo{color:var(--ink)}
 :root.dark #desk #halfNo{color:var(--muted)}
-:root.dark #desk #halfWrap{background:#1f2a3a}
-:root.dark #desk #halfBox{background:#1b2224;box-shadow:0 1px 8px #0005}
-:root.dark #desk :is(#swapList,#noteList){border:1px solid #405d59}
-:root.dark #desk #swapList label{border-bottom:1px solid #3a5a52}
+:root.dark #desk #halfWrap{background:#2a2a2f}
+:root.dark #desk #halfBox{background:#1e1e21;box-shadow:0 1px 8px #0005}
+:root.dark #desk :is(#swapList,#noteList){border:1px solid #4a4a53}
+:root.dark #desk #swapList label{border-bottom:1px solid #46464e}
 :root.dark #desk #swapList span{border:0;background:none}
-:root.dark #desk #swapList b{color:#90dfd4}
+:root.dark #desk #swapList b{color:#90afdf}
 :root.dark #desk #swapList mark{background:#625218;color:inherit}
-:root.dark #desk #noteList button{border:0;border-bottom:1px solid #3a5a52;background:none}
-:root.dark #desk #noteList button:hover{background:#1d3630}
-:root.dark #desk #noteList b{color:#90dfd4}
-:root.dark #desk #noteList i{border:1px solid #7a7a7a22}
-:root.dark #desk #noteList .dim{color:#a6b4c3}
+:root.dark #desk #noteList button{border:0;border-bottom:1px solid #46464e;background:none}
+:root.dark #desk #noteList button:hover{background:#17253b}
+:root.dark #desk #noteList b{color:#90afdf}
+:root.dark #desk #noteList i{border:1px solid #73748222}
+:root.dark #desk #noteList .dim{color:#b0b2b9}
 :root.dark #desk #whitePair canvas{box-shadow:0 1px 8px #0005}
-:root.dark #desk #whitePair figcaption{color:#aebdd1}
+:root.dark #desk #whitePair figcaption{color:#b9bbc5}
 :root.dark #desk #halfAt{accent-color:var(--blue)}
 :root.dark #desk .line3 span{color:var(--ink)}
-:root.dark #desk #reader{background:#2a323e}
-:root.dark #desk :is(#rdTop,#rdBottom){background:#12394a;color:#e8eef7}
+:root.dark #desk #reader{background:#303137}
+:root.dark #desk :is(#rdTop,#rdBottom){background:#2f3546;color:#e8eef7}
 :root.dark #desk :is(#rdTop,#rdBottom) button{background:transparent;border:1px solid transparent;color:#e8eef7}
-:root.dark #desk :is(#rdTop,#rdBottom) button:hover:not(:disabled){background:#1f4f63}
-:root.dark #desk #rdDoc{background:#1a4354;color:#e8eef7;border-color:#498fac}
+:root.dark #desk :is(#rdTop,#rdBottom) button:hover:not(:disabled){background:#414962}
+:root.dark #desk #rdDoc{background:#373e53;color:#e8eef7;border-color:#3169c4}
 :root.dark #desk #rdDoc:disabled{background:transparent;border-color:transparent}
-:root.dark #desk .seg{background:#0b2632}
-:root.dark #desk #rdTop button[aria-pressed=true]{background:#1c3b35;color:#90dfd3}
+:root.dark #desk .seg{background:#0a2249}
+:root.dark #desk #rdTop button[aria-pressed=true]{background:#19273f;color:#90aedf}
 :root.dark #rdView{outline:0;color:#fff}
 :root.dark #desk #rdView:focus-visible{outline:0}
 :root.dark .rdPage{background:#fff;box-shadow:0 2px 14px #0006}
@@ -1376,117 +1402,117 @@ nav{display:flex;gap:4px;background:#e0eaea;border-radius:13px;padding:5px;margi
 :root.dark #job3::backdrop{background:#0d1f3a5c}
 :root.dark #job3 progress{accent-color:var(--blue)}
 :root.dark #job3 p{color:var(--muted)}
-:root.dark #job3 button,:root.dark main .stop{border:1px solid #425167;background:#1b2224;color:var(--ink)}
-:root.dark #desk #review31{background:#1b2224;border:1px solid var(--line)}
+:root.dark #job3 button,:root.dark main .stop{border:1px solid #4f505a;background:#1e1e21;color:var(--ink)}
+:root.dark #desk #review31{background:#1e1e21;border:1px solid var(--line)}
 :root.dark #desk .revNav label{color:var(--ink)}
 :root.dark #desk #state31{color:var(--muted)}
 :root.dark #desk #state31.bad{color:#dfb090}
-:root.dark #desk #state31.good{color:#90dfb1}
+:root.dark #desk #state31.good{color:#afb6c9}
 :root.dark #desk #bad31{color:var(--muted)}
 :root.dark #desk #bad31 button{background:#372b15;border-color:#61553e}
 :root.dark #desk #bad31 button[aria-pressed=true]{background:#a2480a;border-color:#c46d31;color:#fff}
-:root.dark #desk #check31{border-color:#35c0aa;color:var(--blue)}
+:root.dark #desk #check31{border-color:#6792d9;color:var(--blue)}
 :root.dark body{color:var(--ink);background:var(--soft)}
-:root.dark main #backEdit{color:var(--blue);background:#1b2224;border:1px solid var(--line)}
+:root.dark main #backEdit{color:var(--blue);background:#1e1e21;border:1px solid var(--line)}
 :root.dark main #backEdit:hover{background:var(--sel)}
-:root.dark main nav{background:#24333a}
+:root.dark main nav{background:#2c2c31}
 :root.dark #compress>section,:root.dark main>section{border-color:var(--line);box-shadow:none}
-@media(max-width:1080px){:root.dark #desk #foot{border-bottom:1px solid #394859}}
+@media(max-width:1080px){:root.dark #desk #foot{border-bottom:1px solid #45454e}}
 @media(max-width:800px){:root.dark #desk .brand{border:0}}
 @media(min-width:1000px){:root.dark #desk>.strip:first-child #docs{background:transparent;border:0}
-:root.dark #desk>.strip:first-child #docs div{border:0;background:#1c4a5e}
-:root.dark #desk>.strip:first-child #docs div:hover{background:#2b5f74}
-:root.dark #desk>.strip:first-child #docs div.current{background:#1b2224;box-shadow:inset 0 3px #ff8a5c}
-:root.dark #desk>.strip:first-child #docs button{background:transparent;border:0;color:#d3deed}
+:root.dark #desk>.strip:first-child #docs div{border:0;background:#3d455b}
+:root.dark #desk>.strip:first-child #docs div:hover{background:#1f56ae}
+:root.dark #desk>.strip:first-child #docs div.current{background:#1e1e21;box-shadow:inset 0 3px #ff8a5c}
+:root.dark #desk>.strip:first-child #docs button{background:transparent;border:0;color:#dbdde4}
 :root.dark #desk>.strip:first-child #docs button:last-child{color:inherit}
-:root.dark #desk>.strip:first-child #docs div.current button{color:#c5d2e5}}
-:root.dark #desk .seg3 button{background:#1b2224;border:1px solid var(--line)}
+:root.dark #desk>.strip:first-child #docs div.current button{color:#d0d1da}}
+:root.dark #desk .seg3 button{background:#1e1e21;border:1px solid var(--line)}
 :root.dark #desk .seg3 button small{color:var(--muted)}
-:root.dark #desk .seg3 button[aria-pressed=true]{border-color:#35c0aa;background:var(--sel);color:#90dfd3;box-shadow:inset 0 0 0 1px var(--blue)}
-:root.dark #desk #viewbar #endProject{background:var(--sel);color:#90dfd3}
-:root.dark #desk .primary{background:#0c7c6c;border-color:#35c0aa}
-:root.dark #desk .primary:hover:not(:disabled){background:#095f53;border-color:#31c4af}
-:root.dark #desk button:hover:not(:disabled):not(.primary){border-color:#426760;color:var(--ink)}
+:root.dark #desk .seg3 button[aria-pressed=true]{border-color:#6792d9;background:var(--sel);color:#90aedf;box-shadow:inset 0 0 0 1px var(--blue)}
+:root.dark #desk #viewbar #endProject{background:var(--sel);color:#90aedf}
+:root.dark #desk .primary{background:#2766cf;border-color:#6792d9}
+:root.dark #desk .primary:hover:not(:disabled){background:#1750ab;border-color:#316ac4}
+:root.dark #desk button:hover:not(:disabled):not(.primary){border-color:#4f505a;color:var(--ink)}
 :root.dark #desk .brand b{color:#ffb08f}
 :root.dark #desk>.strip:first-child button:not(.primary):hover:not(:disabled){color:#fff;border-color:transparent}
-:root.dark #desk #modes .tabs button.active{color:#90dfd3;border-bottom-color:#31c4af}
+:root.dark #desk #modes .tabs button.active{color:#90aedf;border-bottom-color:#336dca}
 :root.dark #desk #modes{box-shadow:0 1px 0 var(--line)}
-:root.dark #desk #tools3{background:#1b2224;border-bottom:1px solid var(--line)}
-:root.dark #desk #tools3 .bar{background:#1b2224;border:0}
-:root.dark #desk #tools3 .bar button:hover:not(:disabled){background:#1b322f;border-color:transparent}
+:root.dark #desk #tools3{background:#1e1e21;border-bottom:1px solid var(--line)}
+:root.dark #desk #tools3 .bar{background:#1e1e21;border:0}
+:root.dark #desk #tools3 .bar button:hover:not(:disabled){background:#252529;border-color:transparent}
 :root.dark #desk #tools3 .bar button[aria-pressed=true]{border-color:transparent}
-:root.dark #desk #tools3 .bar .group3:before{background:#26363d}
-:root.dark #desk #opt3{border-left:1px solid var(--line);background:#1b2224}
+:root.dark #desk #tools3 .bar .group3:before{background:#2f2f34}
+:root.dark #desk #opt3{border-left:1px solid var(--line);background:#1e1e21}
 :root.dark #desk :is(#dots button,.dot3){border:0;background:transparent}
 :root.dark #desk :is(#dots button,.dot3):before{background:var(--dot);box-shadow:inset 0 0 0 1px #0002}
-:root.dark #desk #dots button[aria-pressed=true]:before{outline:2px solid #3197c4}
-:root.dark #desk #fly3{background:#1b2224;border:1px solid var(--line);box-shadow:0 14px 40px #0005}
+:root.dark #desk #dots button[aria-pressed=true]:before{outline:2px solid #737482}
+:root.dark #desk #fly3{background:#1e1e21;border:1px solid var(--line);box-shadow:0 14px 40px #0005}
 :root.dark #desk #fly3 button{border-color:transparent}
-:root.dark #desk #fly3 svg{fill:none;stroke:#90dfd6}
-:root.dark #desk #fly3 button:hover{background:#1b322f}
+:root.dark #desk #fly3 svg{fill:none;stroke:#90afdf}
+:root.dark #desk #fly3 button:hover{background:#252529}
 :root.dark #desk #fly3 button[aria-pressed=true]{background:var(--sel)}
 :root.dark .textLayer{caret-color:CanvasText}
 :root.dark .textLayer :is(span,br){color:transparent}
-:root.dark .textLayer ::selection{background:#0c7c6c55}
+:root.dark .textLayer ::selection{background:#1e68df55}
 :root.dark .textLayer br::selection{background:transparent}
-:root.dark #desk #pickBar{background:#12394a;box-shadow:0 10px 30px #0009}
+:root.dark #desk #pickBar{background:#2f3546;box-shadow:0 10px 30px #0009}
 :root.dark #desk #pickBar button{background:transparent;border:0;color:#fff}
-:root.dark #desk #pickBar button:hover{background:#1f4f63;color:#fff}
-:root.dark #desk #formLayer :is(input,select,textarea){border:1px solid #31c4af;background:#1a3731;color:#d0d9eb}
-:root.dark #desk #formLayer :is([type=checkbox],[type=radio]){accent-color:#0c7c6c}
-:root.dark #desk #formLayer :focus{background:#1b2224;outline:2px solid #716048}
-:root.dark #desk #barC{background:#1d3630;border-top:1px solid #446a61}
-:root.dark #desk #barC b{color:#90dfd4}
-:root.dark #desk #barC span{color:#aebdd1}
-:root.dark #desk #plotBar{background:#1b2224;border:1px solid var(--line);box-shadow:0 10px 30px #0005}
-:root.dark #desk #typer{border:0;background:transparent;outline:1.5px solid #0c7c6c;caret-color:#0c7c6c}
-:root.dark #desk #typeBar{background:#1b2224;border:1px solid var(--line);box-shadow:0 10px 30px #0005}
+:root.dark #desk #pickBar button:hover{background:#414962;color:#fff}
+:root.dark #desk #formLayer :is(input,select,textarea){border:1px solid #336dca;background:#17243a;color:#d9dae2}
+:root.dark #desk #formLayer :is([type=checkbox],[type=radio]){accent-color:#1e68df}
+:root.dark #desk #formLayer :focus{background:#1e1e21;outline:2px solid #716048}
+:root.dark #desk #barC{background:#17253b;border-top:1px solid #51525c}
+:root.dark #desk #barC b{color:#90afdf}
+:root.dark #desk #barC span{color:#b9bbc5}
+:root.dark #desk #plotBar{background:#1e1e21;border:1px solid var(--line);box-shadow:0 10px 30px #0005}
+:root.dark #desk #typer{border:0;background:transparent;outline:1.5px solid #1e68df;caret-color:#1e68df}
+:root.dark #desk #typeBar{background:#1e1e21;border:1px solid var(--line);box-shadow:0 10px 30px #0005}
 :root.dark #desk #typeBar #typeDel{color:#df9090}
-:root.dark #desk #fontPick{border:1px solid var(--line);background:#1b2224;color:var(--ink)}
+:root.dark #desk #fontPick{border:1px solid var(--line);background:#1e1e21;color:var(--ink)}
 :root.dark #desk #fontPick p{color:var(--muted)}
 :root.dark #desk #fontList{border:1px solid var(--line)}
-:root.dark #desk #fontList button{border:0;border-bottom:1px solid #3a5a52;background:none}
-:root.dark #desk #fontList button:hover{background:#1d3630}
+:root.dark #desk #fontList button{border:0;border-bottom:1px solid #46464e;background:none}
+:root.dark #desk #fontList button:hover{background:#17253b}
 :root.dark #desk #fontList small{color:var(--muted)}
 :root.dark #desk #fontList span{color:var(--ink)}
 :root.dark #desk #rail .th.marked>span:after{color:#dfbc90}
 :root.dark #desk #rail .th.to-top:before,:root.dark #desk #rail .th.to-end:after{background:#622d18}
-:root.dark #desk #rail .acts{background:#12394a;box-shadow:0 3px 10px #0007}
+:root.dark #desk #rail .acts{background:#2f3546;box-shadow:0 3px 10px #0007}
 :root.dark #desk #rail .acts button{border:0;background:transparent;color:#fff}
-:root.dark #desk #rail .acts button:hover{background:#2b5f74;color:#fff}
+:root.dark #desk #rail .acts button:hover{background:#1f56ae;color:#fff}
 :root.dark #desk #rail .acts button:last-child:hover{background:#b3372f}
 :root.dark #desk #rail .acts svg{fill:none;stroke:currentColor}
 :root.dark #desk #tileSet .chk3 input{accent-color:var(--blue)}
-:root.dark #desk #tilePic{background:#253339;box-shadow:0 2px 14px #0005}
+:root.dark #desk #tilePic{background:#2c2c31;box-shadow:0 2px 14px #0005}
 :root.dark #desk #tileInfo{color:var(--ink)}
 :root.dark #desk .withSide small a{background:none;color:var(--blue)}
-:root.dark #desk .menu3{background:#1b2224;border:1px solid var(--line);box-shadow:0 14px 40px #0006}
+:root.dark #desk .menu3{background:#1e1e21;border:1px solid var(--line);box-shadow:0 14px 40px #0006}
 :root.dark #desk .menu3 button{border:0;background:transparent}
-:root.dark #desk .menu3 button:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled){background:var(--sel);color:#90dfd3}
+:root.dark #desk .menu3 button:is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled){background:var(--sel);color:#90aedf}
 :root.dark #desk .menu3 button.sep:before{background:var(--line)}
 :root.dark #desk .menu3 .head3{color:var(--muted)}
-:root.dark #desk .menu3 svg{fill:none;stroke:#90dfd6}
+:root.dark #desk .menu3 svg{fill:none;stroke:#90afdf}
 :root.dark #desk .menu3 kbd{color:var(--muted)}
-:root.dark #desk .menu3 .now>span:after{color:#90dfd4}
-:root.dark #desk #menu31[aria-expanded=true]{background:var(--sel);color:#90dfd3}
-:root.dark #desk :is(#toc,#clip3){background:#1b2224;border-right:1px solid var(--line)}
+:root.dark #desk .menu3 .now>span:after{color:#90aedf}
+:root.dark #desk #menu31[aria-expanded=true]{background:var(--sel);color:#90aedf}
+:root.dark #desk :is(#toc,#clip3){background:#1e1e21;border-right:1px solid var(--line)}
 :root.dark #desk :is(#tocList,#clipList) button{border:0;background:transparent}
-:root.dark #desk :is(#tocList,#clipList) button:hover{background:#1b322f}
-:root.dark #desk :is(#tocList,#clipList) button[aria-pressed=true]{background:var(--sel);color:#90dfd3}
+:root.dark #desk :is(#tocList,#clipList) button:hover{background:#252529}
+:root.dark #desk :is(#tocList,#clipList) button[aria-pressed=true]{background:var(--sel);color:#90aedf}
 :root.dark #desk :is(#tocList,#clipList) i{color:var(--muted)}
 :root.dark #desk .pHead button{border-color:transparent;color:var(--muted)}
-:root.dark #desk .pIcons button{border-color:transparent;background:#1d3030}
+:root.dark #desk .pIcons button{border-color:transparent;background:#242428}
 :root.dark #desk .pIcons svg{fill:none;stroke:currentColor}
 :root.dark #desk #props .pRow>span{color:var(--muted)}
 :root.dark #desk #props .pRow input[type=range]{accent-color:var(--blue)}
-:root.dark #desk #props .pRow button[aria-pressed=true],:root.dark #desk #multiObj[aria-pressed=true]{background:var(--sel);border-color:#446a63;color:#90dfd3}
+:root.dark #desk #props .pRow button[aria-pressed=true],:root.dark #desk #multiObj[aria-pressed=true]{background:var(--sel);border-color:#44526a;color:#90aedf}
 :root.dark #desk #props .pBlock{border-top:1px solid var(--line)}
 :root.dark #desk #props .pBlock small{color:var(--muted)}
 :root.dark #desk #letter .strip{border:0;background:transparent}
-:root.dark #desk .drop{border:1.5px dashed #446b64;background:linear-gradient(#1b2224,#1d2926)}
-:root.dark #desk #introEdit .quick button{background:#1b2224}
-:root.dark #desk #introEdit .quick button:hover{border-color:#446a63;background:#1a2428}
-:root.dark #desk #recentBox{background:#1b2224;border:1px solid var(--line)}
+:root.dark #desk .drop{border:1.5px dashed #53535d;background:linear-gradient(#1e1e21,#1c202a)}
+:root.dark #desk #introEdit .quick button{background:#1e1e21}
+:root.dark #desk #introEdit .quick button:hover{border-color:#44526a;background:#202023}
+:root.dark #desk #recentBox{background:#1e1e21;border:1px solid var(--line)}
 :root.dark #desk #recentBox label input{accent-color:var(--blue)}
 :root.dark #desk #recentBox>small{color:var(--muted)}
 :root.dark #desk #recentList p{color:var(--muted)}
@@ -1496,190 +1522,229 @@ nav{display:flex;gap:4px;background:#e0eaea;border-radius:13px;padding:5px;margi
 :root.dark #desk .recent small{color:var(--muted)}
 :root.dark #desk #introEdit .recent button:last-child{color:var(--muted)}
 @media(max-width:800px){:root.dark #desk :is(#toc,#clip3){box-shadow:0 0 14px #0007}
-:root.dark #desk #ctx3{background:#0b263255}
-:root.dark #desk .menu3 button.head3{background:#1b2224;color:#90dfd3;border-bottom:1px solid var(--line)}
+:root.dark #desk #ctx3{background:#0a224955}
+:root.dark #desk .menu3 button.head3{background:#1e1e21;color:#90aedf;border-bottom:1px solid var(--line)}
 :root.dark #desk #props{border-left:0;border-top:1px solid var(--line);box-shadow:0 -6px 24px #0005}
 :root.dark #desk #opt3{border-left:0;border-top:1px solid var(--line)}}
-:root.dark #desk :is(#float3,#penbox3){background:#1c2427;border:1px solid #414d5f;box-shadow:0 8px 24px #0007;color:#c9cfd9}
-:root.dark #desk :is(#float3,#penbox3) .sep{background:#2a3c44}
-:root.dark #desk .tb{border:0;background:transparent;color:#c9cfd9}
-:root.dark #desk .tb:hover:not(:disabled){background:#1f2736}
-:root.dark #desk .tb.act{background:#1e2632}
+:root.dark #desk :is(#float3,#penbox3){background:#202023;border:1px solid #4b4c55;box-shadow:0 8px 24px #0007;color:#cecfd4}
+:root.dark #desk :is(#float3,#penbox3) .sep{background:#34353a}
+:root.dark #desk .tb{border:0;background:transparent;color:#cecfd4}
+:root.dark #desk .tb:hover:not(:disabled){background:#28282c}
+:root.dark #desk .tb.act{background:#26262a}
 :root.dark #desk .tb[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--blue)}
 :root.dark #desk .tb.txt,:root.dark #desk .tb.txt:hover:not(:disabled){color:#fff;background:#d97706}
-:root.dark #desk .tb.txt.go,:root.dark #desk .tb.txt.go:hover:not(:disabled){background:#15803d}
+:root.dark #desk .tb.txt.go,:root.dark #desk .tb.txt.go:hover:not(:disabled){background:#206ae1}
 :root.dark #desk .tb.txt.done,:root.dark #desk .tb.txt.done:hover:not(:disabled){background:#2563eb}
-:root.dark #desk #float3 .grip{color:#a4aab3}
-:root.dark #desk :is(#float3,#penbox3) .close{border:0;background:transparent;color:#b0b4bc}
+:root.dark #desk #float3 .grip{color:#a9aaae}
+:root.dark #desk :is(#float3,#penbox3) .close{border:0;background:transparent;color:#b4b5b9}
 :root.dark #desk :is(#float3,#penbox3) .close:hover{background:#d11a2a;color:#fff}
-:root.dark #desk .boxbtn{border:1px solid #444e61;background:#1b2224;color:#c9cfd9}
-:root.dark #desk .boxbtn[aria-pressed=true]{background:var(--sel);border-color:#35c0aa}
+:root.dark #desk .boxbtn{border:1px solid #4e4e58;background:#1e1e21;color:#cecfd4}
+:root.dark #desk .boxbtn[aria-pressed=true]{background:var(--sel);border-color:#6792d9}
 :root.dark #desk #float3 .slider input{border:0;accent-color:var(--blue)}
 :root.dark #desk .pencil{border:0;background:transparent}
-:root.dark #desk .pencil:hover:not(:disabled){background:#1f2736}
+:root.dark #desk .pencil:hover:not(:disabled){background:#28282c}
 :root.dark #desk #penbox3 .pencil[aria-pressed=true]{background:var(--sel)}
-:root.dark #desk #penbox3 .more{border:0;background:#1e2632;color:#b8c6d8}
+:root.dark #desk #penbox3 .more{border:0;background:#26262a;color:#c3c4ce}
 :root.dark #desk .printBox fieldset{border:1px solid var(--line)}
-:root.dark #desk .printBox legend{color:#90dfd3}
+:root.dark #desk .printBox legend{color:#90aedf}
 :root.dark #desk #promptBody .printBox input:is([type=radio],[type=checkbox]){accent-color:var(--blue)}
-:root.dark #desk #printView{background:#1f2a3a}
+:root.dark #desk #printView{background:#2a2a2f}
 :root.dark #desk #printPic{box-shadow:0 1px 10px #0008}
 :root.dark #desk #promptBody #printNav input{border:0;accent-color:var(--blue)}
 :root.dark #desk #pDoc{color:var(--ink)}
 :root.dark #desk #pWarn{background:#371c15;color:#df9f90}
 :root.dark #desk #rdView[data-look=warm]{background:#4a4234}
-:root.dark #desk #rdView[data-look=dark]{background:#0d1114}
-:root.dark #desk #rdSpeed{border:0;accent-color:#5fd3c0}
+:root.dark #desk #rdView[data-look=dark]{background:#101013}
+:root.dark #desk #rdSpeed{border:0;accent-color:#a6c2ef}
 :root.dark #desk.wide>.strip:first-child .brand{border:0}
-:root.dark #desk.wide #modes{background:#1f2d33;box-shadow:none;border:0}
-:root.dark #desk.wide #quick3{border-right:1px solid #445b61}
-:root.dark #desk.wide #quick3 button{border:0;color:#c0cfdf;background:transparent}
-:root.dark #desk.wide #quick3 button:hover:not(:disabled){background:#1b2224}
+:root.dark #desk.wide #modes{background:#27272b;box-shadow:none;border:0}
+:root.dark #desk.wide #quick3{border-right:1px solid #4d4e57}
+:root.dark #desk.wide #quick3 button{border:0;color:#caccd5;background:transparent}
+:root.dark #desk.wide #quick3 button:hover:not(:disabled){background:#1e1e21}
 :root.dark #desk.wide #quick3 svg{fill:none;stroke:currentColor}
 :root.dark #desk.wide #modes .tabs{border:0}
-:root.dark #desk.wide #modes .tabs button{border:0;color:#c0cfdf}
-:root.dark #desk.wide #modes .tabs button:hover{background:#1b222488}
-:root.dark #desk.wide #modes .tabs button.active{border:0;color:#90dfd3}
-:root.dark #desk.wide #modes .tabs button.active:after{background:#0c7c6c}
-:root.dark #desk.wide #modes #keep3{color:#fff;background:#0c7c6c}
-:root.dark #desk.wide #modes #keep3:hover{background:#095f53;color:#fff}
-:root.dark #desk.wide #modes #saveEdit{color:#90dfd3;background:#1b2224;border:1px solid #436962}
-:root.dark #desk.wide #modes #keep3[hidden]+#saveEdit{color:#fff;background:#0c7c6c}
-:root.dark #desk #keep3[hidden]+#saveEdit{color:#fff;background:#0c7c6c}
-:root.dark #desk #noteK{background:#0a5c50f2;color:#fff}
+:root.dark #desk.wide #modes .tabs button{border:0;color:#caccd5}
+:root.dark #desk.wide #modes .tabs button:hover{background:#1e1e2188}
+:root.dark #desk.wide #modes .tabs button.active{border:0;color:#90aedf}
+:root.dark #desk.wide #modes .tabs button.active:after{background:#2766cf}
+:root.dark #desk.wide #modes #keep3{color:#fff;background:#2766cf}
+:root.dark #desk.wide #modes #keep3:hover{background:#1750ab;color:#fff}
+:root.dark #desk.wide #modes #saveEdit{color:#90aedf;background:#1e1e21;border:1px solid #51515b}
+:root.dark #desk.wide #modes #keep3[hidden]+#saveEdit{color:#fff;background:#2766cf}
+:root.dark #desk #keep3[hidden]+#saveEdit{color:#fff;background:#2766cf}
+:root.dark #desk #noteK{background:#174da6f2;color:#fff}
 :root.dark #desk #noteK.bad{background:#a42121f2}
-:root.dark #desk.wide #menus3{border-left:1px solid #445b61}
-:root.dark #desk.wide #menus3 button{border:0;background:transparent;color:#b8c6d8}
-:root.dark #desk.wide #menus3 button:hover{background:#1b2224}
+:root.dark #desk.wide #menus3{border-left:1px solid #4d4e57}
+:root.dark #desk.wide #menus3 button{border:0;background:transparent;color:#c3c4ce}
+:root.dark #desk.wide #menus3 button:hover{background:#1e1e21}
 :root.dark #desk.wide #menus3 svg{background:var(--c);fill:none;stroke:#fff}
 :root.dark #desk.wide #menus3 i{color:var(--muted)}
-:root.dark #desk.wide #docs{border:0;background:#1f2d33}
-:root.dark #desk.wide #docs div{border:0;background:#244942;box-shadow:none}
-:root.dark #desk.wide #docs div:hover{background:#2a534b}
-:root.dark #desk.wide #docs div.current{background:#0c7c6c}
-:root.dark #desk.wide #docs div button{border:0;background:transparent;color:#90dfd2}
+:root.dark #desk.wide #docs{border:0;background:#27272b}
+:root.dark #desk.wide #docs div{border:0;background:#1f314f;box-shadow:none}
+:root.dark #desk.wide #docs div:hover{background:#3c3c42}
+:root.dark #desk.wide #docs div.current{background:#2766cf}
+:root.dark #desk.wide #docs div button{border:0;background:transparent;color:#90aedf}
 :root.dark #desk.wide #docs div.current button{color:#fff}
-:root.dark #desk.wide #docs div button:last-child:hover{background:#0b4a4033}
-:root.dark #desk.wide #docs div.current button:last-child:hover{background:#1b222440}
-:root.dark #desk:not(.wide) #docs div{background:#244942}
-:root.dark #desk:not(.wide) #docs div button{color:#90dfd2}
-:root.dark #desk:not(.wide) #docs div.current{border-color:transparent;background:#0c7c6c;box-shadow:none}
+:root.dark #desk.wide #docs div button:last-child:hover{background:#123e8633}
+:root.dark #desk.wide #docs div.current button:last-child:hover{background:#1e1e2140}
+:root.dark #desk:not(.wide) #docs div{background:#1f314f}
+:root.dark #desk:not(.wide) #docs div button{color:#90aedf}
+:root.dark #desk:not(.wide) #docs div.current{border-color:transparent;background:#2766cf;box-shadow:none}
 :root.dark #desk:not(.wide) #docs div.current button{color:#fff}
-:root.dark #desk.wide #docs .plus3{border:0;background:transparent;color:#b8c5cf}
-:root.dark #desk.wide #view3 #toolSearch{background:#1b2224}
+:root.dark #desk.wide #docs .plus3{border:0;background:transparent;color:#bfc0c8}
+:root.dark #desk.wide #view3 #toolSearch{background:#1e1e21}
 :root.dark #desk.wide #base #foot{border:0}
 :root.dark #desk.wide #ver3{color:var(--muted)}
-:root.dark #desk.wide #tools3{background:#1f2d33;border:0}
-:root.dark #desk.wide #tools3 .bar{background:#1b2224;box-shadow:0 1px 4px #0005}
-:root.dark #desk.wide #tools3 #opt3{border:0;background:#1b2224;box-shadow:0 1px 4px #0005}
-:root.dark #desk.wide .grp{border-right:1px solid #40575c}
+:root.dark #desk.wide #tools3{background:#27272b;border:0}
+:root.dark #desk.wide #tools3 .bar{background:#1e1e21;box-shadow:0 1px 4px #0005}
+:root.dark #desk.wide #tools3 #opt3{border:0;background:#1e1e21;box-shadow:0 1px 4px #0005}
+:root.dark #desk.wide .grp{border-right:1px solid #494952}
 :root.dark #desk.wide .grp:last-child{border:0}
 :root.dark #desk.wide #tools3 .grp button:not([hidden]){border:0}
-:root.dark #desk.wide #tools3 .grp button svg{fill:none;stroke:#90dfd6}
-:root.dark #desk.wide #tools3 .bar button:hover:not(:disabled){background:#1f3533}
+:root.dark #desk.wide #tools3 .grp button svg{fill:none;stroke:#90afdf}
+:root.dark #desk.wide #tools3 .bar button:hover:not(:disabled){background:#28282c}
 :root.dark #desk.wide #tools3 .bar button[aria-pressed=true]{background:var(--sel)}
-:root.dark #desk.wide #left3{background:#1e2a2f;border-right:1px solid var(--line)}
-:root.dark #desk.wide #left3 button{border:0;background:transparent;color:#b8c6d8}
-:root.dark #desk.wide #left3 button:hover{background:#1b2224}
-:root.dark #desk.wide #left3 svg{fill:none;stroke:#90dfd6}
-:root.dark #desk.wide #left3 button[aria-pressed=true],:root.dark #desk.wide:has(#rail:not([hidden])) #railBtn,:root.dark #desk.wide:has(#toc:not([hidden])) #bookmarks,:root.dark #desk.wide:has(#clip3:not([hidden])) #clip8{background:var(--sel);color:#90dfd3}
-:root.dark #desk.wide #left3 button:nth-child(2):after{background:#2d3f46}
-:root.dark #desk.wide #base{background:#1e2a2f}
+:root.dark #desk.wide #left3{background:#252529;border-right:1px solid var(--line)}
+:root.dark #desk.wide #left3 button{border:0;background:transparent;color:#c3c4ce}
+:root.dark #desk.wide #left3 button:hover{background:#1e1e21}
+:root.dark #desk.wide #left3 svg{fill:none;stroke:#90afdf}
+:root.dark #desk.wide #left3 button[aria-pressed=true],:root.dark #desk.wide:has(#rail:not([hidden])) #railBtn,:root.dark #desk.wide:has(#toc:not([hidden])) #bookmarks,:root.dark #desk.wide:has(#clip3:not([hidden])) #clip8{background:var(--sel);color:#90aedf}
+:root.dark #desk.wide #left3 button:nth-child(2):after{background:#37373d}
+:root.dark #desk.wide #base{background:#252529}
 :root.dark #desk.wide #viewbar .end3{background:transparent}
 :root.dark #desk.wide #viewbar .end3 svg{fill:none;stroke:currentColor}
-:root.dark #desk>.strip:first-child{background:#1f2d33;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
-:root.dark #desk>.strip:first-child :is(.brand,#titleFile){color:#90c7df}
+:root.dark #desk>.strip:first-child{background:#27272b;color:var(--ink);box-shadow:inset 0 -1px var(--line)}
+:root.dark #desk>.strip:first-child :is(.brand,#titleFile){color:#c7cbd9}
 :root.dark #desk>.strip:first-child .brand b{color:#dfa790}
-:root.dark #desk>.strip:first-child button:not(.primary){color:#c0cfdf}
-:root.dark #desk>.strip:first-child button:not(.primary):hover:not(:disabled){background:#1b2224;color:var(--ink)}
+:root.dark #desk>.strip:first-child button:not(.primary){color:#caccd5}
+:root.dark #desk>.strip:first-child button:not(.primary):hover:not(:disabled){background:#1e1e21;color:var(--ink)}
 :root.dark #desk.projection.top9 #editTools,:root.dark #desk.projection.foot9 #base,:root.dark #desk #reader.full9.top9 #rdTop,:root.dark #desk #reader.full9.foot9 #rdBottom{box-shadow:0 0 18px #0007}
 :root.dark #desk.projection #paper{box-shadow:none}
-:root.dark #desk .corner9 button{border:1px solid #45454555;background:#12394ad9;color:#fff}
+:root.dark #desk .corner9 button{border:1px solid #41414955;background:#2f3546d9;color:#fff}
 :root.dark #desk .corner9 svg{fill:none;stroke:currentColor}
-:root.dark #desk.projection>.tip9.on,:root.dark #desk #reader.full9>.tip9.on{background:#12394ae0;color:#fff}
-:root.dark #desk .seek4{background:#1b2224;border:1px solid var(--line)}
-:root.dark #desk .seek4:focus-within{border-color:#35c0aa;box-shadow:0 0 0 2px #0005}
+:root.dark #desk.projection>.tip9.on,:root.dark #desk #reader.full9>.tip9.on{background:#2f3546e0;color:#fff}
+:root.dark #desk .seek4{background:#1e1e21;border:1px solid var(--line)}
+:root.dark #desk .seek4:focus-within{border-color:#6792d9;box-shadow:0 0 0 2px #0005}
 :root.dark #desk #introEdit .seek4 svg{fill:none;stroke:var(--muted)}
 :root.dark #desk .seek4 input{border:0;outline:0;background:transparent}
 :root.dark #desk #bench4 h2{color:var(--navy)}
 :root.dark #desk #pinList4 p{color:var(--muted)}
-:root.dark #desk #introEdit .chip4{border:1px solid var(--line);background:#1b2224}
+:root.dark #desk #introEdit .chip4{border:1px solid var(--line);background:#1e1e21}
 :root.dark #desk #introEdit .chip4:hover{border-color:var(--h)}
-:root.dark #desk .ic4{background:color-mix(in srgb,var(--h) 13%,#1b2224)}
+:root.dark #desk .ic4{background:color-mix(in srgb,var(--h) 13%,#1e1e21)}
 :root.dark #desk #introEdit .quick .go4 .ic4 svg,:root.dark #desk #introEdit .ic4 svg,:root.dark #desk .row4 .ic4 svg{background:none;fill:none;stroke:var(--h)}
 :root.dark #desk #introEdit #allBtn4{border:0;background:transparent;color:var(--blue)}
-:root.dark #desk #introEdit .quick .go4{border:1px solid var(--line);background:#1b2224}
+:root.dark #desk #introEdit .quick .go4{border:1px solid var(--line);background:#1e1e21}
 :root.dark #desk #introEdit .quick .go4:hover{border-color:var(--h);box-shadow:0 3px 12px #0003}
 :root.dark #desk .go4 b{color:var(--navy)}
 :root.dark #desk #introEdit .go4 small{color:var(--muted)}
 :root.dark #desk #introEdit .go4 em{background:none;color:var(--h)}
 :root.dark #desk #introEdit .quick .pin4{border:0;background:transparent}
-:root.dark #desk #introEdit .quick .pin4:is(:hover,:focus-visible,[aria-pressed=true]){background:#1e3232}
+:root.dark #desk #introEdit .quick .pin4:is(:hover,:focus-visible,[aria-pressed=true]){background:#26262a}
 :root.dark #desk #introEdit .quick .pin4 svg{background:none;fill:none;stroke:var(--ink)}
 :root.dark #desk #introEdit .quick .pin4[aria-pressed=true] svg{fill:var(--h);stroke:var(--h)}
 :root.dark #desk #none4{color:var(--muted)}
 :root.dark #desk #seek4{border:0;box-shadow:0 12px 50px #000b}
 :root.dark #desk .row4{border:0;background:transparent}
 :root.dark #desk .row4 small{color:var(--muted)}
-:root.dark #desk .row4:is(.at4,:hover){background:#1c3832}
-:root.dark #desk .view9{background:#243238}
-:root.dark #desk .view9 button{border:0;background:none;color:#bdd3da}
-:root.dark #desk .view9 button[aria-pressed=true]{background:#1b2224;color:#90dfd2;box-shadow:0 1px 3px #0005}
-:root.dark #desk .corner9 .view9{background:#1f2f35e6}
-:root.dark #desk .corner9 .view9 button{color:#e6eef0}
-:root.dark #desk .corner9 .view9 button[aria-pressed=true]{background:#0d8271;color:#fff}
-:root.dark #rail .th:not(:has(canvas))::before{background:#1b2224;border:1px solid #43565d}
-:root.dark #desk #defBox{border:1px solid #446a61;background:#1d3630}
+:root.dark #desk .row4:is(.at4,:hover){background:#17253c}
+:root.dark #desk .view9{background:#2b2c30}
+:root.dark #desk .view9 button{border:0;background:none;color:#c1c6d6}
+:root.dark #desk .view9 button[aria-pressed=true]{background:#1e1e21;color:#90aedf;box-shadow:0 1px 3px #0005}
+:root.dark #desk .corner9 .view9{background:#272c3be6}
+:root.dark #desk .corner9 .view9 button{color:#ececf0}
+:root.dark #desk .corner9 .view9 button[aria-pressed=true]{background:#276fe2;color:#fff}
+:root.dark #desk.wide:not(.projection):has(#editTools:not([hidden]))>#glass{background:var(--glass),linear-gradient(100deg,#bcd4f5,#d3e0f3 38%,#d9e9e0 72%,#f4dccb);box-shadow:inset 0 1px #fff,inset 0 -1px #a9b7cc}
+:root.dark #glass>img{box-shadow:0 1px 3px #0005}
+:root.dark #desk.wide #glass #docs{background:none}
+:root.dark #desk.wide #glass #docs div{border:1px solid #414149b3;border-bottom:0;background:linear-gradient(#1e1e218c,#1e1e2140 50%,#1e1e211f)}
+:root.dark #desk.wide #glass #docs div:hover{background:linear-gradient(#1e1e21d9,#1e1e2180)}
+:root.dark #desk.wide #glass #docs div.current{background:linear-gradient(#1e1e21,#1b1b2e);box-shadow:0 0 0 1px #8fa5c6,0 -1px 9px #000c}
+:root.dark #desk.wide #glass #docs div button{color:#c5cdda}
+:root.dark #desk.wide #glass #docs div.current button{color:#d8dae2}
+:root.dark #desk.wide #glass #docs div button:last-child:hover,:root.dark #desk.wide #glass #docs div.current button:last-child:hover{background:#0000001f}
+:root.dark #desk.wide #glass #docs .plus3{color:#c5cdda}
+:root.dark #desk.wide #glass #docs .plus3:hover{background:#1e1e2199}
+:root.dark #desk.wide #glass #toolSearch{border:1px solid #495a72;background:#1e1e21d9;box-shadow:inset 0 1px 2px #0003}
+:root.dark #desk.wide #docs .fresh{outline:0}
+:root.dark #desk.wide #modes,:root.dark #desk.wide #tools3{background:#1b1b2e}
+:root.dark #desk.wide #tools3 .bar,:root.dark #desk.wide #tools3 #opt3{box-shadow:inset 0 0 0 1px #dfdfe6,0 1px 2px #0002}
+:root.dark #desk.wide #tools3{border-bottom:1px solid #4c4c55}
+:root.dark #desk.wide #base{background:linear-gradient(#1c1c28,#29292d)}
+:root.dark #desk.wide #modes #keep3,:root.dark #desk .primary:not(:disabled),:root.dark #desk #introEdit .primary{background-image:linear-gradient(#1e1e2147,#1e1e2114 49%,#0000 50%,#1e1e211f);box-shadow:inset 0 1px #ffffff80,0 1px 2px #0005}
+:root.dark #fly3{background:#1e1e21e0!important;border:1px solid #414149cc!important;box-shadow:0 0 0 1px #000b,0 12px 34px #0008!important}
+:root.dark #desk>.strip:first-child:not(:has(#docs)){background:var(--glass),linear-gradient(100deg,#183762,#1e304b 38%,#233e2f 72%,#4a301d);border-bottom:1px solid #47576f}
+@media(prefers-reduced-transparency:reduce){:root.dark #fly3{background:#1e1e21!important}}
+:root.dark #ask9{border:1px solid #414149cc;color:#d2d5dd;background:linear-gradient(#1e1e21f2,#162237d9);box-shadow:0 0 0 1px #0005,0 12px 34px #000b}
+:root.dark #desk #ask9 button{border:1px solid #4f505a;background:#1e1e21;color:#d2d5dd}
+:root.dark #desk #ask9 button.yes{border-color:transparent;color:#fff;background:linear-gradient(#1e1e2147,#1e1e2114 49%,#0000 50%,#1e1e211f) var(--accent)}
+:root.dark #rail .th:not(:has(canvas))::before{background:#1e1e21;border:1px solid #4b4c55}
+:root.dark #desk #defBox{border:1px solid #51525c;background:#17253b}
 :root.dark #desk #clipList p{color:var(--muted)}
-:root.dark #desk #railHead{background:#1b2224;border-bottom:1px solid var(--line)}
+:root.dark #desk #railHead{background:#1e1e21;border-bottom:1px solid var(--line)}
 :root.dark #desk #railHead b{color:var(--ink)}
-:root.dark #desk .icoG{border:0;background:transparent;color:#b8c6d8}
-:root.dark #desk .icoG:hover:not(:disabled){background:#1d3630;color:#90dfd3}
+:root.dark #desk .icoG{border:0;background:transparent;color:#c3c4ce}
+:root.dark #desk .icoG:hover:not(:disabled){background:#17253b;color:#90aedf}
 :root.dark #desk .icoG svg{fill:none;stroke:currentColor}
 :root.dark #desk #editPagesBtn{background:#c2410c;border-color:#c45c31;color:#fff}
-:root.dark #desk #railHead.editing{background:#1d3630}
-:root.dark #desk #railHead.editing #editPagesBtn{background:#0c7c6c;border-color:#35c0aa}
+:root.dark #desk #railHead.editing{background:#17253b}
+:root.dark #desk #railHead.editing #editPagesBtn{background:#2766cf;border-color:#6792d9}
 :root.dark #desk #sizeBox input{accent-color:var(--blue)}
-:root.dark #desk #sizeBox i{border:solid transparent;border-bottom-color:#7a8b99;border-top:0}
+:root.dark #desk #sizeBox i{border:solid transparent;border-bottom-color:#858693;border-top:0}
 :root.dark #desk #sizeBox .smallG{border-width:0 5px 7px}
 :root.dark #desk #sizeBox .bigG{border-width:0 8px 11px}
 :root.dark #desk #toolsG hr{border:0;background:var(--line)}
 :root.dark #desk #toolsG [data-do=刪除]{color:#df9590}
 :root.dark #desk :is(#tocTools,#clipTools){border-bottom:1px solid var(--line)}
-:root.dark #desk #gripG:not(.shut):is(:hover,.pull){background:linear-gradient(90deg,transparent 3px,#0c7c6c 3px 5px,transparent 5px)}
-:root.dark #desk #foldG{border:1px solid var(--line);border-left:0;background:#1b2224;color:#b8c6d8}
-:root.dark #desk #foldG:hover{background:#0c7c6c;color:#fff}
+:root.dark #desk #gripG:not(.shut):is(:hover,.pull){background:linear-gradient(90deg,transparent 3px,#2766cf 3px 5px,transparent 5px)}
+:root.dark #desk #foldG{border:1px solid var(--line);border-left:0;background:#1e1e21;color:#c3c4ce}
+:root.dark #desk #foldG:hover{background:#2766cf;color:#fff}
 :root.dark #desk #foldG svg{fill:currentColor;stroke:none}
 :root.dark #desk.wide:has(#rail:not([hidden])) #railBtn,:root.dark #desk.wide:has(#toc:not([hidden])) #bookmarks,:root.dark #desk.wide:has(#clip3:not([hidden])) #clip8{box-shadow:inset 3px 0 0 var(--blue)}
 :root.dark .textLayer ::selection{background:#3f8fd166}
 :root.dark #desk .theme3,:root.dark #desk>.strip:first-child .theme3{border:1px solid #c48f31!important;background:#403419!important;color:#dfbf90!important}
 :root.dark #desk .theme3 svg{background:none;fill:none;stroke:currentColor}
-:root.dark #desk .theme3 i{background:#1b2224;box-shadow:0 1px 3px #0009}
-:root.dark #desk #railHead.editing{background:#1d3630}
-:root.dark #desk #railHead.editing #editPagesBtn{background:#0c7c6c;border-color:#35c0aa;color:#fff}
+:root.dark #desk .theme3 i{background:#1e1e21;box-shadow:0 1px 3px #0009}
+:root.dark #desk #railHead.editing{background:#17253b}
+:root.dark #desk #railHead.editing #editPagesBtn{background:#2766cf;border-color:#6792d9;color:#fff}
 :root.dark #desk #rail .acts button:last-child{color:#ffb4a8}
-:root.dark nav{background:#24333a}
-:root.dark nav button{background:transparent;color:#b5c7ce}
-:root.dark nav button[aria-pressed=true]{background:#1b2224;color:#90dfd4;box-shadow:0 1px 5px #0004}
-:root.dark #convert input[type=file]{border:2px dashed #446a63;background:#1e2a28}
-:root.dark ::file-selector-button{background:#1c3b35;color:#90dfd3;border:0}
-:root.dark #docx{background:#0c7c6c;color:#fff}
-:root.dark textarea{border:1px solid #446a63}
-:root.dark #images img{border:1px solid #3d495f}
-:root.dark #images a,:root.dark #export a{background:#107362}
-:root.dark #status{color:#90dfd3}
-:root.dark select{border:1px solid #446a63}
+:root.dark nav{background:#2c2c31}
+:root.dark nav button{background:transparent;color:#bcbec8}
+:root.dark nav button[aria-pressed=true]{background:#1e1e21;color:#90aedf;box-shadow:0 1px 5px #0004}
+:root.dark #convert input[type=file]{border:2px dashed #44526a;background:#1d212b}
+:root.dark ::file-selector-button{background:#19273f;color:#90aedf;border:0}
+:root.dark #docx{background:#1e68df;color:#fff}
+:root.dark textarea{border:1px solid #44526a}
+:root.dark #images img{border:1px solid #494a53}
+:root.dark #images a,:root.dark #export a{background:#1c61cf}
+:root.dark #status{color:#90aedf}
+:root.dark select{border:1px solid #44526a}
 :root.dark{color-scheme:dark}
-:root.dark ::file-selector-button{color:#d5f3ec}
-:root.dark dialog{background:#1a2429;color:#e3eaee;border-color:#3a4b54}
+:root.dark ::file-selector-button{color:#e3edfe}
+:root.dark dialog{background:#1f222e;color:#e8e9ed;border-color:#404860}
 :root.dark #desk #introEdit .go4 em{color:color-mix(in srgb,var(--h) 50%,#fff)}:root.dark #desk #introEdit .go4 i{color:color-mix(in srgb,var(--h) 50%,#fff)}:root.dark #desk #introEdit .go4 i svg{stroke:color-mix(in srgb,var(--h) 50%,#fff)}
 :root.dark #desk .theme3,:root.dark #desk>.strip:first-child .theme3{background:#1d2c55!important;border-color:#5b74c4!important;color:#cfdcff!important}
-:root.dark #desk .theme3 i{background:#40579c;transform:translateX(30px)}
+:root.dark #desk .theme3 i{background:#545971;transform:translateX(30px)}
 :root.dark #desk.wide #theme9 i{transform:translateX(26px)}
 :root.dark #desk .theme3 svg{opacity:.55}:root.dark #desk .theme3 svg+svg{opacity:1}
 :root.dark #desk #editPagesBtn{background:#e8590c;border-color:#e8590c;color:#1a0d04}
-:root.dark #desk #railHead.editing #editPagesBtn{background:#0c7c6c;border-color:#2a9786;color:#fff}
+:root.dark #desk #railHead.editing #editPagesBtn{background:#1e68df;border-color:#4f87e0;color:#fff}
 @media(max-width:420px){:root.dark #desk>.strip:first-child .theme3 i{transform:translateX(20px)}}
+:root.dark #desk{--glass:linear-gradient(#ffffff26,#ffffff12 49%,#ffffff05 50%,#ffffff0d)}
+:root.dark #desk.wide:not(.projection):has(#editTools:not([hidden]))>#glass,:root.dark #desk>.strip:first-child:not(:has(#docs)){background:var(--glass),linear-gradient(100deg,#282b37,#282930 38%,#282d3c 72%,#3a2a22);box-shadow:inset 0 1px #ffffff26,inset 0 -1px #0009;border-color:#0009}
+:root.dark #desk.wide #glass #docs div{border-color:#ffffff26;background:linear-gradient(#ffffff24,#ffffff0d 50%,#ffffff05)}
+:root.dark #desk.wide #glass #docs div:hover{background:#ffffff2e}
+:root.dark #desk.wide #glass #docs div.current{background:linear-gradient(#3a3a42,#2b2b30);box-shadow:0 0 0 1px #80849a,0 -1px 9px #4b8bf566}
+:root.dark #desk.wide #glass #docs div button,:root.dark #desk.wide #glass #docs .plus3{color:#d7d8db}:root.dark #desk.wide #glass #docs div.current button{color:#fff}
+:root.dark #desk.wide #glass #docs .plus3:hover{background:#ffffff26}
+:root.dark #desk.wide #glass #toolSearch{background:#161617b3;border-color:#62636c;color:#ececef}
+:root.dark #desk.wide #modes,:root.dark #desk.wide #tools3{background:#26262a}:root.dark #desk.wide #tools3{border-color:#17171a}
+:root.dark #desk.wide #tools3 .bar,:root.dark #desk.wide #tools3 #opt3{box-shadow:inset 0 0 0 1px #3c3c43}
+:root.dark #desk.wide #base{background:linear-gradient(#2c2c31,#222226)}
+:root.dark #fly3{background:#26262ae6!important;border-color:#ffffff1f!important;box-shadow:0 0 0 1px #0009,0 12px 34px #000a!important}
+:root.dark #ask9{color:#ececef;border-color:#ffffff26;background:linear-gradient(#34343bf2,#26262ae6)}
+:root.dark #desk #ask9 button{color:#ececef;background:#34343b;border-color:#54545e}
+:root.dark #desk #ask9 button.yes{color:#fff;background:linear-gradient(#ffffff2e,#ffffff0d 49%,#0000 50%) #2766cf}
 </style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
 <section><input hidden type=file accept=".pdf,application/pdf" id=file><button id=pick><svg width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M9 3H32L46 17V55H9Z" fill="#fff"/><path d="M32 3V17H46M27 45V25M18 34L27 25L36 34"/></svg><strong id=namebox>選擇 PDF 或拖曳到這裡</strong><small id=sizebox>一次處理一份，檔案不會上傳</small></button>
 <h2>壓縮程度</h2><div class=row>

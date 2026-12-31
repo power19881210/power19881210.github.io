@@ -1264,6 +1264,7 @@
   // 浮動工具列與寬螢幕版面在後面設定
   let penSync = () => {},
     penShow = () => {},
+    penAsk = () => {},
     penStyle = () => ({}),
     layout3 = () => {};
   const settings = {
@@ -3568,7 +3569,7 @@
       g.translate(-p.dx, -p.dy);
       const t = matrix(m, p);
       g.transform(t.a, t.b, t.c, t.d, t.e, t.f);
-      g.strokeStyle = m.locked ? "#8a97a3" : "#0c7c6c";
+      g.strokeStyle = m.locked ? "#8a97a3" : "#1e68df";
       g.lineWidth = 1.5 / (px * (m.scale || 1));
       g.setLineDash([5 / px, 3 / px]);
       const [x, y, w, h] = bounds(m);
@@ -4046,7 +4047,8 @@
       desk.classList.toggle("rest9", mode === "read");
     } else if (document.fullscreenElement) document.exitFullscreen();
     full9(b);
-    penShow(b);
+    if (!b) penShow(false);
+    penAsk(b);
     show();
   }
   on("project", () => project(true));
@@ -4553,10 +4555,10 @@
   on("install3", () => {
     const phone = /Android|iPhone|iPad/.test(navigator.userAgent);
     popup(
-      "安裝 PDF 編輯小幫手",
+      "安裝 Leafold PDF",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.1" download="PDF編輯小幫手_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.5" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
       installer
         ? async () => {
@@ -5647,7 +5649,7 @@
       g.stroke();
     }
     if (!h) return;
-    g.strokeStyle = "#0c7c6c";
+    g.strokeStyle = "#1e68df";
     g.fillStyle = "#fff";
     g.lineWidth = 1.6 / s;
     g.beginPath();
@@ -7704,7 +7706,7 @@
     g.lineWidth = 1 / s;
     for (const b of blocks || []) {
       const [x, y, w, h] = b.box;
-      g.strokeStyle = b === hoverBlock ? "#0c7c6c" : "#0c7c6c66";
+      g.strokeStyle = b === hoverBlock ? "#1e68df" : "#0c7c6c66";
       g.fillStyle = "#0c7c6c14";
       g.setLineDash(b === hoverBlock ? [] : [3 / s, 3 / s]);
       if (b === hoverBlock) g.fillRect(x - 2, y - 2, w + 4, h + 4);
@@ -11145,6 +11147,7 @@
       size: penStore("size", small3 ? 40 : 30),
       pin: penStore("pin", !small3),
       more: penStore("more", false),
+      ask: penStore("ask", true),
     },
     penFree = ["pen", "light", "brush", "chalk", "neon", "fade"],
     penShapes = ["line", "arrow", "both", "rect", "ellipse", "triangle", "penta", "poly", "star"],
@@ -11272,6 +11275,7 @@
       download(png, base() + "_第" + (pos + 1) + "頁.png");
     }
   }
+  const grow3 = (d) => () => (penKeep("size", limit(pen3.size + d, 24, 56)), penBuild());
   const penTall = () =>
     pen3.dock === "free" ? pen3.tall : pen3.dock === "left" || pen3.dock === "right";
   function penMenu() {
@@ -11289,11 +11293,46 @@
         row("left", "直排，靠左"),
         row("bottom", "橫排，靠下"),
         row("top", "橫排，靠上"),
+        ["把這頁複製成圖片", penCopy, "", false, true],
+        ["工具列放大", grow3(4)],
+        ["工具列縮小", grow3(-4)],
         [pen3.pin ? "彩筆盒收起來" : "彩筆盒一直顯示", () => (penKeep("pin", !pen3.pin), penBuild()), "", false, true],
+        [pen3.ask ? "全螢幕時不要問" : "全螢幕時先問要不要叫出來", () => penKeep("ask", !pen3.ask)],
       ],
       "工具列位置",
     );
   }
+  // 全螢幕時收起工具列仍留在全螢幕，左下角的筆可以再叫出來
+  function penEnd() {
+    tool("read");
+    penShow(false);
+  }
+  // 進入全螢幕先問要不要叫出繪圖小幫手，不理它過幾秒會自己消失
+  const ask9 = document.createElement("div");
+  let ask9t;
+  ask9.id = "ask9";
+  ask9.hidden = true;
+  ask9.setAttribute("role", "group");
+  ask9.setAttribute("aria-label", "繪圖小幫手");
+  ask9.append(
+    Object.assign(document.createElement("b"), { textContent: "要叫出繪圖小幫手嗎？" }),
+    penBtn("yes", "叫出來", "叫出繪圖小幫手", () => {
+      penAsk(false);
+      if (box.hidden) E("palette").click();
+    }),
+    penBtn("", "不用", "先不用，左下角的筆可以隨時叫出來", () => penAsk(false)),
+    penBtn("", "以後不要問", "以後進入全螢幕不要再問", () => {
+      penKeep("ask", false);
+      penAsk(false);
+      tip9("要用時按左下角的筆", 3000);
+    }),
+  );
+  desk.append(ask9);
+  penAsk = (on) => {
+    clearTimeout(ask9t);
+    ask9.hidden = !(on && pen3.ask && box.hidden);
+    if (!ask9.hidden) ask9t = setTimeout(() => (ask9.hidden = true), 10000);
+  };
   function penBuild() {
     if (box.hidden) return;
     const v = penTall(),
@@ -11305,16 +11344,12 @@
     grip.className = "grip";
     grip.id = "grip";
     grip.innerHTML = "<span title=拖曳移動>⋮⋮</span>";
-    grip.append(penBtn("close", "✕", "關閉工具列", () => penShow(false)));
+    grip.append(penBtn("close", "✕", "關閉工具列", penEnd));
     grip.onpointerdown = penDrag;
-    penRefs.pause = penBtn("tb txt wide", "", "暫停畫圖，去捲動或操作頁面", () =>
+    penRefs.pause = penBtn("tb txt", "", "暫停畫圖，去捲動或操作頁面", () =>
       penTool(mode === "read" ? pen3.last : "read"),
     );
-    const done = penBtn("tb txt wide done", "✓ 完成", "結束畫圖，畫的內容會保留", () => {
-      tool("read");
-      if (desk.classList.contains("projection")) project(false);
-      penShow(false);
-    });
+    const done = penBtn("tb txt done", "完成", "結束畫圖，畫的內容會保留", penEnd);
     penRefs.box = penBtn("boxbtn wide", "", "彩筆盒：選筆的種類和顏色", () => {
       if (!penFree.includes(mode)) penTool(pen3.stroke);
       penKeep("pin", penBox3.hidden);
@@ -11338,25 +11373,20 @@
       if (!FILLS.includes(mode)) penTool("rect");
       penSync();
     });
-    const grow = (d) => () => (penKeep("size", limit(pen3.size + d, 24, 56)), penBuild());
     box.replaceChildren(
       grip,
       penSec(penRefs.pause, done, act("undo", () => E("undoEdit").click()), act("redo", () => E("redoEdit").click())),
       penSep(),
-      penSec(penRefs.box, ...["pen", "light", "text", "num", "erase", "rub", "select"].map(pick), act("clear", () => E("wipeInk").click())),
+      penSec(penRefs.box, ...["pen", "light", "text", "num", "erase", "rub", "select"].map(pick), act("save", () => E("saveEdit").click())),
       penSep(),
-      penSec(...penShapes.map(pick), penRefs.fill),
+      penSec(...penShapes.map(pick), penRefs.fill, ...penRefs.lines, act("clear", () => E("wipeInk").click())),
       penSep(),
-      penSec(slide, ...penRefs.lines),
+      penSec(slide),
       penSep(),
       penSec(
         act("white", () => E("white2").click()),
         act("black", () => E("black2").click()),
-        act("save", () => E("saveEdit").click()),
-        act("copy", penCopy),
         act("gear", penMenu),
-        act("smaller", grow(-4)),
-        act("bigger", grow(4)),
       ),
     );
     penBoxBuild();
@@ -11405,7 +11435,7 @@
           r(10, y + 18, 4, 4, c, edge),
       }[t];
     return (
-      '<svg aria-hidden="true" class="penpic" viewBox="0 0 24 44">' + body() + (on ? '<path d="M3 41h18v3H3z" fill="#0c7c6c"/>' : "") + "</svg>"
+      '<svg aria-hidden="true" class="penpic" viewBox="0 0 24 44">' + body() + (on ? '<path d="M3 41h18v3H3z" fill="#1e68df"/>' : "") + "</svg>"
     );
   }
   function penBoxBuild() {
@@ -11497,12 +11527,16 @@
       v = penTall();
     box.style.maxWidth = a.w + "px";
     box.style.maxHeight = a.h + "px";
-    // 視窗不夠高時自動多排幾欄，全部按鈕都看得到
-    if (v)
-      for (let n = 2; n < 7; n++) {
-        box.style.setProperty("--pc", n);
-        if (box.scrollHeight <= box.clientHeight + 1) break;
-      }
+    // 固定排兩排；放不下時按鈕先縮小，真的太矮才多排
+    const full = () => (v ? box.scrollHeight > box.clientHeight + 1 : box.scrollWidth > box.clientWidth + 1);
+    let n = 2,
+      b = pen3.size;
+    const least = matchMedia("(pointer:coarse)").matches ? 30 : 22,
+      set = () => (box.style.setProperty("--pc", n), box.style.setProperty("--pb", b + "px"));
+    set();
+    while (full() && b > least) (b -= 1), set();
+    if (v) while (full() && n < 6) (n += 1), set();
+    else if (full()) (b = pen3.size), set(); // 手機橫排改成左右滑動
     const w = a.w - box.offsetWidth,
       h = a.h - box.offsetHeight,
       [x, y] = {
@@ -11553,7 +11587,7 @@
       if (b.innerHTML !== html) b.innerHTML = html;
       b.setAttribute("aria-pressed", mode === t);
     }
-    penRefs.pause.textContent = off ? "▶ 開始畫" : "❚❚ 暫停";
+    penRefs.pause.textContent = off ? "開始" : "暫停";
     penRefs.pause.classList.toggle("go", off);
     penRefs.pause.title = off ? "繼續畫圖" : "暫停畫圖，去捲動或操作頁面";
     penRefs.pause.setAttribute("aria-label", penRefs.pause.title);
@@ -12205,17 +12239,22 @@
   ver3.id = "ver3";
   ver3.textContent = desk.querySelector(".brand").textContent;
   E("base").append(ver3);
+  // 最上面一列：圖示、檔案分頁、尋找工具、深淺色
+  const glass = document.createElement("div");
+  glass.id = "glass";
+  glass.innerHTML = '<img src="icon192.png" alt="">';
+  E("desk").querySelector(":scope>.strip").after(glass);
   layout3 = () => {
     const show8 = desk.classList.contains("projection"),
       on = wide3.matches && !show8;
     if (on === desk.classList.contains("wide")) return;
     desk.classList.toggle("wide", on);
     if (on) {
+      glass.append(E("docs"), E("toolSearch"), E("theme9"));
       quick3.append(E("menu31"), E("openBtn"), save8, saveAs8, print8, E("undoEdit"), E("redoEdit"));
       left3.append(...handles3, E("railBtn"), E("bookmarks"), clip8, E("layers"), seek8);
       // 快速按鈕、功能分頁和另存放在同一列，文件分頁在功能區下面
       E("modes").prepend(quick3, tabs3, menus3, E("keep3"), E("saveEdit"), E("fold3"));
-      view3.children[1].firstChild.append(E("toolSearch"));
       view3.lastChild.firstChild.prepend(E("help31"));
       if (away3) pickTab(away3);
       away3 = "";
@@ -12225,6 +12264,7 @@
         away3 = now;
         pickTab(show8 ? "classroom" : "art");
       }
+      E("editTools").after(E("docs"));
       quickHome.after(quick3);
       tabHome.after(tabs3);
       for (const [el, mark] of [...home3].reverse()) mark.after(el);
@@ -14326,7 +14366,7 @@
       b.title = on3 ? "目前是深色，按一下換成淺色" : "目前是淺色，按一下換成深色";
     }
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.content = on3 ? "#12394a" : m.dataset.was || (m.dataset.was = m.content);
+    if (m) m.content = on3 ? "#1b1b1e" : m.dataset.was || (m.dataset.was = m.content);
     if (!keep) return;
     try {
       localStorage.setItem("pdf-theme", k);
@@ -15142,7 +15182,7 @@
   defBox.id = "defBox";
   defBox.hidden = true;
   defBox.innerHTML =
-    "<span>要把 PDF 編輯小幫手設為預設的 PDF 程式嗎？之後點兩下 PDF 就會用它打開。</span><button id=defYes class=primary>設為預設</button><button id=defNo>不用，不要再問</button>";
+    "<span>要把 Leafold PDF設為預設的 PDF 程式嗎？之後點兩下 PDF 就會用它打開。</span><button id=defYes class=primary>設為預設</button><button id=defNo>不用，不要再問</button>";
   bench4.before(defBox);
   const mutedDef = () => {
     try {
@@ -15160,10 +15200,10 @@
   function askDefault() {
     if (!hostK) return;
     if (isDefault)
-      return popup("預設 PDF 程式", "<p>PDF 編輯小幫手已經是預設的 PDF 程式。</p><p>想換成別的程式，請到 Windows 設定 → 應用程式 → 預設應用程式，搜尋「.pdf」後更改。</p>", null);
+      return popup("預設 PDF 程式", "<p>Leafold PDF已經是預設的 PDF 程式。</p><p>想換成別的程式，請到 Windows 設定 → 應用程式 → 預設應用程式，搜尋「.pdf」後更改。</p>", null);
     popup(
       "設為預設 PDF 程式",
-      "<p>Windows 規定要由你自己選，按下面的按鈕會打開設定頁：</p><ol><li>在「PDF 編輯小幫手」頁面，點「.pdf」。</li><li>選「PDF 編輯小幫手」。</li><li>按「設定預設值」。</li></ol><p><small>如果只打開預設應用程式清單，請在上方搜尋「.pdf」再選。</small></p>",
+      "<p>Windows 規定要由你自己選，按下面的按鈕會打開設定頁：</p><ol><li>在「Leafold PDF」頁面，點「.pdf」。</li><li>選「Leafold PDF」。</li><li>按「設定預設值」。</li></ol><p><small>如果只打開預設應用程式清單，請在上方搜尋「.pdf」再選。</small></p>",
       () => hostK.postMessage("default"),
       "打開 Windows 設定",
     );
@@ -16852,7 +16892,7 @@
 
   on("deskhelp", () =>
     popup(
-      "PDF 編輯小幫手 3.1 操作說明",
+      "Leafold PDF 操作說明",
       "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>滑鼠移到字上直接拖曳就能反白，可複製原文或沿文字畫螢光、底線、刪除線；觸控裝置請用「選文字」。掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字，字型選單最下面的「選擇本機字型」可用這台電腦安裝的字型。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖按「編輯頁面」後，可勾選多頁、旋轉、複製、插入與刪除，做完按「確定」。電腦上可拖曳縮圖排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>上方的太陽／月亮開關可切換淺色和深色模式，頁面內容維持白底，列印不受影響。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
