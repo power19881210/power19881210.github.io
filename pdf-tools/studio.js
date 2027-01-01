@@ -4610,8 +4610,8 @@
       "安裝 Leafold PDF",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.7" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
-        "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝檔不會自動更新，改版時請重新下載安裝。</small>",
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.9" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝版有新版時會通知，下載後再安裝一次即可。</small>",
       installer
         ? async () => {
             await installer.prompt();
@@ -16961,6 +16961,123 @@
   document.addEventListener("selectionchange", () => typing && paint5());
   new MutationObserver(side5).observe(desk, { attributes: true, attributeFilter: ["class"] });
   side5();
+
+  // ===== 新版通知 =====
+  // 只讀網站上的 version.json 比對版本，不會傳出檔案或使用紀錄。下載網址固定寫在程式裡。
+  const SITEN = "https://power19881210.github.io/pdf-tools/",
+    nowN = document.querySelector("#desk .brand b").textContent.trim(),
+    cardN = document.createElement("section"),
+    rowN = document.createElement("button"),
+    hourN = 36e5;
+  let newsN = {};
+  try {
+    newsN = JSON.parse(localStorage.getItem("pdf-news") || "{}") || {};
+  } catch {}
+  const keepN = (o) => {
+      newsN = { ...newsN, ...o };
+      try {
+        localStorage.setItem("pdf-news", JSON.stringify(newsN));
+      } catch {}
+    },
+    newerN = (a, b) => {
+      const p = String(a).split("."),
+        q = String(b).split(".");
+      for (let i = 0; i < 4; i++) {
+        const d = (+p[i] || 0) - (+q[i] || 0);
+        if (d) return d > 0;
+      }
+      return false;
+    };
+  async function readN(url) {
+    const r = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw Error("version");
+    const j = await r.json();
+    if (!/^\d+(\.\d+){1,3}$/.test(j?.v)) throw Error("version");
+    return { v: j.v, notes: (Array.isArray(j.notes) ? j.notes : []).filter((t) => typeof t === "string").slice(0, 6).map((t) => t.slice(0, 80)) };
+  }
+  cardN.id = "cardN";
+  cardN.hidden = true;
+  cardN.setAttribute("role", "status");
+  desk.append(cardN);
+  function showN(title, notes, note, buttons) {
+    const h = document.createElement("b"),
+      ul = document.createElement("ul"),
+      p = document.createElement("p"),
+      box = document.createElement("div");
+    h.textContent = title;
+    p.textContent = note;
+    ul.append(...notes.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    for (const [name, run, main] of buttons) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      if (main) b.className = "primary";
+      b.onclick = () => {
+        cardN.hidden = true;
+        run?.();
+      };
+      box.append(b);
+    }
+    cardN.replaceChildren(h, ...(notes.length ? [ul] : []), ...(note ? [p] : []), box);
+    cardN.hidden = false;
+  }
+  const busyN = () => desk.classList.contains("projection") || document.fullscreenElement || document.querySelector("dialog[open]") || !cardN.hidden;
+  function offerN(f) {
+    rowN.textContent = "有新版 " + f.v;
+    rowN.classList.add("newN");
+    showN(
+      "Leafold PDF " + f.v + " 可以更新了",
+      f.notes,
+      hostK ? "目前是 " + nowN + "。下載後請先存檔、關閉程式，再點兩下安裝檔，會直接蓋過舊版。" : "目前是 " + nowN + "。請先存檔，再重新整理。",
+      [
+        hostK ? ["下載新版", () => window.open(SITEN + "PDFHelperSetup.msi?v=" + f.v, "_blank", "noopener"), true] : ["重新整理", () => location.reload(), true],
+        ["明天再說", () => keepN({ later: Date.now() + 20 * hourN })],
+        ["略過這版", () => keepN({ skip: f.v })],
+      ],
+    );
+  }
+  // 投影或開著視窗時先不打擾
+  function quietN(run) {
+    if (busyN()) return setTimeout(() => quietN(run), 60000);
+    run();
+  }
+  async function checkN(asked) {
+    if (asked) say("正在檢查更新…");
+    else if (newsN.off || navigator.onLine === false) return;
+    let f = newsN.found;
+    if (asked || Date.now() - (newsN.at || 0) > (hostK ? 12 : 3) * hourN || newsN.at > Date.now())
+      try {
+        f = await readN(hostK ? SITEN + "version.json" : "./version.json");
+        keepN({ at: Date.now(), found: f });
+      } catch {
+        if (asked) showN("現在無法檢查更新", [], "請確認網路連線後再試。程式仍可正常離線使用。", [["知道了", null, true]]);
+        if (asked) return;
+      }
+    const fresh = f && newerN(f.v, nowN);
+    if (asked) {
+      if (fresh) offerN(f);
+      else
+        showN("已經是最新版", [], "目前是 " + nowN + "。" + (newsN.off ? "自動通知已關閉。" : "有新版時會自動通知。"), [
+          ["知道了", null, true],
+          [newsN.off ? "開啟自動通知" : "關閉自動通知", () => (keepN({ off: !newsN.off }), say(newsN.off ? "已關閉新版通知，可隨時按「檢查更新」。" : "有新版時會通知你。"))],
+        ]);
+    } else if (fresh && newsN.skip !== f.v && Date.now() > (newsN.later || 0)) quietN(() => offerN(f));
+  }
+  rowN.id = "checkN";
+  rowN.textContent = "檢查更新";
+  rowN.onclick = () => checkN(true);
+  E("install3").after(rowN);
+  // 更新後第一次開啟，說明這版改了什麼
+  (async () => {
+    const before = newsN.seen;
+    keepN({ seen: nowN });
+    if (before && newerN(nowN, before))
+      try {
+        const own = await readN("./version.json");
+        if (own.v === nowN && own.notes.length) quietN(() => showN("已更新到 " + nowN, own.notes, "", [["知道了", null, true]]));
+      } catch {}
+    setTimeout(checkN, 5000);
+    setInterval(checkN, hourN);
+  })();
 
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
   // sizes：兩頁的寬高（毫米），空位為 null

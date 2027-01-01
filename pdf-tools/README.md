@@ -33,6 +33,11 @@ Windows 安裝檔為 PDFHelperSetup.msi，內容與網頁版相同，改版時�
 - 相依套件有 pdf-lib 1.17.1、PDF.js 4.10.38、JSZip 3.10.1、docx-preview 0.3.6、html2canvas 1.4.1、PptxGenJS 3.12.0 及 SheetJS 0.18.5（僅輸出）。請保留 licenses 與原有授權聲明。
 
 
+## 3.9
+
+- **新版通知**（`partN.js`）：讀取網站的 `version.json` 比對版本，有新版時在右下角通知，可下載、明天再說或略過。首頁有「檢查更新」，也能關閉自動通知。只讀版本資訊，不傳出檔案。
+- 改版時要同時更新 `version.json`、`index.html` 的版本與 `sw.js` 的快取名稱，並放上新的安裝檔。
+
 ## 3.8
 
 - **右側面板**（`partM.js`）：平常是常用工具，可收合；編輯內容時換成新增、格式與物件。

@@ -27,7 +27,7 @@
 @media(max-width:640px){#desk .strip{padding:6px;gap:4px}#desk button{padding:8px;font-size:13px}#desk #stage{padding:8px}#desk .line{display:none}#desk #titleFile{flex-basis:100%}#desk #foot{font-size:12px}}
 </style>
 <div id="desk">
-<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.8</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
+<div class="strip"><div id="quick3"></div><span class="brand">Leafold PDF　<b>3.9</b></span><strong id="titleFile">文件工作區</strong><input id="openFile" multiple type=file accept="application/pdf,.pdf,.pdfproj,.yhpdf" hidden><span id="shortcut31" hidden><button id="prev31">上一步</button><button id="next31">下一步</button></span><button id="openBtn">開啟 PDF</button><button id="newTab">新視窗</button><button id="other">壓縮與轉檔</button><button id="saveProj" title="存成 PDF，註記與題庫下次可繼續編輯（Ctrl+Shift+S）" disabled>存可編輯版</button><button id="keep3" class="primary" title="存回原本的檔案（Ctrl+S）" disabled>儲存</button><button id="saveEdit" title="產生新檔，註記固定在頁面上，適合交給別人" disabled>另存 PDF</button></div>
 <style>
 #desk{--navy:#162842;--blue:#1554c7;--bg:#f1f1f4;background:var(--bg)}
 #desk>.strip:first-child{background:var(--navy);color:white;border:none;padding:10px 16px}
@@ -89,7 +89,7 @@
 #desk [hidden],#desk #float3[hidden],#desk #workspace[hidden],#desk #viewbar[hidden],#desk #rail[hidden],#desk #props[hidden]{display:none!important}
 #desk #props textarea{width:100%}
 #desk #introEdit{max-width:770px}
-#desk #introEdit :is(#install3,#guide8){font-size:14px;color:#174da6;background:transparent;border:none}
+#desk #introEdit :is(#install3,#guide8,#checkN){font-size:14px;color:#174da6;background:transparent;border:none}
 #desk #introEdit h1{letter-spacing:.03em}
 #desk #props small{overflow-wrap:anywhere}
 #desk #props input[type=color]{height:36px}
@@ -155,7 +155,7 @@
 #desk #rail .th[aria-pressed=true]{border-color:#1e68df;box-shadow:0 0 0 1px #1e68df}
 #desk #rail .th.chosen{box-shadow:0 0 0 2px #e39a41}
 #desk #deskhelp{margin:0 auto;border:0;background:transparent;color:#34598f}
-#desk #introEdit :is(#install3,#deskhelp,#guide8){display:inline-block;margin:0 4px;padding:7px 14px;font-size:14px}
+#desk #introEdit :is(#install3,#deskhelp,#guide8,#checkN){display:inline-block;margin:0 4px;padding:7px 14px;font-size:14px}
 #desk #introEdit .quick{margin:14px 0 6px}
 #desk #introEdit small{line-height:1.6}
 #desk #art button[data-tool=pen] svg{stroke:#bf3039}
@@ -311,7 +311,7 @@ body,#desk{--bg:#f6f6f8;--navy:#2f3546;--blue:#1e68df;--ink:#282a34;--muted:#606
 #desk:has(#viewbar[hidden]) #foot{grid-column:1/-1;justify-content:center;min-height:30px}
 #desk.projection #base{display:flex;justify-content:center}
 /* 首頁 */
-#desk #introEdit :is(#install3,#deskhelp,#guide8){color:var(--blue)}
+#desk #introEdit :is(#install3,#deskhelp,#guide8,#checkN){color:var(--blue)}
 #desk #introEdit{padding:16px}
 #desk .drop{border:2px dashed #bfc1cb;border-radius:14px;padding:clamp(18px,4.5vh,46px) 18px}
 #desk #introEdit h1{letter-spacing:.01em;margin:12px 0 4px}
@@ -1123,6 +1123,12 @@ main button,main a{border-radius:8px}
 #ask9 b{margin-right:6px;font-size:17px}
 #desk #ask9 button{min-height:42px;padding:0 16px;border:1px solid #c9ccd6;border-radius:10px;background:#fff;color:#22252e;font-size:16px}
 #desk #ask9 button.yes{border-color:transparent;color:#fff;font-weight:700;background:linear-gradient(#ffffff47,#ffffff14 49%,#0000 50%,#ffffff1f) var(--accent)}
+/* 新版通知 */
+#desk #cardN{position:fixed;right:18px;bottom:62px;z-index:70;box-sizing:border-box;width:360px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;padding:16px 18px;border:1px solid #b9cdee;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 10px 34px #0004;font-size:15px;line-height:1.55}
+#desk #cardN[hidden]{display:none}#cardN b{display:block;font-size:17px}#cardN ul{margin:8px 0 0;padding-left:20px}#cardN p{margin:8px 0 0;color:var(--muted);font-size:14px}
+#cardN div{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#desk #cardN button{min-height:38px;margin:0;padding:0 14px;font-size:14.5px}
+#desk #checkN.newN{color:#a33a12;font-weight:700}
+@media(max-width:640px){#desk #cardN{left:12px;right:12px;bottom:76px;width:auto}}
 /* 右側面板：常用工具；編輯內容時換成格式與物件 */
 #desk:not(.wide) #side5,#desk.projection #side5{display:none}
 #side5{position:relative;flex:0 0 156px;width:156px;box-sizing:border-box;padding:8px 6px 8px 20px;overflow:auto;background:#fff;border-left:1px solid var(--line);font-size:14px;scrollbar-width:thin}
@@ -1284,7 +1290,7 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #desk #viewbar button{border-color:#494a53}
 :root.dark #desk.projection #stage{background:#2b2d34}
 @media(max-width:800px){:root.dark #desk #props,:root.dark #desk #rail{box-shadow:0 0 12px #0005}}
-:root.dark #desk #introEdit :is(#install3,#guide8){color:#90aedf;background:transparent;border:none}
+:root.dark #desk #introEdit :is(#install3,#guide8,#checkN){color:#90aedf;background:transparent;border:none}
 :root.dark #desk #classroom button,:root.dark #desk #publish button,:root.dark #desk #organize button{border-right:1px solid #484951}
 :root.dark #desk #tools3 button:hover{background:#17223b}
 :root.dark #desk #tools3 button[aria-pressed=true]{box-shadow:inset 0 -2px #000f}
@@ -1381,7 +1387,7 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #desk #viewbar button:hover:not(:disabled){background:var(--sel)}
 :root.dark #desk #viewbar #total{color:var(--muted)}
 :root.dark #desk #viewbar #status3{color:var(--muted)}
-:root.dark #desk #introEdit :is(#install3,#deskhelp,#guide8){color:var(--blue)}
+:root.dark #desk #introEdit :is(#install3,#deskhelp,#guide8,#checkN){color:var(--blue)}
 :root.dark #desk .drop{border:2px dashed #53535d}
 :root.dark #desk #introEdit .quick button svg{background:#17253c;stroke:var(--blue);fill:none}
 :root.dark #desk #introEdit .quick small{color:var(--muted)}
@@ -1740,6 +1746,9 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #ask9{border:1px solid #414149cc;color:#d2d5dd;background:linear-gradient(#1e1e21f2,#162237d9);box-shadow:0 0 0 1px #0005,0 12px 34px #000b}
 :root.dark #desk #ask9 button{border:1px solid #4f505a;background:#1e1e21;color:#d2d5dd}
 :root.dark #desk #ask9 button.yes{border-color:transparent;color:#fff;background:linear-gradient(#1e1e2147,#1e1e2114 49%,#0000 50%,#1e1e211f) var(--accent)}
+:root.dark #desk #cardN{border:1px solid #425067;background:#1e1e21;color:var(--ink);box-shadow:0 10px 34px #0007}
+:root.dark #cardN p{color:var(--muted)}
+:root.dark #desk #checkN.newN{color:#dfa690}
 :root.dark #side5{background:#1e1e21;border-left:1px solid var(--line)}
 :root.dark #desk.dock5 #side5{background:#1e1e21}
 :root.dark #desk #fold5{border:0;border-right:1px solid var(--line);background:#252529;color:#b4b7c2}
@@ -1846,6 +1855,8 @@ nav{display:flex;gap:4px;background:#e7e8ec;border-radius:13px;padding:5px;margi
 :root.dark #desk #add5 button{background:#303036}
 :root.dark #desk :is(#quit5,#exit5){background:#4a2c20;border-color:#8a5138;color:#ffc4a8}
 :root.dark #desk #slot5 #typeBar{background:none;border:0;box-shadow:none}
+:root.dark #desk #cardN{background:#2b2b31;border-color:#4a5f86;color:var(--ink)}
+:root.dark #desk #checkN.newN{color:#ffb592}
 </style><nav><button aria-pressed="true">PDF 壓縮</button><button>OCR 辨識</button><button>轉 Word</button><button>Word 匯出</button></nav><div id="compress"><h1>PDF 壓縮小幫手</h1><p>縮小內嵌圖片，保留原本的文字與版面。</p>
 <section><input hidden type=file accept=".pdf,application/pdf" id=file><button id=pick><svg width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M9 3H32L46 17V55H9Z" fill="#fff"/><path d="M32 3V17H46M27 45V25M18 34L27 25L36 34"/></svg><strong id=namebox>選擇 PDF 或拖曳到這裡</strong><small id=sizebox>一次處理一份，檔案不會上傳</small></button>
 <h2>壓縮程度</h2><div class=row>
