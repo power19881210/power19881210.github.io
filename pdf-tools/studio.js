@@ -671,10 +671,7 @@
         g.font = font(m);
         g.textBaseline = "top";
         if (rich(m)) richDraw(g, m);
-        else if (!m.ghost)
-          textLines(m).forEach((line, i) =>
-            g.fillText(line, m.x, m.y + i * m.size * (m.lead || 1.3)),
-          );
+        else if (!m.ghost) plainText(g, m);
       } else {
         g.lineWidth = m.size;
         g.lineJoin = g.lineCap = "round";
@@ -730,6 +727,7 @@
       );
     outline();
     drawC();
+    paint5();
   }
   let notice3 = ""; // 頁面載入後要顯示的訊息
   // 每頁最多畫多少像素：4K 螢幕滿寬看 A4 約需 1700 萬，上限太低會被放大而模糊
@@ -1261,7 +1259,7 @@
     if (doc && cur()?.view) seekLinks(cur());
     if (mode === "tick" && doc) seekBoxes();
     if (content)
-      return "點文字直接修改，拖曳可移動文字或圖片，拉邊框圓點可調整大小。";
+      return "點文字直接修改；要移動就拖曳外框。按 Esc 或「關閉」結束編輯。";
     return (
       messages[mode] ||
       {
@@ -1284,7 +1282,10 @@
     );
   }
   // 浮動工具列與寬螢幕版面在後面設定
-  let penSync = () => {},
+  let paint5 = () => {}, // 右側面板跟著目前的文字與模式更新（partM）
+    side5 = () => {},
+    back5 = false, // 從編輯面板加文字，打完回到編輯內容
+    penSync = () => {},
     penShow = () => {},
     penAsk = () => {},
     penStyle = () => ({}),
@@ -1304,6 +1305,7 @@
   };
   function tool(t) {
     endType();
+    back5 = false;
     // 選著圖片時按「裁剪」，裁的是那張圖片
     if (t === "crop" && !trimC && !extra.size && cur()?.marks[sel]?.im && !cur().marks[sel].locked)
       return trimImage();
@@ -1333,6 +1335,7 @@
     }
     mode = t;
     desk.classList.toggle("rest9", t === "read");
+    side5();
     if (t !== "select") props.hidden = true;
     buttons.forEach((b) =>
       b.setAttribute(
@@ -1413,6 +1416,8 @@
       (b.onclick = () => {
         // 從「編輯內容」回到單純選取
         if (b.dataset.tool === "select" && content) tool("read");
+        // 編輯中再按一次就是關閉
+        else if (b.dataset.tool === "edit" && content) return tool("read");
         tool(b.dataset.tool);
       }),
   );
@@ -3357,6 +3362,7 @@
     if (m.family?.startsWith("own:")) m = { ...m, family: m.family.slice(4) };
     const own = m.family?.[0] === "@" ? '"' + m.family.slice(1).replace(/["\\]/g, "") + '", ' : "";
     return (
+      (m.italic ? "italic " : "") +
       (m.bold ? "bold " : "") +
       m.size +
       "px " +
@@ -3642,6 +3648,13 @@
     }
     if (lifting) return true;
     if (mode === "select" || mode === "erase") {
+      const typeNow = mode === "select" && content && !multi && !e.shiftKey && e.pointerType !== "touch" ? hit(x, y) : -1;
+      if (typeNow >= 0 && inText(cur().marks[typeNow], x, y)) {
+        e.preventDefault();
+        typeOn(typeNow, snapshot(), "old", null, e);
+        dragPick(e);
+        return true;
+      }
       const held = mode === "select" && grab(x, y);
       if (held) {
         moving = { ...held, x, y, m: cur().marks[sel], before: snapshot() };
@@ -3681,12 +3694,22 @@
     }
     return false;
   }
-  // 按住原有內容：先取出，還按著就接著拖曳，已放開的文字直接修改
+  // 點是不是落在文字框裡面（不含外框）
+  function inText(m, x, y) {
+    if (m.text === undefined || m.field || m.locked || m.hidden) return false;
+    const q = matrix(m, cur()).inverse().transformPoint({ x, y }),
+      [l, t, w, h] = bounds(m);
+    return q.x >= l && q.y >= t && q.x <= l + w && q.y <= t + h;
+  }
+  // 按住原有內容：先取出。文字裡面是打字與選字，外框和圖片才是拖曳
   async function takeBlock(e, x, y, b) {
     let held = true,
-      last = [x, y];
-    const up = () => (held = false),
-      track = (v) => v.pointerId === e.pointerId && (last = point(v));
+      last = [x, y],
+      lastE = e;
+    const [bx, by, bw, bh] = b.box,
+      inside = b.kind === "text" && e.pointerType !== "touch" && x >= bx && y >= by && x <= bx + bw && y <= by + bh,
+      up = () => (held = false),
+      track = (v) => v.pointerId === e.pointerId && held && ((last = point(v)), (lastE = v));
     e.preventDefault();
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
@@ -3698,7 +3721,13 @@
     if (!before) return;
     const i = cur().marks.length - 1,
       far =
-        Math.hypot(last[0] - x, last[1] - y) * (+ink.dataset.scale || 1) > 3;
+        Math.hypot(last[0] - x, last[1] - y) * (+ink.dataset.scale || 1) > 6;
+    if (inside) {
+      typeOn(i, before, "lift", b, e);
+      if (held) dragPick(e);
+      if (far) pickTo(lastE);
+      return;
+    }
     inspect(i);
     if (held || far) {
       startMove(x, y);
@@ -3719,6 +3748,7 @@
     } else if (b.kind === "text") typeOn(i, before, "lift", b, { clientX: e.clientX, clientY: e.clientY });
     else record(before);
   }
+  const within = ([l, t, w, h], [x, y]) => x >= l && y >= t && x <= l + w && y <= t + h;
   function specialMove(e) {
     if (["laser", "spot", "magnify"].includes(mode)) {
       lensAt(e);
@@ -3737,7 +3767,7 @@
       // 手指輕點會有些微位移，超過 3 px 才算拖曳
       else if (
         moving.on ||
-        Math.hypot(dx, dy) * (+ink.dataset.scale || 1) > 3
+        Math.hypot(dx, dy) * (+ink.dataset.scale || 1) > (content ? 6 : 3)
       ) {
         moving.on = true;
         moveGroup(dx, dy, e.altKey);
@@ -3753,24 +3783,23 @@
         paint();
       }
       if (sel < 0)
-        ink.style.cursor = b
-          ? b.kind === "text"
-            ? "text"
-            : "move"
-          : hit(...q) >= 0
-            ? "move"
-            : "default";
+        ink.style.cursor = b ? (b.kind === "text" && within(b.box, q) ? "text" : "move") : hit(...q) >= 0 ? (inText(cur().marks[hit(...q)], ...q) ? "text" : "move") : "default";
     }
     if (mode === "select" && e.pointerType === "mouse" && sel >= 0) {
-      const h = grab(...point(e));
-      ink.style.cursor = h
+      const q = point(e),
+        at = hit(...q),
+        write = content && (at >= 0 ? inText(cur().marks[at], ...q) : hoverBlock?.kind === "text" && within(hoverBlock.box, q)),
+        h = !write && grab(...q);
+      ink.style.cursor = write
+        ? "text"
+        : h
         ? {
             size: "nwse-resize",
             wrap: "ew-resize",
             tall: "ns-resize",
             turn: "grab",
           }[h.kind]
-        : hit(...point(e)) >= 0 || hoverBlock
+        : at >= 0 || hoverBlock
           ? "move"
           : "default";
     }
@@ -5369,9 +5398,32 @@
   }
   // ===== 4.0：文字排版、物件屬性、選字標示、測量、表單、書籤、最近檔案 =====
   const sketch = mk(1, 1).getContext("2d");
+  // 一般文字：對齊、字距與底線
+  function plainText(g, m) {
+    const lines = textLines(m);
+    if ("letterSpacing" in g) g.letterSpacing = (m.gap5 || 0) + "px";
+    const wide = lines.map((t) => g.measureText(t).width),
+      room = m.wrap || Math.max(...wide);
+    lines.forEach((line, i) => {
+      const x = m.x + (m.align === "center" ? (room - wide[i]) / 2 : m.align === "right" ? room - wide[i] : 0),
+        y = m.y + i * m.size * (m.lead || 1.3);
+      g.fillText(line, x, y);
+      if (m.under && line.trim()) g.fillRect(x, y + m.size * 0.98, wide[i], Math.max(0.5, m.size * 0.055));
+    });
+    if ("letterSpacing" in g) g.letterSpacing = "0px";
+  }
+  // 量字寬時把字距算進去
+  function gauge(m) {
+    sketch.font = font(m);
+    if ("letterSpacing" in sketch) sketch.letterSpacing = (m.gap5 || 0) + "px";
+  }
+  const ungauge = (v) => {
+    if ("letterSpacing" in sketch) sketch.letterSpacing = "0px";
+    return v;
+  };
   function textLines(m) {
     if (!m.wrap) return m.text.split("\n");
-    sketch.font = font(m);
+    gauge(m);
     const out = [],
       wide = (t) => sketch.measureText(t).width;
     for (const para of m.text.split("\n")) {
@@ -5396,21 +5448,21 @@
       }
       out.push(line);
     }
-    return out;
+    return ungauge(out);
   }
   function textBounds(m) {
     if (rich(m)) return richBounds(m);
     const lines = textLines(m),
       pad = m.box?.pad || 0;
-    sketch.font = font(m);
-    return [
+    gauge(m);
+    return ungauge([
       m.x - pad,
       m.y - pad,
       (m.wrap || Math.max(...lines.map((t) => sketch.measureText(t).width))) +
         pad * 2,
       Math.max(m.size * (m.lead || 1.3) * lines.length, m.box?.min || 0) +
         pad * 2,
-    ];
+    ]);
   }
   function drawBox(g, m) {
     if (!m.box) return;
@@ -5775,6 +5827,18 @@
       marks[sel] = pin(m, { ...m, ...next }, p);
     }
     pages[pos] = { ...p, marks };
+  }
+  // 圖片左右或上下翻面；裁剪範圍跟著翻
+  function flip5(side) {
+    const m = cur()?.marks[sel];
+    if (!m?.im || m.locked) return;
+    const c = mk(m.im.width, m.im.height),
+      g = c.getContext("2d");
+    g.translate(side ? c.width : 0, side ? 0 : c.height);
+    g.scale(side ? -1 : 1, side ? 1 : -1);
+    g.drawImage(m.im, 0, 0);
+    const [l, t, w, h] = m.cut || [];
+    updateMark({ im: c, ...(m.cut ? { cut: side ? [1 - l - w, t, w, h] : [l, 1 - t - h, w, h] } : {}) });
   }
   function align(kind) {
     const p = cur(),
@@ -7704,6 +7768,7 @@
 
   // ----- 編輯內容模式 -----
   let blocks = null,
+    edges5 = true,
     hoverBlock = null,
     blockSeq = 0;
   async function loadBlocks() {
@@ -7746,6 +7811,7 @@
     const s = +ink.dataset.scale || 1;
     g.lineWidth = 1 / s;
     for (const b of blocks || []) {
+      if (b !== hoverBlock && !edges5) continue;
       const [x, y, w, h] = b.box;
       g.strokeStyle = b === hoverBlock ? "#1e68df" : "#0c7c6c66";
       g.fillStyle = "#0c7c6c14";
@@ -7869,9 +7935,7 @@
     typer.value = m.text;
     typer.hidden = typeBar.hidden = false;
     fontMenu(E("typeFont"), () => typing && cur().marks[typing.i].family, (v) => {
-      if (!typing) return;
-      typed({ family: v });
-      typer.focus({ preventScroll: true });
+      set5({ family: v });
     });
     E("typeColor").value = marks[i].color;
     if (narrow()) props.hidden = true;
@@ -7913,6 +7977,9 @@
     st.lineHeight = lead * s + "px";
     st.color = m.color;
     st.whiteSpace = m.wrap ? "pre-wrap" : "pre";
+    st.textAlign = ["center", "right"].includes(m.align) ? m.align : "left";
+    st.letterSpacing = (m.gap5 || 0) * s + "px";
+    st.textDecoration = m.under ? "underline" : "none";
     if (rich(m)) {
       // 輸入框只負責接收打字，字和游標另外畫
       const [, , w, h] = richBounds(m);
@@ -7969,7 +8036,7 @@
     const was = JSON.parse(typing.first);
     // 改回原來的字，斷行也恢復原樣
     typed(
-      was.text === typer.value && rich(was)
+      was.text === typer.value && rich(was) && !m.fancy
         ? { text: was.text, cellText: was.text, cells: was.cells, st: was.st, edited: was.edited }
         : richEdit(m, typer.value, typer.selectionEnd),
     );
@@ -7998,7 +8065,8 @@
       m = p.marks[i],
       old = before.pages[pos],
       empty = !m.text.trim(),
-      same = JSON.stringify(m) === first;
+      same = JSON.stringify(m) === first,
+      home5 = back5 && how === "new";
     typing = null;
     typer.hidden = typeBar.hidden = true;
     drawCaret();
@@ -8023,12 +8091,18 @@
       inspect(i);
     }
     say(empty ? "已刪除文字，可按上一步復原。" : "已套用，記得儲存。");
+    if (home5) {
+      tool("edit");
+      if (!empty) inspect(i);
+    }
     if (how === "lift" && block?.hard && rich(m)) keepLines(old, block, m, JSON.parse(first));
   }
+  // 編輯時按下滑鼠，焦點留在輸入框
+  ink.addEventListener("mousedown", (e) => typing && e.preventDefault());
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (typing && !typer.contains(e.target) && !typeBar.contains(e.target) && !E("fontPick").contains(e.target))
+      if (typing && !typer.contains(e.target) && !typeBar.contains(e.target) && !e.target.closest("#obj5") && !E("fontPick").contains(e.target))
         endType();
     },
     true,
@@ -8037,23 +8111,23 @@
     if (e.target.closest("button")) e.preventDefault();
   };
   const sized = (d) => {
-    const m = cur().marks[typing.i],
-      size = limit(Math.round(m.size + d), 4, 240);
-    typed({
-      size,
-      ...(m.wrap && !m.box ? {} : {}),
-    });
-    typer.focus({ preventScroll: true });
+    const m = mark5();
+    if (m) set5({ size: limit(Math.round(m.size + d), 4, 240) });
   };
   on("typeLess", () => sized(-1));
   on("typeMore", () => sized(1));
   on("typeBold", () => {
-    typed({ bold: !cur().marks[typing.i].bold });
-    typer.focus({ preventScroll: true });
+    look5("bold");
   });
-  E("typeColor").oninput = (e) => typed({ color: e.target.value });
-  on("typeDone", () => endType(true));
+  E("typeColor").oninput = (e) => typing && tint5(e.target.value);
+  E("typeColor").onchange = (e) => !typing && tint5(e.target.value);
+  on("typeDone", () => {
+    if (typing) return endType(true);
+    clearSelection();
+    paint();
+  });
   on("typeDel", () => {
+    if (!typing) return removeSelected();
     typer.value = "";
     typed({ text: "" });
     endType();
@@ -14724,6 +14798,8 @@
       b.title = on3 ? "目前是深色，按一下換成淺色" : "目前是淺色，按一下換成深色";
     }
     const m = document.querySelector('meta[name="theme-color"]');
+    // 桌面版：視窗標題列跟著換
+    window.chrome?.webview?.postMessage("theme:" + (on3 ? "dark" : "light"));
     if (m) m.content = on3 ? "#1b1b1e" : m.dataset.was || (m.dataset.was = m.content);
     if (!keep) return;
     try {
@@ -14768,6 +14844,19 @@
     const a = JSON.parse(localStorage.getItem("pdf-fonts") || "[]");
     if (Array.isArray(a)) recentF = a.filter((v) => typeof v === "string").slice(0, 8);
   } catch {}
+  // 電腦裡的字型直接列在選單第一層，中文字型在前
+  function pcGroups(own) {
+    const skip = new Set(own),
+      rest = (listF || []).filter((f) => !skip.has(f.family));
+    return [["電腦的中文字型", true], ["電腦的其他字型", false]].flatMap(([label, zh]) => {
+      const list = rest.filter((f) => !!(CJKF.test(f.family) || NAMEF[f.family]) === zh);
+      if (!list.length) return [];
+      const g = document.createElement("optgroup");
+      g.label = label;
+      g.append(...list.map((f) => new Option(nameF(f.family), "@" + f.family)));
+      return [g];
+    });
+  }
   function fillFont(select, value) {
     value = value || "sans-serif";
     if (value.startsWith("own:") && !rich(cur()?.marks[typing ? typing.i : sel] || {})) value = value.slice(4);
@@ -14777,7 +14866,7 @@
     group.append(...own.map((f) => new Option(nameF(f), "@" + f)));
     const mark = doc && cur()?.marks[typing ? typing.i : sel],
       first = rich(mark || {}) ? mark.was.family : "";
-    select.replaceChildren(...(first ? [new Option("原本的字型", first)] : []), ...BASEF.map(([v, n]) => new Option(n, v)), ...(own.length ? [group] : []), new Option("選擇本機字型…", "+"));
+    select.replaceChildren(...(first ? [new Option("原本的字型", first)] : []), ...BASEF.map(([v, n]) => new Option(n, v)), ...(own.length ? [group] : []), ...pcGroups(own), new Option("搜尋或載入字型檔…", "+"));
     select.value = value;
   }
   // 真的有這個字型，量出來的寬度會和兩種後備字型都不同（或都相同）
@@ -14818,13 +14907,15 @@
   pickF.innerHTML =
     '<h2>選擇字型</h2><input id="fontSeek" type="search" autocomplete="off" placeholder="搜尋或直接輸入字型名稱" aria-label="搜尋或直接輸入字型名稱"><p id="fontNote" role="status"></p><div id="fontList"></div><div class="row"><button id="fontFile">載入字型檔…</button><button id="fontStop">關閉</button></div><input id="fontIn" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>';
   desk.append(pickF);
+  function noteFont(f) {
+    if (loadedF.has(f)) return;
+    recentF = [f, ...recentF.filter((v) => v !== f)].slice(0, 8);
+    try {
+      localStorage.setItem("pdf-fonts", JSON.stringify(recentF));
+    } catch {}
+  }
   function useFont(f) {
-    if (!loadedF.has(f)) {
-      recentF = [f, ...recentF.filter((v) => v !== f)].slice(0, 8);
-      try {
-        localStorage.setItem("pdf-fonts", JSON.stringify(recentF));
-      } catch {}
-    }
+    noteFont(f);
     const go3 = applyF;
     applyF = null;
     pickF.close();
@@ -14907,10 +14998,33 @@
     applyF = null;
     f?.("");
   });
-  // 下拉選單共用：選「選擇本機字型…」就開清單
+  // 下拉選單共用：選「搜尋或載入字型檔…」就開清單
+  let askedF = false;
+  // 安裝版不必詢問，第一次點畫面時就先讀好
+  if (window.chrome?.webview) document.addEventListener("pointerdown", () => readFonts().catch(() => {}), { once: true, capture: true });
   function fontMenu(select, now, set) {
     fillFont(select, now());
+    // 選單打開前補上電腦字型；網頁版第一次會由瀏覽器詢問
+    select.onpointerdown = (e) => {
+      if (select.querySelector("[label^=電腦]")) return;
+      if (listF) return fillFont(select, now());
+      if (askedF || !window.queryLocalFonts || e.button) return;
+      askedF = true;
+      e.preventDefault();
+      readFonts()
+        .catch(() => {})
+        .then(() => {
+          if (!select.isConnected) return;
+          fillFont(select, now());
+          try {
+            select.showPicker();
+          } catch {
+            say(listF ? "電腦字型已列出，請再點一次字型選單。" : "沒有取得字型權限，可從選單最下面搜尋或載入字型檔。");
+          }
+        });
+    };
     select.onchange = () => {
+      if (select.value[0] === "@") noteFont(select.value.slice(1));
       if (select.value !== "+") return set(select.value);
       fillFont(select, now());
       chooseFont((v) => {
@@ -16085,6 +16199,7 @@
         was: { size: st[cells[0][1]].s, color: b.color, family: "own:" + b.family, bold: b.bold, lead: Math.round(b.lead * 1000) / 1000 },
         dx0,
         wide: b.box[2],
+        ...evenEnd(b, V),
         base,
       };
     } catch (e) {
@@ -16092,13 +16207,24 @@
       return null;
     }
   }
+  // 原稿各行右邊對得齊，就是左右對齊的段落；記下右邊界
+  function evenEnd(b, V) {
+    const list = [];
+    b.lines.forEach((l, n) => {
+      if (n === b.lines.length - 1 || b.joins[n] === "\n") return;
+      list.push(Math.max(...l.runs.flatMap((r) => r.q.filter((q) => q.t.trim()).map((q) => put(V, r.x, r.y)[0] + (put(V, r.u, r.v)[0] - put(V, r.x, r.y)[0]) * q.z))) - b.box[0]);
+    });
+    if (list.length < 2) return {};
+    list.sort((p, q) => p - q);
+    return list.at(-1) - list[0] < b.size * 0.8 ? { full: Math.round(list[list.length >> 1] * 100) / 100 } : {};
+  }
   const rich = (m) => !!m.cells && m.cellText === m.text;
   function cellFont(m, st) {
     const plain = m.family !== m.was.family,
       k = m.size / m.was.size,
       extra = m.bold && !m.was.bold,
       own = !plain && st.f,
-      base = font({ size: st.s * k, bold: own ? extra : m.bold || (st.b && !(!m.bold && m.was.bold)), family: plain ? m.family : st.g });
+      base = font({ italic: st.i ?? m.italic, size: st.s * k, bold: st.w !== undefined ? st.w : own ? extra : m.bold || (st.b && !(!m.bold && m.was.bold)), family: plain ? m.family : st.g });
     return own ? base.replace(/px /, 'px "' + st.f + '", ') : base;
   }
   // 排成一列一列：[{ x, y, list: [[索引, x, 寬]], end }]，座標相對於物件左上角
@@ -16109,7 +16235,8 @@
       plain = m.family !== m.was.family,
       loose = m.lead / m.was.lead,
       fonts = m.st.map((s) => cellFont(m, s)),
-      limit3 = m.wrap || (m.wide || 0) * k * 1.02 + 0.5,
+      limit3 = m.wrap || (m.full || m.wide || 0) * k * 1.02 + 0.5,
+      roomy = (m.gap5 || 0) * (m.size / m.was.size),
       rows = [],
       gap0 = m.was.size * m.was.lead;
     let x = m.dx0 * k,
@@ -16117,6 +16244,7 @@
       row = { x, y, list: [], from: 0 };
     const cut = (from, nx, dy) => {
       row.end = x;
+      row.free = free;
       rows.push(row);
       x = nx;
       y += dy;
@@ -16127,7 +16255,7 @@
     // 改過的段落才重新換行
     const touched = new Set(m.edited || []);
     let para = 0;
-    const freeNow = () => !!m.wrap || plain || touched.has(para);
+    const freeNow = () => !!m.wrap || plain || !!m.gap5 || touched.has(para);
     free = freeNow();
     for (let i = 0; i < m.cells.length; i++) {
       const [g, s, a, br] = m.cells[i],
@@ -16162,13 +16290,82 @@
           x += q[2];
         }
       }
+      if (w) w += roomy;
       row.list.push([i, x, w]);
       x += w;
     }
     row.end = x;
+    row.free = free;
     rows.push(row);
+    lineUp(m, rows, k);
     rowsOf.set(m, rows);
     return rows;
+  }
+  // 每一列的左右對齊。沒指定時，改過的段落照原稿的左右對齊排好
+  function lineUp(m, rows, k) {
+    const room = m.wrap || (m.full || m.wide || 0) * k,
+      latin = /[!-~]/;
+    rows.forEach((r, n) => {
+      const how = m.align || (r.free && m.full ? "justify" : ""),
+        last = m.text[r.list.at(-1)?.[0]] === "\n" || n === rows.length - 1,
+        first = !n || m.text[r.from - 1] === "\n";
+      if (!how || !r.list.length) return;
+      let z = r.list.length - 1;
+      while (z > 0 && !m.text[r.list[z][0]].trim()) z--;
+      const end = r.list[z][1] + r.list[z][2],
+        wide = end - r.x;
+      let by = 0;
+      if (how === "left") by = first && !last && rows[n + 1].x < r.x ? 0 : -r.x;
+      if (how === "center") by = (room - wide) / 2 - r.x;
+      if (how === "right") by = room - wide - r.x;
+      if (by) {
+        for (const q of r.list) q[1] += by;
+        r.x += by;
+        r.end += by;
+      }
+      if (how !== "justify" || last) return;
+      const left = room - end;
+      if (left > room * 0.35 || left < -m.size * 1.2 || Math.abs(left) < 0.05) return;
+      const open5 = [];
+      for (let i = 0; i < z; i++) {
+        const a = m.text[r.list[i][0]],
+          b = m.text[r.list[i + 1][0]];
+        if (r.list[i][2] > 0 && !(latin.test(a) && latin.test(b))) open5.push(i);
+      }
+      if (!open5.length) return;
+      const each = left / open5.length;
+      let add = 0,
+        o = 0;
+      r.list.forEach((q, i) => {
+        q[1] += add;
+        if (open5[o] === i) {
+          q[2] += each;
+          add += each;
+          o++;
+        }
+      });
+      r.end += add;
+    });
+  }
+  // 改一段字的樣式；change 收到原樣式，回傳新樣式。字級變了，字寬跟著變
+  function restyle(m, a, z, change) {
+    const st = m.st.slice(),
+      seen = new Map(),
+      cells = m.cells.slice();
+    for (let i = a; i < z; i++) {
+      const c = cells[i],
+        s = c[1];
+      if (!seen.has(s)) {
+        const want = { ...st[s], ...change(st[s]) },
+          key = JSON.stringify(want);
+        let at = st.findIndex((x) => JSON.stringify(x) === key);
+        if (at < 0) at = st.push(want) - 1;
+        seen.set(s, [at, want.s / st[s].s]);
+      }
+      const [at, k] = seen.get(s);
+      cells[i] = [c[0], at, c[2] ? c[2] * k : c[2], c[3]];
+    }
+    return { st, cells, fancy: true };
   }
   function richBounds(m) {
     const rows = richRows(m),
@@ -16182,19 +16379,36 @@
     g.textBaseline = "alphabetic";
     g.textAlign = "left";
     let now = -1;
-    for (const r of richRows(m))
-      for (const [i, x] of r.list) {
+    const size = m.size / m.was.size;
+    for (const r of richRows(m)) {
+      let from = null;
+      const line5 = (to) => {
+        if (from && to > from.x) {
+          g.fillStyle = from.c;
+          g.fillRect(m.x + from.x, m.y + r.y + from.s * 0.13, to - from.x, Math.max(0.4, from.s * 0.055));
+          now = -1;
+        }
+        from = null;
+      };
+      for (const [i, x, w] of r.list) {
+        const look = m.st[m.cells[i][1]],
+          under = (look.u ?? m.under) && m.text[i] !== "\n",
+          ink5 = same || look.k ? look.c : m.color;
+        if (from && (!under || from.c !== ink5)) line5(x);
+        if (under && !from) from = { x, c: ink5, s: look.s * size };
         const [c, s] = m.cells[i],
           t = m.text[i];
         if ((!c && !t.trim()) || t === "\ufffd" && !c) continue;
         if (!c && m.cells[i][2] === 0) continue; // 合字的後半
         if (s !== now) {
           g.font = fonts[s];
-          g.fillStyle = same ? m.st[s].c : m.color;
+          g.fillStyle = same || m.st[s].k ? m.st[s].c : m.color;
           now = s;
         }
-        g.fillText(c && !plain ? c : t, m.x + x, m.y + r.y);
+        g.fillText(c && !plain ? c : t, m.x + x, m.y + r.y - (look.v || 0) * (look.s0 || look.s) * size);
       }
+      line5(r.end);
+    }
   }
   // 打字後：找出改動的一段，新字沿用旁邊的字型與顏色
   function richEdit(m, text, caret) {
@@ -16222,8 +16436,9 @@
             const h = o.g !== m.st[s].g && !/[!-~]/.test(t) ? null : faceTab.get(o.f)?.glyphs.get(t);
             if (h && Math.abs(o.s - m.st[s].s) < o.s * 0.2) {
               hitG = h;
-              const want = { ...o, c: m.st[s].c },
-                at = m.st.findIndex((x) => x.f === want.f && x.c === want.c && x.s === want.s);
+              const { i: i5, u, v, w, k: k5, s0 } = m.st[s],
+                want = { ...o, c: m.st[s].c, i: i5, u, v, w, k: k5, s0 },
+                at = m.st.findIndex((x) => ["f", "c", "s", "i", "u", "v", "w", "k"].every((q) => x[q] === want[q]));
               if (at < 0) m = { ...m, st: [...m.st, want] };
               s = at < 0 ? m.st.length - 1 : at;
               break;
@@ -16322,6 +16537,24 @@
   document.addEventListener("selectionchange", () => richNow() && drawCaret());
   typer.addEventListener("select", drawCaret);
   let holdL = null;
+  // 在頁面上按下後直接接著拖曳選字
+  function dragPick(e) {
+    if (!richNow()) return;
+    holdL = typer.selectionStart;
+    try {
+      typer.setPointerCapture(e.pointerId);
+    } catch {
+      holdL = null;
+    }
+  }
+  function pickTo(e) {
+    const m = richNow();
+    if (!m) return;
+    const a = typer.selectionStart,
+      z = indexFrom(m, e);
+    typer.setSelectionRange(Math.min(a, z), Math.max(a, z), z < a ? "backward" : "forward");
+    drawCaret();
+  }
   typer.addEventListener("pointerdown", (e) => {
     const m = richNow();
     if (!m || e.button) return;
@@ -16399,7 +16632,7 @@
   async function keepLines(old, b, m, first) {
     const o = first.text.split("\n"),
       n = m.text.split("\n"),
-      plainSame = ["size", "color", "family", "bold", "lead", "x", "y", "wrap"].every((k) => m[k] === first[k]);
+      plainSame = !m.fancy && ["size", "color", "family", "bold", "lead", "x", "y", "tx", "ty", "turn", "scale", "wrap", "italic", "under", "align", "gap5"].every((k) => m[k] === first[k] || (["tx", "ty", "turn", "gap5"].includes(k) && Math.abs((m[k] || 0) - (first[k] || 0)) < 0.01));
     if (!plainSame || o.length !== n.length || o.length < 2 || b.hard.length !== o.length) return;
     let a = 0,
       z = o.length - 1;
@@ -16439,6 +16672,295 @@
       console.warn(e);
     }
   }
+
+  // ===== 右側面板：平常放常用工具，編輯內容時換成格式與物件 =====
+  const sideM = document.createElement("aside"),
+    listM = [
+      ["insert3", "合併檔案"],
+      ["tool:edit", "編輯內容"],
+      ["pages5", "整理頁面", "M4 3h7v8H4ZM13 3h7v8h-7ZM4 13h7v8H4ZM16.500 14v6M13.500 17h6", "page"],
+      ["sign", "簽名"],
+      ["tool:form", "填表單"],
+      ["tool:note", "便利貼", "", "teach"],
+      ["word3", "轉成 Word"],
+      ["quickConvert", "壓縮"],
+      ["quickOcr", "OCR 辨識"],
+      ["redact", "永久塗黑"],
+      ["lock3", "加密"],
+      ["print3", "列印"],
+    ],
+    fmt5 = [
+      ["ital5", "斜體", "M10 4h8M6 20h8M14 4l-4 16"],
+      ["line5", "底線", "M7 4v7a5 5 0 0 0 10 0V4M5 20h14"],
+      ["sup5", "上標", "M4 8l9 11M13 8 4 19M16 5q4-3 4 0 0 2-4 4h4.500"],
+      ["sub5", "下標", "M4 5l9 11M13 5 4 16M16 17q4-3 4 0 0 2-4 4h4.500"],
+      ["lft5", "靠左", "M4 6h16M4 10h10M4 14h16M4 18h10"],
+      ["ctr5", "置中", "M4 6h16M7 10h10M4 14h16M7 18h10"],
+      ["rgt5", "靠右", "M4 6h16M10 10h10M4 14h16M10 18h10"],
+      ["jus5", "左右對齊", "M4 6h16M4 10h16M4 14h16M4 18h16"],
+    ],
+    obj5 = [
+      ["flipV5", "上下翻面", "M3 12h18M6 9V3l12 6ZM6 15v6l12-6Z"],
+      ["flipH5", "左右翻面", "M12 3v18M9 6H3l6 12ZM15 6h6l-6 12Z"],
+      ["cut5", "裁剪圖片", paths.crop],
+      ["swap5", "更換圖片", "M3 5h13v9M3 5v12h8M4 15l4-4 4 4M14 19h7M18 16l3 3-3 3"],
+      ["turnL5", "向左轉 90 度", "M4 5v5h5M4.500 10a8 8 0 1 1 0 5"],
+      ["turnR5", "向右轉 90 度", "M20 5v5h-5M19.500 10a8 8 0 1 0 0 5"],
+      ["up5", "移到最上層", PINS.front],
+      ["down5", "移到最下層", PINS.back],
+      ...["left", "center", "right", "top", "middle", "bottom"].map((k) => ["al5" + k, { left: "靠頁面左邊", center: "頁面水平置中", right: "靠頁面右邊", top: "靠頁面上方", middle: "頁面垂直置中", bottom: "靠頁面下方" }[k], PINS[k]]),
+    ],
+    chev5 = "M9 5l7 7-7 7";
+  let fold5 = innerWidth < 1200,
+    famM = null;
+  try {
+    const v = localStorage.getItem("pdf-tools5");
+    if (v) fold5 = v === "0";
+    edges5 = localStorage.getItem("pdf-edges") !== "0";
+  } catch {}
+  sideM.id = "side5";
+  sideM.innerHTML =
+    "<button id=fold5>" + icon(chev5) + "</button><div id=list5 role=group aria-label=常用工具></div>" +
+    '<div id=edit5 hidden><div class=top5><b>編輯內容</b><button id=quit5 title="結束編輯（Esc）">' + icon("M6 6l12 12M18 6 6 18") + "關閉</button></div>" +
+    "<h3>新增</h3><div id=add5>" +
+    [["addT5", "文字", paths.text], ["addP5", "圖片", "M3 5h18v14H3ZM4 18l5-6 4 4 3-3 4 4M15 9h.1"], ["addL5", "連結", paths.link], ["addC5", "裁切頁面", paths.crop], ["addH5", "頁首頁尾", "M5 2h14v20H5ZM5 7h14M5 17h14"]]
+      .map(([id, n, d]) => "<button id=" + id + ">" + icon(d || "M5 2h10l4 4v16H5Z") + n + "</button>")
+      .join("") +
+    "</div><h3>格式</h3><div id=slot5></div><h3>物件</h3><div id=obj5 class=pIcons>" +
+    obj5.map((o) => tip(...o)).join("") +
+    "</div><label id=edgeBox5><input id=edgeOn5 type=checkbox>顯示外框</label><small>點文字可以修改，拖曳外框可以移動。</small></div>";
+  props.after(sideM);
+  for (const [id, name, d, hue] of listM) {
+    const t = list4.find((x) => x.id === id) || { id, hue },
+      b = document.createElement("button"),
+      go5 = () => (id === "pages5" ? editPages(true) : btn4(t)?.click());
+    b.className = "hue-" + (hue || t.hue);
+    b.dataset.go5 = id;
+    b.title = name + (t.note ? "　" + t.note : "");
+    b.innerHTML = icon(d || pathOf4(t)) + "<span>" + name + "</span>";
+    b.onclick = go5;
+    E("list5").append(b);
+  }
+  // 格式列多出來的按鈕，只在右側面板顯示
+  const moreM = document.createElement("div");
+  moreM.id = "fmt5";
+  moreM.innerHTML =
+    "<div class=pIcons>" + fmt5.map((o) => tip(...o)).join("") + "</div>" +
+    '<label title="行距（倍）">行距<input id=lead5 type=number min=0.8 max=5 step=0.1></label><label title="字與字之間加寬或縮小（點）">字距<input id=gap5 type=number min=-5 max=30 step=0.5></label>';
+  E("typeDel").before(moreM);
+
+  function mark5() {
+    return typing ? cur().marks[typing.i] : sel >= 0 && !extra.size ? cur()?.marks[sel] : null;
+  }
+  function set5(change3) {
+    const m = mark5();
+    if (!m || m.text === undefined) return;
+    if (typing) {
+      typed(change3);
+      typer.focus({ preventScroll: true });
+    } else if (m.locked) say("物件已鎖定，請先解除鎖定。");
+    else updateMark((o) => pin(o, { ...o, ...change3 }, cur()));
+  }
+  // 有反白就只改那幾個字，否則整段一起改
+  const part5 = (m) => (typing && rich(m) && typer.selectionStart < typer.selectionEnd ? [typer.selectionStart, typer.selectionEnd] : null),
+    KEY5 = { bold: "w", italic: "i", under: "u" };
+  function has5(m, k) {
+    const r = part5(m);
+    if (!rich(m)) return !!m[k];
+    const at = r || [0, m.text.length],
+      list = m.cells.slice(...at).map((c) => m.st[c[1]]);
+    return list.length ? list.every((s) => s[KEY5[k]] ?? (k === "bold" ? m.bold : m[k])) : !!m[k];
+  }
+  function look5(k) {
+    const m = mark5();
+    if (!m || m.text === undefined) return;
+    const on5 = !has5(m, k),
+      r = part5(m);
+    if (r) return set5(restyle(m, ...r, () => ({ [KEY5[k]]: on5 })));
+    set5({ [k]: on5, ...(rich(m) && m.fancy ? restyle(m, 0, m.cells.length, () => ({ [KEY5[k]]: undefined })) : {}) });
+  }
+  function tint5(c) {
+    const m = mark5(),
+      r = m && part5(m);
+    if (!m) return;
+    if (r) typed(restyle(m, ...r, () => ({ c, k: 1 })));
+    else set5({ color: c, ...(rich(m) && m.fancy ? restyle(m, 0, m.cells.length, () => ({ k: undefined })) : {}) });
+  }
+  function script5(v) {
+    const m = mark5();
+    if (!m || !rich(m)) return;
+    const r = part5(m);
+    if (!r) return say("先反白要改成" + (v > 0 ? "上標" : "下標") + "的字。");
+    const off = m.cells.slice(...r).every((c) => Math.sign(m.st[c[1]].v || 0) === v);
+    set5(
+      restyle(m, ...r, (s) => {
+        const full = s.s0 || s.s;
+        return off ? { s: full, s0: undefined, v: undefined } : { s: Math.round(full * 62) / 100, s0: full, v: v > 0 ? 0.36 : -0.14 };
+      }),
+    );
+  }
+  on("ital5", () => look5("italic"));
+  on("line5", () => look5("under"));
+  on("sup5", () => script5(1));
+  on("sub5", () => script5(-1));
+  for (const [id, k] of [["lft5", "left"], ["ctr5", "center"], ["rgt5", "right"], ["jus5", "justify"]])
+    on(id, () => set5({ align: mark5()?.align === k ? undefined : k }));
+  E("lead5").onchange = (e) => set5({ lead: limit(+e.target.value || 1.3, 0.8, 5) });
+  E("gap5").onchange = (e) => set5({ gap5: limit(+e.target.value || 0, -5, 30) });
+  for (const id of ["lead5", "gap5"])
+    E(id).onkeydown = (e) => {
+      if (e.key === "Enter") e.target.blur();
+      e.stopPropagation();
+    };
+
+  // 打字中直接換掉目前的物件（旋轉、對齊頁面），不固定左上角
+  function swapIn5(m) {
+    const p = cur(),
+      marks = p.marks.slice();
+    marks[typing.i] = m;
+    pages[pos] = { ...p, marks };
+    placeTyper();
+    paint();
+    typer.focus({ preventScroll: true });
+  }
+  const turn5 = (d) => {
+    const m = mark5();
+    if (!m || m.locked) return;
+    if (typing) swapIn5({ ...m, turn: (m.turn || 0) + d });
+    else updateMark((o) => ({ turn: (o.turn || 0) + d }));
+  };
+  on("flipV5", () => flip5(false));
+  on("flipH5", () => flip5(true));
+  on("cut5", () => trimImage());
+  on("swap5", swapImage);
+  on("turnL5", () => turn5(-90));
+  on("turnR5", () => turn5(90));
+  for (const [id, top] of [["up5", true], ["down5", false]])
+    on(id, () => {
+      const p = cur(),
+        m = p.marks[sel];
+      if (!m) return;
+      const rest = p.marks.filter((_, i) => i !== sel);
+      change({ ...p, marks: top ? [...rest, m] : [m, ...rest] });
+      inspect(top ? rest.length : 0);
+      controls();
+    });
+  for (const k of ["left", "center", "right", "top", "middle", "bottom"])
+    on("al5" + k, () => {
+      if (!typing) return sel >= 0 && align(k);
+      const p = cur(),
+        m = mark5(),
+        [x, y, w, h] = boxOf(m, p);
+      swapIn5(
+        shift(
+          m,
+          { left: p.dx - x, center: p.dx + (p.w - w) / 2 - x, right: p.dx + p.w - w - x }[k] || 0,
+          { top: p.dy - y, middle: p.dy + (p.h - h) / 2 - y, bottom: p.dy + p.h - h - y }[k] || 0,
+          p,
+        ),
+      );
+    });
+  E("edgeOn5").checked = edges5;
+  E("edgeOn5").onchange = (e) => {
+    edges5 = e.target.checked;
+    try {
+      localStorage.setItem("pdf-edges", edges5 ? "1" : "0");
+    } catch {}
+    paint();
+  };
+
+  on("quit5", () => tool("read"));
+  on("addT5", () => {
+    tool("text");
+    back5 = true;
+    side5();
+    say("點一下要加字的位置，打完會回到編輯內容。");
+  });
+  on("addP5", () => E("insert").click());
+  on("addL5", () => tool("link"));
+  on("addC5", () => tool("crop"));
+  on("addH5", () => E("stamp").click());
+  E("fold5").onclick = () => {
+    fold5 = !fold5;
+    try {
+      localStorage.setItem("pdf-tools5", fold5 ? "0" : "1");
+    } catch {}
+    side5();
+  };
+  // 手機與窄視窗沒有右側面板，改放一顆關閉按鈕
+  const exitM = document.createElement("button");
+  exitM.id = "exit5";
+  exitM.hidden = true;
+  exitM.innerHTML = icon("M6 6l12 12M18 6 6 18") + "關閉編輯";
+  exitM.onclick = () => tool("read");
+  spaceG.append(exitM);
+
+  const placeM = () => (exitM.style.right = Math.max(12, spaceG.clientWidth - stage.offsetLeft - stage.clientWidth + 14) + "px");
+  new ResizeObserver(placeM).observe(stage);
+  const homeBar = typeBar.nextSibling;
+  let wasM = "";
+  side5 = () => {
+    const edit = content || back5,
+      wide = desk.classList.contains("wide"),
+      docked = edit && wide && !fold5,
+      now = [edit, wide, fold5].join();
+    exitM.hidden = !edit || docked;
+    for (const b of E("list5").children) b.setAttribute("aria-pressed", b.dataset.go5 === (content ? "tool:edit" : "tool:" + mode));
+    if (now === wasM) return paint5();
+    wasM = now;
+    sideM.classList.toggle("thin5", fold5);
+    E("fold5").title = fold5 ? "展開右側面板" : "收合右側面板";
+    E("fold5").setAttribute("aria-label", E("fold5").title);
+    E("fold5").setAttribute("aria-expanded", !fold5);
+    E("list5").hidden = docked;
+    E("edit5").hidden = !docked;
+    desk.classList.toggle("dock5", docked);
+    if (docked) E("slot5").append(typeBar);
+    else {
+      spaceG.insertBefore(typeBar, homeBar);
+      typeBar.classList.remove("off5");
+      for (const q of typeBar.querySelectorAll("button,input,select")) q.disabled = false;
+      typeBar.hidden = !typing;
+      if (typing) placeTyper();
+    }
+    famM = null;
+    refit();
+    paint5();
+  };
+  paint5 = () => {
+    if (!desk.classList.contains("dock5") || !cur()) return;
+    const m = mark5(),
+      word = m?.text !== undefined && !m.field,
+      can = word && rich(m);
+    typeBar.hidden = false;
+    typeBar.classList.toggle("off5", !word);
+    for (const q of typeBar.querySelectorAll("button,input,select")) q.disabled = !word;
+    E("typeDel").disabled = !m;
+    E("sup5").disabled = E("sub5").disabled = E("jus5").disabled = !can;
+    for (const id of ["flipV5", "flipH5", "cut5", "swap5"]) E(id).disabled = !m?.im;
+    for (const id of ["turnL5", "turnR5"]) E(id).disabled = !m;
+    for (const id of ["up5", "down5"]) E(id).disabled = !m || !!typing;
+    for (const q of sideM.querySelectorAll("[id^=al5]")) q.disabled = !m;
+    if (!word) {
+      E("typeSize").textContent = "";
+      for (const id of ["lead5", "gap5"]) E(id).value = "";
+      for (const q of typeBar.querySelectorAll("[aria-pressed]")) q.setAttribute("aria-pressed", false);
+      return;
+    }
+    if (famM !== m.family) {
+      famM = m.family;
+      fontMenu(E("typeFont"), () => mark5()?.family, (v) => set5({ family: v }));
+    }
+    E("typeSize").textContent = Math.round(m.size * 10) / 10;
+    for (const [id, k] of [["typeBold", "bold"], ["ital5", "italic"], ["line5", "under"]]) E(id).setAttribute("aria-pressed", has5(m, k));
+    for (const [id, k] of [["lft5", "left"], ["ctr5", "center"], ["rgt5", "right"], ["jus5", "justify"]]) E(id).setAttribute("aria-pressed", m.align === k);
+    if (document.activeElement !== E("lead5")) E("lead5").value = Math.round((m.lead || 1.3) * 100) / 100;
+    if (document.activeElement !== E("gap5")) E("gap5").value = m.gap5 || 0;
+    if (document.activeElement !== E("typeColor") && /^#[0-9a-f]{6}$/i.test(m.color)) E("typeColor").value = m.color;
+  };
+  document.addEventListener("selectionchange", () => typing && paint5());
+  new MutationObserver(side5).observe(desk, { attributes: true, attributeFilter: ["class"] });
+  side5();
 
   // ----- 兩頁拼一頁：左右或上下放在同一張紙，保留原本的文字與線條 -----
   // sizes：兩頁的寬高（毫米），空位為 null
@@ -18026,7 +18548,7 @@
   on("deskhelp", () =>
     popup(
       "Leafold PDF 操作說明",
-      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>滑鼠移到字上直接拖曳就能反白，可複製原文或沿文字畫螢光、底線、刪除線；觸控裝置請用「選文字」。掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字，字型選單最下面的「選擇本機字型」可用這台電腦安裝的字型。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖按「編輯頁面」後，可勾選多頁、旋轉、複製、插入與刪除，做完按「確定」。電腦上可拖曳縮圖排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>上方的太陽／月亮開關可切換淺色和深色模式，頁面內容維持白底，列印不受影響。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
+      "<p>開啟多份 PDF 後可切換文件分頁。點縮圖跳頁，勾選或按 Ctrl／Shift 多選，右鍵開啟頁面選單。手機可在工具圖示列左右滑動。</p><p>註記 → 選取可拖曳物件，點「物件」可找出被覆蓋的註記。「改字」只支援部分簡單英數原文，其餘為外觀覆寫。另存後註記會固定，請先保留原檔。</p><p>「儲存」（Ctrl+S）直接存回原本的檔案，註記、裁剪、頁序和題庫下次都能繼續改。有些手機和瀏覽器（Safari、Firefox）不能存回原檔，不會出現這個按鈕，請用「存可編輯版」。這種檔案內含完整的原始 PDF，交給別人請用「另存 PDF」。</p><p>滑鼠移到字上直接拖曳就能反白，可複製原文或沿文字畫螢光、底線、刪除線；觸控裝置請用「選文字」。掃描檔要先用 OCR 做成可搜尋的 PDF。「編輯內容」會框出頁面原有的文字和圖片，點文字直接改，拖曳可移動。「文字」點一下頁面就能打字，字型選單最下面的「搜尋或載入字型檔」可用這台電腦安裝的字型。圖片可用拖放或 Ctrl + V 加入。按左上角「☰」可找到全部功能，在頁面、物件或縮圖按右鍵（手機長按）會出現對應的選單。左側縮圖按「編輯頁面」後，可勾選多頁、旋轉、複製、插入與刪除，做完按「確定」。電腦上可拖曳縮圖排序。「選取」物件後可拖曳、縮放、旋轉、對齊與鎖定，Shift 點選可多選。「填表單」可填寫 PDF 內建欄位。「測量」可量長度、角度、周長與面積。「書籤」可新增與改名，另存後會保留。</p><p>「繪圖」分頁有毛筆、粉筆、霓虹筆、編號、印章、三角板、底紋和黑板，也能擷取螢幕畫面來畫。「分割列印」可把頁面放大，拆成多張紙拼成海報。</p><p>「插入」可加入 PDF、照片或空白頁並指定位置。「OCR」可取出掃描檔的文字，或做成可搜尋的 PDF。再按一次目前的分頁名稱，可收合工具列。</p><p>「切成兩頁」「旋轉」與「OCR」左側有頁面面板，可勾選多頁、輸入 1, 3, 5-8，或按全部、奇數、偶數快選。</p><p>上方的太陽／月亮開關可切換淺色和深色模式，頁面內容維持白底，列印不受影響。</p><p>「閱讀模式」可單頁、雙頁翻閱或連續捲動，手機可左右滑動翻頁。可自動捲動、調整速度，也能換成護眼或夜間底色。</p><p>批次去白邊前，先在裁剪面板按「逐頁檢查」，可能切到題目的頁面會標出來，可逐頁調整或略過。</p><p>教學 → 框選題目 → 題庫與組卷。題號切割適用單欄文字型 PDF。遮罩只供教學，若需移除框內內容，使用框選塗銷再點陣化另存，並檢查輸出檔。</p><p>「匯出與列印」有永久塗黑個資、加密另存、套印名單和比對兩份 PDF。塗黑會把原始文字從新檔移除，輸出前請逐頁看過。「頁面」有拍照掃描、裝訂邊和目錄頁。「教學」有朗讀、注音和 QR Code。</p><p>「裁剪」可輸入上下左右各裁掉幾毫米，並依 A、B 或 K 系列紙張的比例裁剪和輸出。</p><p>「頁面 → 兩頁拼一頁」可把兩頁放在同一張 A4、B4、A3 或 8K，也能把同一頁放兩份。</p><p>「壓縮與轉檔 → 轉 Word」會保留表格、直排、圖片和字級，每頁對應一頁。想要外觀完全一樣，選「和原檔一樣，不能改字」。沒有框線的表格請核對。</p><p>「列印中心」右邊有即時預覽，可選頁數、紙張、符合或實際大小、每張多頁、小冊子和灰階，再直接列印或存成 PDF。PPT 是圖片投影片，Excel 擷取文字，需核對欄位。</p><small>Ctrl／⌘ 搭配 O 開啟、S 儲存、Z 復原、Y 重做、F 搜尋、P 列印。圖形按住 Shift 可固定比例。S 加 Shift 是存可編輯版。文件與題庫不會自動保存。</small>",
     ),
   );
   if ("launchQueue" in window)
