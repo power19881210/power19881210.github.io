@@ -558,11 +558,32 @@
   // 一般 PDF 加上編輯資料，下次開啟可繼續改
   async function editable() {
     const kept = bank.slice(),
-      data = await (await writeProject()).arrayBuffer(),
-      out = await until(PDF.load(await make(pages)));
-    await step(0, 0, "寫入可編輯 PDF…");
-    await out.attach(data, DATA, { mimeType: "application/zip" });
-    return { kept, bytes: await until(out.save()) };
+      data = await until((await writeProject()).arrayBuffer());
+    return { kept, bytes: await make(pages, data) };
+  }
+
+  // 大型專案含完整原稿。直接嵌入 ZIP 位元組，避免在主執行緒再次壓縮。
+  async function attachProjectZip(d, data) {
+    if (data.byteLength < 8 * 1024 * 1024)
+      return d.attach(data, DATA, { mimeType: "application/zip" });
+    await d.flush(); // 先讓一般附件建立名稱樹
+    const { PDFName, PDFString, PDFHexString } = PDFLib, ctx = d.context;
+    function entry(parent, key, initial) {
+      const name = PDFName.of(key);
+      if (!parent.has(name)) parent.set(name, ctx.obj(initial));
+      return parent.lookup(name);
+    }
+    const stream = ctx.register(ctx.stream(new Uint8Array(data), {
+      Type: "EmbeddedFile", Subtype: "application/zip", Params: { Size: data.byteLength },
+    }));
+    const label = PDFHexString.fromText(DATA);
+    const spec = ctx.register(ctx.obj({
+      Type: "Filespec", F: PDFString.of(DATA), UF: label, EF: { F: stream },
+    }));
+    const names = entry(entry(entry(d.catalog, "Names", {}), "EmbeddedFiles", {}), "Names", []);
+    names.push(label);
+    names.push(spec);
+    entry(d.catalog, "AF", []).push(spec);
   }
   function saveProject() {
     endType();
@@ -1591,7 +1612,7 @@
       e.returnValue = "";
     }
   });
-  async function make(keep) {
+  async function make(keep, projectData = null) {
     const links = new Map(); // 頁序 → 要加上的連結
     let pdf = await PDFLib.PDFDocument.create(),
       cache = new Map();
@@ -1662,7 +1683,8 @@
       });
       c.width = 0;
     }
-    return resizeOutput(pdf, keep, links);
+    cache.clear();
+    return resizeOutput(pdf, keep, links, projectData);
   }
   const dialog = E("ranges"),
     range = E("rangeVal");
@@ -3250,7 +3272,7 @@
       busy31(false);
     }
   });
-  async function resizeOutput(pdf, keep, links) {
+  async function resizeOutput(pdf, keep, links, projectData) {
     const write = async (d) => {
       await step(0, 0, "寫入 PDF…");
       if (links?.size) linkWrite(d, keep, links);
@@ -3258,7 +3280,12 @@
       // 整份輸出才帶附件；只取部分頁面時不帶
       if (keep === pages)
         for (const c of clips) await until(d.attach(c.data, c.name, { mimeType: c.type, ...(c.note ? { description: c.note } : {}) }));
-      return until(d.save());
+      if (projectData) {
+        await step(0, 0, "加入可編輯資料…");
+        await until(attachProjectZip(d, projectData));
+      }
+      await step(0, 0, "寫入 PDF（" + keep.length + " 頁）…");
+      return until(d.save({ objectsPerTick: 400 }));
     };
     if (!keep.some((p) => p.stock)) return write(pdf);
     await pdf.flush();
@@ -4610,7 +4637,7 @@
       "安裝 Leafold PDF",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.9" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.10" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝版有新版時會通知，下載後再安裝一次即可。</small>",
       installer
         ? async () => {
@@ -13420,7 +13447,8 @@
     bank.saved = made.kept;
     dirty = false;
     drawTabs();
-    tellK("已儲存 " + got.name);
+    if (hostK) say("已儲存 " + got.name); // 桌面版由原生面板提示
+    else tellK("已儲存 " + got.name);
   }
   keepK.onclick = saveK;
   // 開檔時記住原檔位置，之後才能存回去
