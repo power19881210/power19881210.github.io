@@ -38,8 +38,27 @@
     if (u?.f > 0 && u.name) unit = { f: +u.f, name: String(u.name).slice(0, 6) };
   } catch {}
   const cur = () => pages[pos],
-    say = (s) => (foot.textContent = s),
+    say = (s) => {
+      foot.removeAttribute("title");
+      foot.textContent = s;
+      if (typeof s !== "string" || !s.endsWith("使用方向鍵翻頁或滑動檢視。")) return;
+      const line = document.createElement("span");
+      line.style.cssText = "min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      line.textContent = foot.title = s;
+      foot.replaceChildren(line);
+      fitReadingHint();
+    },
     buttons = [...desk.querySelectorAll("[data-tool]")];
+  function fitReadingHint() {
+    const line = foot.firstElementChild;
+    if (!line || !foot.title || !foot.clientWidth) return;
+    line.textContent = foot.title;
+    if (line.scrollWidth > line.clientWidth)
+      line.textContent = foot.title.replace("使用方向鍵翻頁或滑動檢視。", "方向鍵翻頁或滑動");
+    if (line.scrollWidth > line.clientWidth)
+      line.textContent = foot.title.includes("%") ? foot.title.split("%")[0].replaceAll("　", " ") + "%" : "方向鍵翻頁";
+  }
+  new ResizeObserver(fitReadingHint).observe(foot);
   // 進度視窗：耗時工作共用。begin() 開始，step() 回報並讓畫面更新，按取消會丟出 STOP。
   const jobBox = E("job3"),
     STOP = Symbol("stop");
@@ -50,6 +69,7 @@
     const t = (job = { off: false });
     t.stopped = new Promise((_, no) => {
       t.stop = () => {
+        if (t.committing) return;
         t.off = true;
         E("jobStop").disabled = true;
         E("jobText").textContent = "正在取消…";
@@ -256,14 +276,45 @@
   // 看起來像一般 File；真的需要整份時用 whole()
   const late = new WeakMap();
   function lateFile(name, size, url, full) {
-    const f = new File([], name, { type: "application/pdf" }),
-      part = async (a, b) => {
-        const r = await fetch(url + "?a=" + a + "&b=" + b);
-        if (!r.ok) throw Error("part");
-        const x = await r.arrayBuffer();
-        if (x.byteLength !== b - a) throw Error("short");
-        return x;
-      };
+    const f = new File([], name, { type: "application/pdf" });
+    // PDF.js 會同時讀取很多分散的頁面索引，合併跨 WebView 的小請求。
+    let pending = [], alarm, batchOK = size >= 64 * 1024 * 1024;
+    async function single(a, b) {
+      const r = await fetch(url + "?a=" + a + "&b=" + b);
+      if (!r.ok) throw Error("part");
+      const x = await r.arrayBuffer();
+      if (x.byteLength !== b - a) throw Error("short");
+      return x;
+    }
+    async function drain() {
+      clearTimeout(alarm);
+      const list = pending;
+      pending = [];
+      if (list.length > 1 && batchOK) {
+        try {
+          const r = await fetch(url + "?ranges=" + list.map(q => q.a + "-" + q.b).join(","));
+          if (!r.ok) throw Error("batch");
+          const data = await r.arrayBuffer();
+          if (data.byteLength !== list.reduce((n,q) => n + q.b - q.a, 0)) throw Error("short");
+          let pos = 0;
+          for (const q of list) {
+            const end = pos + q.b - q.a;
+            q.resolve(data.slice(pos, end));
+            pos = end;
+          }
+          return;
+        } catch { batchOK = false; }
+      }
+      for (const q of list) single(q.a, q.b).then(q.resolve, q.reject);
+    }
+    function part(a, b) {
+      if (!batchOK || b - a !== 65536) return single(a, b);
+      return new Promise((resolve, reject) => {
+        pending.push({a,b,resolve,reject});
+        if (pending.length === 1) alarm = setTimeout(drain, 0);
+        if (pending.length === 32) drain();
+      });
+    }
     Object.defineProperties(f, {
       size: { value: size },
       slice: {
@@ -289,24 +340,47 @@
     );
     return l.got;
   }
-  async function pdfDoc(f) {
+  // 首次選檔時通常還在看首頁，先載入本機解析器。
+  if (window.chrome?.webview) setTimeout(() => { if (!doc && !locked) import("./pdf.min.mjs").catch(() => {}); }, 100);
+  async function pdfDoc(f, opening = null) {
     const lib = await import("./pdf.min.mjs");
     lib.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
     // 大檔不整份讀完才顯示，需要哪一段才讀哪一段
     let from = {};
     if (f.size > 4e6) {
       const pipe = new lib.PDFDataRangeTransport(f.size, null);
-      pipe.requestDataRange = (a, b) =>
-        solid(f)
-          .slice(a, b)
-          .arrayBuffer()
-          .then(
-            (x) => pipe.onDataRange(a, new Uint8Array(x)),
-            (e) => {
-              console.warn(e);
-              say("讀不到原檔，可能被移動、修改或拔除隨身碟。請重新開啟檔案。");
-            },
-          );
+      // PDF.js 可能把連續區段合成一個大請求，桌面橋接每次最多 64 MiB。
+      const block = 8 * 1024 * 1024;
+      let stopped = false;
+      pipe.abort = () => { stopped = true; };
+      pipe.requestDataRange = async (a, b) => {
+        try {
+          let bytes = b - a > block ? new Uint8Array(b - a) : null;
+          for (let at = a; at < b; at += block) {
+            if (stopped || opening?.owner?.off) return;
+            const end = Math.min(b, at + block);
+            const chunk = new Uint8Array(await solid(f).slice(at, end).arrayBuffer());
+            if (stopped) return;
+            if (chunk.length !== end - at) throw Error("short read");
+            if (bytes) bytes.set(chunk, at - a);
+            else bytes = chunk;
+            if (opening?.active && job && job === opening.owner) {
+              opening.bytes += chunk.length;
+              if (performance.now() - (opening.last || 0) > 80) {
+                opening.last = performance.now();
+                progress(0, 0, opening.label + "　已讀取 " + (opening.bytes / 1048576).toFixed(1) + " MiB");
+              }
+            }
+          }
+          if (!stopped) pipe.onDataRange(a, bytes);
+        } catch (e) {
+          if (stopped) return;
+          const error = notice("讀取失敗，請確認原檔仍可存取後重新開啟。");
+          console.warn(e);
+          if (opening?.active) opening.reject(error);
+          else say(error.notice);
+        }
+      };
       from = { range: pipe, rangeChunkSize: 1 << 16, disableAutoFetch: true, disableStream: true };
     } else from.data = await until(solid(f).arrayBuffer());
     const task = lib.getDocument({
@@ -318,7 +392,7 @@
       cMapPacked: true,
     });
     try {
-      return joinEng(await until(task.promise), f);
+      return joinEng(await until(opening ? Promise.race([task.promise, opening.failed]) : task.promise), f);
     } catch (e) {
       task.destroy();
       if (e?.name === "PasswordException")
@@ -329,24 +403,40 @@
     }
   }
   async function loadPdf(f, editable) {
-    const d = await pdfDoc(f);
+    const state = { owner: job, active: true, bytes: 0, label: "讀取文件結構" };
+    state.failed = new Promise((_, reject) => { state.reject = reject; });
+    let d;
+    try {
+      if (f.size > 4e6) await step(0, 0, state.label + "（" + Math.round(f.size / 1e6) + " MB）…");
+      d = await pdfDoc(f, state);
+      return await until(Promise.race([finishLoad(f, editable, d, state), state.failed]));
+    } catch (e) {
+      if (d) d.destroy().catch(() => {});
+      throw e;
+    } finally {
+      state.active = false;
+      state.owner = null;
+    }
+  }
+  async function finishLoad(f, editable, d, state) {
     let box;
     if (editable)
       try {
+        state.label = "檢查附件與可編輯資料";
+        await step(0, 0, state.label + "…");
         box = (await until(d.getAttachments())) || {};
-        const          data = Object.values(box || {}).find((x) => x.filename === DATA);
+        const data = Object.values(box || {}).find((x) => x.filename === DATA);
         if (data) {
           const got = await readProject(new Blob([data.content]));
           d.destroy();
           return got;
         }
       } catch (e) {
-        if (e === STOP) {
-          d.destroy();
-          throw e;
-        }
+        if (e === STOP) throw e;
         console.warn(e); // 編輯資料無法使用時，當作一般 PDF 開啟
       }
+    state.label = "讀取書籤（共 " + d.numPages + " 頁）";
+    await step(0, 0, state.label + "…");
     const list = Array.from({ length: d.numPages }, (_, i) => ({
       i: i + 1,
       r: 0,
@@ -385,7 +475,7 @@
     if (!b) throw Error("PNG");
     return b;
   };
-  async function writeProject() {
+  async function writeProject(asBytes = false) {
     const zip = new JSZip(),
       quiz = bank.slice(),
       files = [],
@@ -439,7 +529,7 @@
     zip.file("project.json", JSON.stringify(data));
     return until(
       zip.generateAsync(
-        { type: "blob", mimeType: "application/x-pdfproj" },
+        { type: asBytes ? "uint8array" : "blob", mimeType: "application/x-pdfproj" },
         (m) =>
           progress(m.percent, 100, "打包編輯資料 " + Math.round(m.percent) + "%"),
       ),
@@ -557,9 +647,9 @@
     !(b.saved?.length === b.length && b.every((c, i) => c === b.saved[i]));
   // 一般 PDF 加上編輯資料，下次開啟可繼續改
   async function editable() {
-    const kept = bank.slice(),
-      data = await until((await writeProject()).arrayBuffer());
-    return { kept, bytes: await make(pages, data) };
+    // 複製頁面並釋放來源快取後才產生 ZIP，不再轉成 Blob 再讀回。
+    const kept = bank.slice();
+    return { kept, bytes: await make(pages, true) };
   }
 
   // 大型專案含完整原稿。直接嵌入 ZIP 位元組，避免在主執行緒再次壓縮。
@@ -573,7 +663,7 @@
       if (!parent.has(name)) parent.set(name, ctx.obj(initial));
       return parent.lookup(name);
     }
-    const stream = ctx.register(ctx.stream(new Uint8Array(data), {
+    const stream = ctx.register(ctx.stream(data, {
       Type: "EmbeddedFile", Subtype: "application/zip", Params: { Size: data.byteLength },
     }));
     const label = PDFHexString.fromText(DATA);
@@ -1003,8 +1093,10 @@
       info = x === f && f.partUrl ? { url: f.partUrl, size: f.size } : { file: x, size: f.size };
     engDocs.set(id, { info, f, bad: new Set() });
     engOf.set(d, id);
-    hire();
-    for (const o of crew) o.w.postMessage({ open: id, ...info });
+    // 大檔先沿用已載入的 PDF.js，首屏完成後才啟動背景引擎。
+    if (crew.length) {
+      for (const o of crew) o.w.postMessage({ open: id, ...info });
+    } else if (f.size < 64 * 1024 * 1024) hire();
     const end = d.destroy.bind(d);
     d.destroy = () => {
       engDocs.delete(id);
@@ -1152,7 +1244,8 @@
         // 從目前這頁往外找還沒備好的
         let p = null;
         const mid = reader.hidden ? pos : rd.at;
-        for (let n = 0; n < pages.length && !p; n++)
+        const radius = source?.size >= 64 * 1024 * 1024 ? 4 : pages.length;
+        for (let n = 0; n < Math.min(radius, pages.length) && !p; n++)
           for (const q of [pages[mid + n], pages[mid - n]]) {
             const d = q && engDocs.get(engOf.get(q.doc || doc));
             if (d && !d.bad.has("all") && !d.bad.has(q.i) && !stock.has(stockKey(q))) {
@@ -1197,6 +1290,9 @@
   }
   function afterDraw(p, pg, s, density) {
     busyPage = false;
+    if (!crew.length && engDocs.size) setTimeout(() => {
+      if (engDocs.size && !busyPage) hire();
+    }, 100);
     // 看過的頁面釋放解開的圖片，避免大檔越翻越慢
     if (lastPg !== pg) freePg(lastPg);
     lastPg = pg;
@@ -1242,7 +1338,7 @@
   }
   // 縮圖：只畫看得到的，離畫面中央近的先畫
   async function pumpThumbs() {
-    if (thumbRun || (busyPage && crew.length < 2) || !observer || !wantThumb.size) return;
+    if (thumbRun || (busyPage && (crew.length < 2 || source?.size >= 64 * 1024 * 1024)) || !observer || !wantThumb.size) return;
     const r = rail.getBoundingClientRect(),
       mid = r.top + r.height / 2;
     let best = null,
@@ -1612,7 +1708,7 @@
       e.returnValue = "";
     }
   });
-  async function make(keep, projectData = null) {
+  async function make(keep, includeProject = false) {
     const links = new Map(); // 頁序 → 要加上的連結
     let pdf = await PDFLib.PDFDocument.create(),
       cache = new Map();
@@ -1628,7 +1724,7 @@
         seen.add(keep[j].i);
         indices.push(keep[j++].i - 1);
       }
-      await step(0, 0, "讀取原始文件…");
+      await step(j - indices.length, keep.length, "讀取原始文件（" + Math.ceil(f.size / 1048576) + " MiB）…");
       if (!cache.has(f))
         cache.set(
           f,
@@ -1638,7 +1734,7 @@
             throw e;
           }),
         );
-      await step(0, 0, "複製 " + indices.length + " 頁…");
+      await step(j - indices.length, keep.length, "複製第 " + (j - indices.length + 1) + "–" + j + " 頁，共 " + keep.length + " 頁");
       for (const copy of await pdf.copyPages(cache.get(f), indices))
         pdf.addPage(copy);
     }
@@ -1684,7 +1780,7 @@
       c.width = 0;
     }
     cache.clear();
-    return resizeOutput(pdf, keep, links, projectData);
+    return resizeOutput(pdf, keep, links, includeProject);
   }
   const dialog = E("ranges"),
     range = E("rangeVal");
@@ -3272,15 +3368,17 @@
       busy31(false);
     }
   });
-  async function resizeOutput(pdf, keep, links, projectData) {
+  async function resizeOutput(pdf, keep, links, includeProject) {
     const write = async (d) => {
-      await step(0, 0, "寫入 PDF…");
+      await step(0, 0, "整理連結、書籤與附件…");
       if (links?.size) linkWrite(d, keep, links);
       writeToc(d, keep);
       // 整份輸出才帶附件；只取部分頁面時不帶
       if (keep === pages)
         for (const c of clips) await until(d.attach(c.data, c.name, { mimeType: c.type, ...(c.note ? { description: c.note } : {}) }));
-      if (projectData) {
+      if (includeProject) {
+        await until(d.flush());
+        const projectData = await writeProject(true);
         await step(0, 0, "加入可編輯資料…");
         await until(attachProjectZip(d, projectData));
       }
@@ -4637,7 +4735,7 @@
       "安裝 Leafold PDF",
       (phone
         ? "<p><b>手機、平板</b>：在瀏覽器選單選「加到主畫面」，就能像 App 一樣開啟。</p><p><b>Windows 電腦</b>：請用電腦開啟這個網頁下載安裝檔。</p>"
-        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.10" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
+        : '<p><b>Windows 10、11</b>：下載安裝檔後點兩下。不需要系統管理員權限，可離線使用，也能在「設定 → 應用程式」移除。</p><a class=get3 href="PDFHelperSetup.msi?v=3.11" download="LeafoldPDF_安裝程式.msi">下載 Windows 安裝檔</a><p>出現「Windows 已保護您的電腦」時，按「其他資訊」→「仍要執行」。這是因為程式沒有購買數位簽章。</p><p><b>其他電腦、Chromebook</b>：用 Chrome 或 Edge 開啟這個網頁，按網址列右側的安裝圖示。</p>') +
         "<small>瀏覽器安裝的版本第一次請保持連線，看到「離線工具已就緒」後才能離線使用。Windows 安裝版有新版時會通知，下載後再安裝一次即可。</small>",
       installer
         ? async () => {
@@ -13322,6 +13420,12 @@
   }
   // 桌面版傳回的結果
   function heardK(m) {
+    if (m?.writing && waitK.has(m.writing)) {
+      const mb = n => (n / 1048576).toFixed(1);
+      const label = m.finalizing ? "正在儲存至目的地" : "寫入暫存檔";
+      progress(m.bytes, m.total, label + "　" + mb(m.bytes) + (m.total ? " / " + mb(m.total) : "") + " MiB");
+      return;
+    }
     if (m?.cancel) next4 = null;
     if (m?.print) heardPrint?.(m.print, m.data);
     if (typeof m?.default === "boolean") heardDefault(m.default);
@@ -13414,13 +13518,23 @@
       // 覆寫之前，每份開著的文件都要先有自己的複本
       for (const d of docs) copyLater(d.source);
       copyLater(source);
-      await Promise.all(copying);
-      await step(0, 0, "寫入檔案…");
+      await step(0, 0, "確認原始文件備份…");
+      await until(Promise.all(copying));
+      await step(0, 0, "準備寫入 " + (made.bytes.length / 1048576).toFixed(1) + " MiB…");
+      if (job?.off) throw STOP;
+      if (job) {
+        job.committing = true;
+        E("jobStop").disabled = true;
+      }
       try {
         if (h) {
           const w = await h.createWritable();
           try {
-            await w.write(made.bytes);
+            for (let i = 0; i < made.bytes.length; i += 4194304) {
+              const end = Math.min(i + 4194304, made.bytes.length);
+              await w.write(made.bytes.subarray(i, end));
+              progress(end, made.bytes.length, "寫入檔案 " + Math.floor(end * 100 / made.bytes.length) + "%");
+            }
             await w.close();
           } catch (e) {
             await w.abort?.().catch(() => {});
@@ -17068,11 +17182,11 @@
     if (busyN()) return setTimeout(() => quietN(run), 60000);
     run();
   }
-  async function checkN(asked) {
+  async function checkN(asked, startup = false) {
     if (asked) say("正在檢查更新…");
     else if (newsN.off || navigator.onLine === false) return;
     let f = newsN.found;
-    if (asked || Date.now() - (newsN.at || 0) > (hostK ? 12 : 3) * hourN || newsN.at > Date.now())
+    if (asked || (hostK && startup) || Date.now() - (newsN.at || 0) > (hostK ? 12 : 3) * hourN || newsN.at > Date.now())
       try {
         f = await readN(hostK ? SITEN + "version.json" : "./version.json");
         keepN({ at: Date.now(), found: f });
@@ -17103,7 +17217,7 @@
         const own = await readN("./version.json");
         if (own.v === nowN && own.notes.length) quietN(() => showN("已更新到 " + nowN, own.notes, "", [["知道了", null, true]]));
       } catch {}
-    setTimeout(checkN, 5000);
+    setTimeout(() => checkN(false, true), hostK ? 1000 : 5000);
     setInterval(checkN, hourN);
   })();
 
